@@ -1,8 +1,8 @@
-import { MeshStandardMaterial } from 'three';
+import { AdditiveBlending, CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Material } from 'three';
 import type { PlacedProp, Part } from './instancing.ts';
 import { DECOR_FOOTPRINTS, MEETING_CHAIRS, MEETING_TABLE } from './layout.ts';
 import type { ModelPlacement } from './lounge.ts';
-import { surface, tintedSurface } from './materials.ts';
+import { glow, surface, tintedSurface } from './materials.ts';
 
 /**
  * The boardroom, after the user's reference photo: a long boat-shaped oak
@@ -25,9 +25,6 @@ const LEATHER_SEAM = surface('#18223a', 'satin');
 const GAP = surface('#1a130e', 'matte');
 const SOIL = surface('#2b2119', 'matte');
 const PLANTER_BLACK = surface('#1d1e21', 'matte');
-/** The shelf's lit back panel: warm light, as if from hidden LED strips. */
-const BACKLIGHT = new MeshStandardMaterial({ color: '#3a2a1c', emissive: '#ffa954', emissiveIntensity: 1.3, roughness: 0.8 });
-const ORNAMENTS = [surface('#b8945a', 'metal'), surface('#d9d3c7', 'satin'), surface('#a6452c', 'satin'), surface('#2f3a4a', 'satin')] as const;
 
 /** Seat height of the meeting chairs: where the characters sit. */
 export const MEETING_CHAIR_SEAT = 0.47;
@@ -91,33 +88,96 @@ function credenzaParts(): Part[] {
   return parts;
 }
 
+let washMaterial: Material | null = null;
+/** A soft warm wash fading down from the top of a cubby: additive, so it only brightens. */
+function cubbyWash(): Material {
+  if (washMaterial) return washMaterial;
+  let map: CanvasTexture | null = null;
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
+  const ctx = canvas?.getContext('2d') ?? null;
+  if (canvas && ctx) {
+    canvas.width = 8;
+    canvas.height = 64;
+    const g = ctx.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, 'rgba(255,214,160,0.9)');
+    g.addColorStop(0.45, 'rgba(255,200,140,0.25)');
+    g.addColorStop(1, 'rgba(255,190,130,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 8, 64);
+    map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+  }
+  washMaterial = new MeshBasicMaterial({ color: '#ffffff', map, transparent: true, opacity: map ? 0.55 : 0.08, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
+  return washMaterial;
+}
+
+const COVE = glow('#ffd9a8');
+const BOOKS = ['#2a3140', '#6e6253', '#8e8a85', '#3a3b3e', '#a79c8f', '#4a3324', '#7a2e2a'].map((c) => surface(c, 'matte'));
+const CERAMIC = surface('#d8d2c8', 'satin');
+const CERAMIC_DARK = surface('#2b2c2f', 'satin');
+const TERRACOTTA = surface('#a6452c', 'satin');
+const BRASS_DECOR = surface('#b8945a', 'metal');
+
+/** A few considered objects for one cubby, centred on `x`, standing on `floor`: books, vases, a bowl, a brass piece. */
+function cubbyObjects(kind: number, x: number, floor: number): Part[] {
+  const books = (n: number, x0: number, lean = 0): Part[] =>
+    Array.from({ length: n }, (_, i): Part => {
+      const h = 0.19 + ((i * 37 + kind * 11) % 7) * 0.012;
+      return { material: BOOKS[(i + kind) % BOOKS.length] ?? CERAMIC, position: [x0 + i * 0.032, floor + h / 2, -0.02], rotation: [0, 0, i === n - 1 ? lean : 0], scale: [0.026, h, 0.16], castShadow: false };
+    });
+  const stack = (n: number, x0: number): Part[] =>
+    Array.from({ length: n }, (_, i): Part => ({ material: BOOKS[(i * 2 + kind) % BOOKS.length] ?? CERAMIC, position: [x0, floor + 0.015 + i * 0.03, 0], rotation: [0, i * 0.15, 0], scale: [0.2 - i * 0.02, 0.028, 0.15], castShadow: false }));
+  switch (kind % 6) {
+    case 0:
+      return [...books(5, x - 0.17, -0.25), { geometry: 'planter', material: CERAMIC, position: [x + 0.1, floor, 0], scale: [0.11, 0.22, 0.11], castShadow: false }];
+    case 1:
+      return [...stack(3, x - 0.05), { geometry: 'sphere', material: BRASS_DECOR, position: [x - 0.05, floor + 0.15, 0], scale: [0.09, 0.09, 0.09], castShadow: false }];
+    case 2:
+      return [
+        { geometry: 'planter', material: TERRACOTTA, position: [x - 0.08, floor, 0], scale: [0.13, 0.3, 0.13], castShadow: false },
+        { geometry: 'planter', material: CERAMIC_DARK, position: [x + 0.1, floor, 0.02], scale: [0.09, 0.16, 0.09], castShadow: false },
+      ];
+    case 3:
+      return [...books(7, x - 0.11)];
+    case 4:
+      return [
+        { geometry: 'ring', material: BRASS_DECOR, position: [x, floor + 0.1, 0], scale: [0.2, 0.2, 0.2], castShadow: false },
+        { material: CERAMIC_DARK, position: [x, floor + 0.015, 0], scale: [0.12, 0.03, 0.08], castShadow: false },
+      ];
+    default:
+      return [...stack(2, x + 0.08), { geometry: 'tubBase', material: CERAMIC, position: [x - 0.1, floor + 0.03, 0], scale: [0.33, 0.6, 0.33], castShadow: false }];
+  }
+}
+
 /**
  * A display shelf standing on the credenza against the wall, facing +z: a
- * walnut grid of 4 × 3 cubbies in front of a warm lit back, with a few
- * ornaments. Freestanding, so nothing is fixed to the wall.
+ * walnut grid of 4 × 3 cubbies, each lit softly from a warm strip under the
+ * shelf above, with a few considered objects. Freestanding, nothing on the wall.
  */
 function displayShelfParts(): Part[] {
   const w = 1.8;
   const h = 1.05;
-  const d = 0.26;
+  const d = 0.28;
   const cols = 4;
   const rows = 3;
   const t = 0.025;
-  const parts: Part[] = [{ material: BACKLIGHT, position: [0, h / 2, -d / 2 + 0.01], scale: [w - 0.02, h - 0.02, 0.01], castShadow: false }];
-  for (let c = 0; c <= cols; c++) parts.push({ material: WALNUT, position: [-w / 2 + (w / cols) * c, h / 2, 0], scale: [t, h, d] });
-  for (let r = 0; r <= rows; r++) parts.push({ material: WALNUT, position: [0, (h / rows) * r, 0], scale: [w + t, t, d] });
-  for (let c = 0; c < cols; c++) {
-    for (let r = 0; r < rows; r++) {
-      if ((c + r * 2) % 3 === 2) continue;
-      const x = -w / 2 + (w / cols) * (c + 0.5);
-      const y = (h / rows) * r + t / 2;
-      const m = ORNAMENTS[(c + r) % ORNAMENTS.length] ?? BLACK;
-      const tall = (c * 3 + r) % 2 === 0;
-      parts.push(
-        tall
-          ? { geometry: 'cylinder', material: m, position: [x, y + 0.11, 0], scale: [0.08, 0.22, 0.08], castShadow: false }
-          : { geometry: 'sphere', material: m, position: [x, y + 0.07, 0], scale: [0.13, 0.13, 0.13], castShadow: false },
-      );
+  const cellW = (w - t) / cols;
+  const cellH = (h - t) / rows;
+  const parts: Part[] = [{ material: WALNUT, position: [0, h / 2, -d / 2 + 0.01], scale: [w, h, 0.02], castShadow: false }];
+  for (let c = 0; c <= cols; c++) parts.push({ material: WALNUT, position: [-w / 2 + t / 2 + c * cellW, h / 2, 0], scale: [t, h, d] });
+  parts.push({ material: WALNUT, position: [0, h - t / 2, 0], scale: [w, t, d] });
+  for (let r = 0; r < rows; r++) {
+    const y = r * cellH;
+    parts.push(
+      { material: WALNUT, position: [0, y + t / 2, 0], scale: [w, t, d] },
+      // A warm strip under the shelf above, near the front.
+      { material: COVE, position: [0, y + cellH - 0.004, d / 2 - 0.05], scale: [w - 0.08, 0.008, 0.012], castShadow: false },
+    );
+    for (let c = 0; c < cols; c++) {
+      const x = -w / 2 + t + c * cellW + (cellW - t) / 2;
+      const floor = y + t;
+      parts.push({ geometry: 'plane', material: cubbyWash(), position: [x, floor + (cellH - t) / 2, -d / 2 + 0.022], scale: [cellW - t - 0.01, cellH - t - 0.01, 1], castShadow: false });
+      parts.push(...cubbyObjects(r * cols + c, x, floor));
     }
   }
   return parts;
