@@ -27,12 +27,17 @@ import {
 } from 'three';
 import { STOREY_HEIGHT } from './building.ts';
 import { useLiveSky } from './liveSky.ts';
-import { GEOMETRIES, surface } from './materials.ts';
+import { GEOMETRIES } from './materials.ts';
 import { useFloorScene } from './floorScene.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { patchTriangles, sunPatches } from './sunlight.ts';
-import { BAY, STOREY, facadeUvs } from './city.ts';
+import { facadeUvs, towerLots, towerRect } from './city.ts';
 import { StreetTrees } from './Trees.tsx';
+import { StreetGround } from './StreetGround.tsx';
+import { streetTrees } from './streets.ts';
+
+const TOWERS = towerLots();
+const STREET_TREES = streetTrees(TOWERS.map(towerRect));
 
 /**
  * Everything beyond the windows: a physically based sky with soft clouds by
@@ -170,38 +175,6 @@ function DaySky({ drift }: { drift: boolean }) {
   return <primitive ref={ref} object={sky} />;
 }
 
-function Ground({ y }: { y: number }) {
-  const { floor } = useFloorScene();
-  const live = useLiveSky();
-  const road = useMemo(() => surface(new Color(floor.theme.scene.ground).offsetHSL(0, -0.25, -0.12).getStyle()), [floor]);
-  // The ground is unlit, so it dims with the sky by hand: its own material, shaded every frame.
-  const painted = useMemo(() => new Color(floor.theme.scene.ground), [floor]);
-  const ground = useMemo(() => new MeshBasicMaterial({ color: painted }), [painted]);
-  const mesh = useRef<Mesh>(null);
-  useFrame(() => {
-    const m = mesh.current?.material;
-    if (m instanceof MeshBasicMaterial) m.color.copy(painted).multiplyScalar(live.outdoorShade);
-  });
-  useEffect(
-    () => () => {
-      ground.dispose();
-    },
-    [ground],
-  );
-  return (
-    <group position-y={y}>
-      <mesh ref={mesh} geometry={GEOMETRIES.plane} material={ground} rotation-x={-Math.PI / 2} scale={[600, 600, 1]} />
-      {/* A road loop around the block. */}
-      {[-18, 18].map((z) => (
-        <mesh key={`h${String(z)}`} geometry={GEOMETRIES.plane} material={road} rotation-x={-Math.PI / 2} position={[0, 0.02, z]} scale={[200, 5, 1]} />
-      ))}
-      {[-22, 22].map((x) => (
-        <mesh key={`v${String(x)}`} geometry={GEOMETRIES.plane} material={road} rotation-x={-Math.PI / 2} position={[x, 0.03, 0]} scale={[5, 200, 1]} />
-      ))}
-    </group>
-  );
-}
-
 function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D) => void): CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
@@ -256,17 +229,10 @@ function City({ y }: { y: number }) {
   const c = floor.theme.scene;
   const geometry = useMemo(() => {
     const parts: BufferGeometry[] = [];
-    for (let i = 0; i < 46; i++) {
-      const a = (i / 46) * Math.PI * 2 + hash(i) * 0.08;
-      const r = 48 + hash(i + 100) * 40;
-      const h = Math.round((8 + hash(i + 200) * 34) / STOREY) * STOREY;
-      const w = 6 + Math.round(hash(i + 400) * 3) * BAY;
-      const d = 6 + Math.round(hash(i + 500) * 3) * BAY;
+    for (const { x, z, w, d, h } of TOWERS) {
       const box = new BoxGeometry(w, h, d);
       facadeUvs(box, w, h, d);
-      box.translate(0, h / 2, 0);
-      box.rotateY(-a);
-      box.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
+      box.translate(x, h / 2, z);
       parts.push(box);
     }
     const merged = mergeGeometries(parts);
@@ -382,8 +348,8 @@ export function Outside() {
       {sky.stars && <SkyDome />}
       {sky.stars ? <Stars /> : <DaySky drift={!reducedMotion} />}
       <SunlightPatches />
-      <Ground y={groundY} />
-      <StreetTrees y={groundY} />
+      <StreetGround y={groundY} />
+      <StreetTrees y={groundY} trees={STREET_TREES} />
       <City y={groundY} />
     </group>
   );
