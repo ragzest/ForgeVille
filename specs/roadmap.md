@@ -72,6 +72,7 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | 12.8 | S12-11 | Warmer light with contrast (ACES filmic, less flat fill) and linear pendants over desks | done |
 | 12.9 | S12-12 | Modelled workstations: mesh-back chairs, white sit-stand frames, thin-bezel monitors, aluminium keyboards | done |
 | 12.10 | S12-13 | Speed pass: lighter people textures, phone pixel-ratio cap | done |
+| 12.11 | S12-14 | Smooth edges under ambient occlusion (4× MSAA), office-appropriate outfits, no repeats per floor | done |
 
 ## Milestone 0.7 — projects and GitHub
 

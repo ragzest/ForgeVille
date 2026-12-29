@@ -14,13 +14,14 @@ const frame = (stage: ErrandFrame['stage'], kind: ErrandFrame['kind'] = 'coffee'
 });
 
 describe('personFor', () => {
-  it('gives an agent the same person every time', () => {
-    expect(personFor('agent-ada', 3)).toBe(personFor('agent-ada', 3));
+  it('gives a desk the same person every time', () => {
+    expect(personFor(3)).toBe(personFor(3));
   });
 
-  it('gives neighbouring desks different people', () => {
-    expect(personFor('agent-ada', 0)).not.toBe(personFor('agent-ada', 1));
-    expect(PEOPLE.length).toBeGreaterThan(1);
+  it('never repeats a person on a floor of up to ten desks', () => {
+    const ten = Array.from({ length: 10 }, (_, i) => personFor(i).id);
+    expect(new Set(ten).size).toBe(10);
+    expect(PEOPLE).toHaveLength(10);
   });
 });
 
