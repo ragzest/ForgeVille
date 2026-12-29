@@ -53,6 +53,17 @@ describe('office mini-games', () => {
     expect(interactionStore.getState().terminal).toBe(false);
   });
 
+  it('opens darts with eight rounds to play', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    act(() => {
+      interactionStore.getState().activate({ id: 'game:darts', label: 'Darts' });
+    });
+    await user.click(await screen.findByRole('button', { name: 'Play' }));
+    expect(await screen.findByTestId('game-score')).toHaveTextContent('0');
+    expect(screen.getByText('Round', { exact: false })).toHaveTextContent('1/8');
+  });
+
   it('every game spot is reachable, solid, and clear of the desks and landmarks', () => {
     const others = interactionTargets([{ id: 'a', name: 'A' }]);
     const colliders = playerColliders();

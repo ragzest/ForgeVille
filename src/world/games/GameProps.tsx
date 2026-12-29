@@ -1,3 +1,6 @@
+import { useMemo } from 'react';
+import { CanvasTexture, MeshStandardMaterial, SRGBColorSpace } from 'three';
+import { paintBoard, RINGS } from '../../games/darts/board.ts';
 import { gameSpot } from '../../games/catalog.ts';
 import { useFloorScene } from '../floorScene.ts';
 import { interactProps } from '../interactable.ts';
@@ -33,7 +36,64 @@ function PaperTossBin() {
   );
 }
 
+/** The board face, painted once into a small texture. */
+function useBoardMaterial(): MeshStandardMaterial | null {
+  return useMemo(() => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 512;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return null;
+    ctx.fillStyle = '#141414';
+    ctx.fillRect(0, 0, 512, 512);
+    paintBoard(ctx, 256, 256, 256 / RINGS.board);
+    const texture = new CanvasTexture(canvas);
+    texture.colorSpace = SRGBColorSpace;
+    texture.anisotropy = 4;
+    return new MeshStandardMaterial({ map: texture, roughness: 0.85, metalness: 0 });
+  }, []);
+}
+
+/** Board height to the bull, and its distance from the throw line, as in the real game. */
+const BULL_HEIGHT = 1.73;
+const OCHE = 2.37;
+
+/** A dartboard in an open wooden cabinet on the east wall, with a throw line on the floor. */
+function Dartboard() {
+  const spot = gameSpot('game:darts');
+  const { interactive } = useFloorScene();
+  const face = useBoardMaterial();
+  const wood = surface('#5a3822', 'satin');
+  const inside = surface('#2a1a10', 'matte');
+  const wallX = 12 - 0.02;
+  const z = spot.footprint.center.z;
+  const size = (RINGS.board * 2) / 1000;
+  return (
+    <group {...(interactive ? interactProps({ id: spot.id, label: spot.label }) : {})}>
+      <group position={[wallX, BULL_HEIGHT, z]} rotation={[0, -Math.PI / 2, 0]}>
+        {/* Cabinet back and frame, then the open doors on either side. */}
+        <Solid material={inside} position={[0, 0, 0.02]} scale={[0.62, 0.62, 0.04]} />
+        <Solid material={wood} position={[0, 0.3, 0.06]} scale={[0.64, 0.04, 0.1]} />
+        <Solid material={wood} position={[0, -0.3, 0.06]} scale={[0.64, 0.04, 0.1]} />
+        <Solid material={wood} position={[0.3, 0, 0.06]} scale={[0.04, 0.64, 0.1]} />
+        <Solid material={wood} position={[-0.3, 0, 0.06]} scale={[0.04, 0.64, 0.1]} />
+        <Solid material={wood} position={[0.62, 0, 0.02]} scale={[0.3, 0.64, 0.025]} />
+        <Solid material={wood} position={[-0.62, 0, 0.02]} scale={[0.3, 0.64, 0.025]} />
+        {/* Chalkboard on the left door. */}
+        <Solid material={surface('#1f2422', 'matte')} position={[-0.62, 0, 0.034]} scale={[0.25, 0.56, 0.004]} castShadow={false} />
+        {face && <mesh geometry={GEOMETRIES.plane} material={face} position={[0, 0, 0.055]} scale={[size, size, 1]} />}
+      </group>
+      {/* Throw line. */}
+      <Solid material={surface('#d9d4c7', 'satin')} position={[wallX - OCHE, 0.005, z]} scale={[0.05, 0.01, 0.6]} castShadow={false} />
+    </group>
+  );
+}
+
 /** Every mini-game's prop in the room. */
 export function GameProps() {
-  return <PaperTossBin />;
+  return (
+    <>
+      <PaperTossBin />
+      <Dartboard />
+    </>
+  );
 }

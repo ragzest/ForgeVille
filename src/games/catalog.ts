@@ -6,7 +6,7 @@ import type { Footprint, Point2 } from '../world/layout.ts';
  * loads only when one is opened, so the office pays nothing for them up front.
  */
 
-export type GameId = 'game:paper-toss';
+export type GameId = 'game:paper-toss' | 'game:darts';
 
 export interface GameSpot {
   /** Stable interactive id, prefixed `game:`. */
@@ -28,6 +28,14 @@ export const GAME_SPOTS: readonly GameSpot[] = [
     footprint: { center: { x: 4.6, z: 1.2 }, width: 0.4, depth: 0.4 },
     approach: { x: 4.6, z: 2.4 },
   },
+  {
+    id: 'game:darts',
+    label: 'Darts',
+    blurb: 'Eight rounds, three darts each. Hold to steady your hand, release to throw.',
+    // The throwing lane: from the oche (2.37 m out) to the board on the east wall.
+    footprint: { center: { x: 10.8, z: -1.4 }, width: 2.2, depth: 0.6 },
+    approach: { x: 9.3, z: -1.4 },
+  },
 ];
 
 const GAME_IDS: ReadonlySet<string> = new Set(GAME_SPOTS.map((g) => g.id));
@@ -37,7 +45,7 @@ export function isGameId(id: string): id is GameId {
 }
 
 export function gameSpot(id: GameId): GameSpot {
-  const spot = GAME_SPOTS.find((g) => g.id === (id as string));
+  const spot = GAME_SPOTS.find((g) => g.id === id);
   if (!spot) throw new Error(`Unknown game ${id}`);
   return spot;
 }
