@@ -4,6 +4,7 @@ import type { DeskView } from './deskViews.ts';
 import { useFloorScene } from './floorScene.ts';
 import { batchParts } from './instancing.ts';
 import { InstancedBatch } from './InstancedProps.tsx';
+import { Lounge } from './Lounge.tsx';
 import { PottedPlants } from './PottedPlants.tsx';
 import { useSceneQuality } from './qualityContext.ts';
 
@@ -26,6 +27,7 @@ export function Decor({ desks }: { desks: readonly DeskView[] }) {
         <InstancedBatch key={batch.key} batch={batch} />
       ))}
       <PottedPlants />
+      <Lounge />
     </group>
   );
 }

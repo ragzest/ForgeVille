@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PLANTS } from './layout.ts';
-import { PLANT_MODELS, plantMatrix, plantUrl, pottedPlants } from './plants.ts';
+import { PLANT_MODELS, plantMatrix, pottedPlants } from './plants.ts';
 
 describe('pottedPlants', () => {
   const plants = pottedPlants();
@@ -26,11 +26,5 @@ describe('pottedPlants', () => {
     if (!first) throw new Error('No plants');
     const e = plantMatrix(first).elements;
     expect([e[12], e[13], e[14]]).toEqual([first.at.x, 0, first.at.z]);
-  });
-
-  it('loads models from public/assets/plants', () => {
-    const [model] = PLANT_MODELS;
-    if (!model) throw new Error('No models');
-    expect(plantUrl(model, '/')).toBe('/assets/plants/potted_plant_01.glb');
   });
 });

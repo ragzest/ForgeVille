@@ -390,6 +390,9 @@ export const DECOR_FOOTPRINTS = {
   bookshelf: { center: { x: -11.82, z: -5.8 }, width: 0.36, depth: 1.2 },
   waterCooler: { center: { x: 1.35, z: 7.8 }, width: 0.34, depth: 0.34 },
   bins: { center: { x: 2.25, z: 7.82 }, width: 0.74, depth: 0.3 },
+  /** Sofa, armchairs and coffee table by the north windows (`lounge.ts`). */
+  lounge: { center: { x: -5.1, z: -5.4 }, width: 3.5, depth: 1.95 },
+  readingChair: { center: { x: -10.7, z: -5.0 }, width: 0.9, depth: 0.9 },
 } as const satisfies Record<string, Footprint>;
 
 // ---------------------------------------------------------------------------
