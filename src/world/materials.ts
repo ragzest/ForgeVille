@@ -132,9 +132,10 @@ function buildThemeMaterials(theme: FloorTheme) {
       roughness: 0.95,
       metalness: 0,
       emissive: c.ceiling,
-      emissiveIntensity: theme.sky.lampsOn ? 0.25 : 0.45,
+      emissiveIntensity: theme.sky.lampsOn ? 0.2 : 0.3,
     }),
     lamp: glow(c.lamp),
+    ceilingFixtures: ceilingFixtureMaterials(theme),
     wood: textured(c.wood, SURFACE_SETS.oakVeneer, 1, 1, 0.55),
     deskTop: textured(c.deskTop, SURFACE_SETS.oakVeneer, 1.4, 0.8, 0.5),
     fabric: surface(c.fabric, 'fabric'),
@@ -201,29 +202,93 @@ export const CEILING_TILE = 0.6;
 
 let tiles: CanvasTexture | null | undefined;
 
-/** Suspended-ceiling tiles: off-white panels in a thin grid. One repeat is one tile. */
+/** Pixels per tile in the ceiling texture. */
+const TILE_PX = 128;
+
+/**
+ * Suspended-ceiling tiles: mineral-fibre board in a white T-bar grid. The texture
+ * holds 2 × 2 tiles, each a touch different in tone, so the grid doesn't look
+ * stamped; each tile has a soft shadow line where it sits up inside the bar.
+ */
 function ceilingTiles(): CanvasTexture | null {
   if (tiles !== undefined) return tiles;
-  const made = canvas2d(64, 64);
+  const size = TILE_PX * 2;
+  const made = canvas2d(size, size);
   if (!made) return (tiles = null);
   const [canvas, ctx] = made;
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, 64, 64);
-  // Fine speckle, like mineral fibre board.
-  for (let i = 0; i < 260; i++) {
-    ctx.fillStyle = `rgba(0,0,0,${String(0.03 + hash(i) * 0.05)})`;
-    ctx.fillRect(Math.floor(hash(i + 1) * 64), Math.floor(hash(i + 2) * 64), 1, 1);
+  for (let t = 0; t < 4; t++) {
+    const ox = (t % 2) * TILE_PX;
+    const oy = Math.floor(t / 2) * TILE_PX;
+    const tone = 244 + Math.round(hash(t + 40) * 8);
+    ctx.fillStyle = `rgb(${String(tone)},${String(tone)},${String(tone - 3)})`;
+    ctx.fillRect(ox, oy, TILE_PX, TILE_PX);
+    // Fissures and pinholes, like mineral fibre board.
+    for (let i = 0; i < 520; i++) {
+      const k = t * 1000 + i;
+      ctx.fillStyle = `rgba(60,58,52,${String(0.05 + hash(k) * 0.09)})`;
+      const w = hash(k + 3) < 0.25 ? 2 + Math.floor(hash(k + 4) * 3) : 1;
+      ctx.fillRect(ox + Math.floor(hash(k + 1) * TILE_PX), oy + Math.floor(hash(k + 2) * TILE_PX), w, 1);
+    }
+    // The tile edge sits in shadow just inside the bar.
+    const edge = ctx.createLinearGradient(ox, oy, ox + 6, oy);
+    edge.addColorStop(0, 'rgba(0,0,0,0.12)');
+    edge.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = edge;
+    ctx.fillRect(ox, oy, 6, TILE_PX);
+    const top = ctx.createLinearGradient(ox, oy, ox, oy + 6);
+    top.addColorStop(0, 'rgba(0,0,0,0.12)');
+    top.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = top;
+    ctx.fillRect(ox, oy, TILE_PX, 6);
   }
-  ctx.fillStyle = '#c9c9c9';
-  ctx.fillRect(0, 0, 64, 2);
-  ctx.fillRect(0, 0, 2, 64);
+  // The T-bar grid: a slim white bar with a grey edge.
+  for (let i = 0; i <= 2; i++) {
+    const at = i * TILE_PX;
+    ctx.fillStyle = '#b9b9b6';
+    ctx.fillRect(at - 2, 0, 4, size);
+    ctx.fillRect(0, at - 2, size, 4);
+    ctx.fillStyle = '#f7f7f5';
+    ctx.fillRect(at - 1, 0, 2, size);
+    ctx.fillRect(0, at - 1, size, 2);
+  }
   tiles = new CanvasTexture(canvas);
   tiles.colorSpace = SRGBColorSpace;
   tiles.wrapS = RepeatWrapping;
   tiles.wrapT = RepeatWrapping;
-  tiles.repeat.set(FLOOR.width / CEILING_TILE, FLOOR.depth / CEILING_TILE);
+  tiles.repeat.set(FLOOR.width / CEILING_TILE / 2, FLOOR.depth / CEILING_TILE / 2);
   tiles.anisotropy = 8;
   return tiles;
+}
+
+let grille: CanvasTexture | null | undefined;
+
+/** A return-air grille: a white frame round a field of dark slots. */
+function grilleTexture(): CanvasTexture | null {
+  if (grille !== undefined) return grille;
+  const made = canvas2d(64, 64);
+  if (!made) return (grille = null);
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#f2f2f0';
+  ctx.fillRect(0, 0, 64, 64);
+  ctx.fillStyle = '#3a3c40';
+  for (let y = 8; y < 56; y += 4) ctx.fillRect(7, y, 50, 2);
+  grille = new CanvasTexture(canvas);
+  grille.colorSpace = SRGBColorSpace;
+  grille.anisotropy = 4;
+  return grille;
+}
+
+/** Ceiling fixtures for one floor: lamp bezels, lit diffusers, sprinkler chrome, grilles. */
+export function ceilingFixtureMaterials(theme: FloorTheme) {
+  // Painted to sit with the ceiling: white on a white ceiling, a lighter shade on a dark one.
+  const paint = '#' + new Color(theme.scene.ceiling).lerp(new Color('#f4f4f2'), 0.4).getHexString();
+  return {
+    bezel: surface(paint, 'satin'),
+    // Lamps stay on through the day, as in most offices; brightest after dark.
+    panel: glow(theme.sky.lampsOn ? theme.scene.lamp : '#fbfcff'),
+    chrome: surface('#c9ccd1', 'metal'),
+    grille: new MeshStandardMaterial({ color: paint, map: grilleTexture(), roughness: 0.7, metalness: 0 }),
+  };
 }
 
 const rugCache = new Map<string, MeshStandardMaterial>();

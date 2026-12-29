@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { glowLayerWhen } from './glow.ts';
 import { floorLabel, type LabelColors } from './labels.ts';
 
@@ -8,6 +9,8 @@ import { CEILING_LAMPS, FLOOR, LIFT_BANK, WALL, WINDOW_HEIGHT, WINDOW_SILL, WIND
 import { GEOMETRIES, rugMaterial } from './materials.ts';
 import { useFloorScene } from './floorScene.ts';
 import { Solid, type Vec3 } from './Solid.tsx';
+import { LAMP_PANEL, PANEL_Y, ceilingParts } from './ceiling.ts';
+import { Merged } from './Merged.tsx';
 
 /**
  * The room itself: a wood or concrete floor, walls with real window openings, an accent
@@ -109,20 +112,21 @@ function Floor() {
 function Ceiling() {
   const { materials, sky } = useFloorScene();
   const lampsOn = sky.lampsOn;
+  const fixtures = useMemo(() => ceilingParts(materials.ceilingFixtures), [materials]);
   return (
     <group name="ceiling">
       {/* Faces down: invisible from the overview camera above. */}
       {/* It also shades the room from the sun, so sunlight comes in only through the windows. */}
       <mesh geometry={GEOMETRIES.plane} material={materials.ceiling} rotation-x={Math.PI / 2} position-y={WALL.height} scale={[FLOOR.width + T * 2, FLOOR.depth + T * 2, 1]} castShadow />
+      <Merged parts={fixtures} />
+      {/* Lit diffusers join the glow layer after dark. */}
       {CEILING_LAMPS.map((p) => (
-        <group key={`${String(p.x)}:${String(p.z)}`} position={[p.x, 0, p.z]}>
-          {/* Lit lamps join the glow layer; by day they are just pale panels. */}
-          <mesh ref={glowLayerWhen(lampsOn)} geometry={GEOMETRIES.plane} material={materials.lamp} rotation-x={Math.PI / 2} position-y={WALL.height - 0.01} scale={[1.4, 0.5, 1]} />
-          {lampsOn && (
-            <mesh geometry={GEOMETRIES.plane} material={materials.lampPool} rotation-x={-Math.PI / 2} position-y={0.02} scale={[4.2, 4.2, 1]} />
-          )}
-        </group>
+        <mesh key={`${String(p.x)}:${String(p.z)}`} ref={glowLayerWhen(lampsOn)} geometry={GEOMETRIES.plane} material={materials.ceilingFixtures.panel} rotation-x={Math.PI / 2} position={[p.x, PANEL_Y, p.z]} scale={[LAMP_PANEL.width, LAMP_PANEL.depth, 1]} />
       ))}
+      {lampsOn &&
+        CEILING_LAMPS.map((p) => (
+          <mesh key={`${String(p.x)}:${String(p.z)}`} geometry={GEOMETRIES.plane} material={materials.lampPool} rotation-x={-Math.PI / 2} position={[p.x, 0.02, p.z]} scale={[4.2, 4.2, 1]} />
+        ))}
     </group>
   );
 }
