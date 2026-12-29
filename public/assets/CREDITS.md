@@ -6,8 +6,8 @@ Every file here is redistributable in this public repository. Sizes are as commi
 
 Built from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) by
 `scripts/assets/build-people.mjs` (see `scripts/assets/people.config.mjs` for the exact source files).
-Licence: MIT, © Microsoft Corporation (full text in `people/LICENSE-Rocketbox.md`). Meshes kept as shipped; textures resized to 1024 px WebP, roughness
-derived from the specular maps; motion clips trimmed, held in place, and resampled.
+Licence: MIT, © Microsoft Corporation (full text in `people/LICENSE-Rocketbox.md`). Meshes kept as shipped; faces at 1024 px and clothes at 768 px WebP, roughness
+derived from the specular maps; seven dated outfits repainted in fresh colours (rules in the config); motion clips trimmed, held in place, and resampled.
 
 | File | Source |
 | --- | --- |

@@ -1,18 +1,44 @@
 /**
  * Which Rocketbox people and motion clips the office uses. `code` is the
  * texture prefix inside each avatar folder; `body` picks the clip set.
+ *
+ * `recolor` repaints dated garments in fresh colours. Each rule names a
+ * garment by UV points on its texture islands (`at`, 0..1 from the top left of
+ * the body texture; `all` widens it to every island), the new colour (`to`),
+ * how much of the old light and dark to keep (`contrast`), and how far from the
+ * garment's own colour a pixel may be (`tol`). Rules run in order.
  */
 export const PEOPLE = [
   { id: 'm-shirt', folder: 'Adults/Male_Adult_08', code: 'm014', body: 'm' },
   { id: 'f-navy', folder: 'Professions/Business_Female_01', code: 'f014', body: 'f' },
-  { id: 'm-denim', folder: 'Adults/Male_Adult_12', code: 'm007', body: 'm' },
-  { id: 'f-pink', folder: 'Adults/Female_Adult_01', code: 'f001', body: 'f' },
-  { id: 'm-sweater', folder: 'Adults/Male_Adult_02', code: 'm003', body: 'm' },
-  { id: 'f-blouse', folder: 'Adults/Female_Adult_05', code: 'f005', body: 'f' },
+  { id: 'm-denim', folder: 'Adults/Male_Adult_12', code: 'm007', body: 'm', recolor: [
+    { at: [[0.15, 0.6], [0.85, 0.6], [0.4, 0.65], [0.5, 0.95]], to: '#556e51', contrast: 0.6, tol: 0.45 },
+    { at: [[0.15, 0.25], [0.85, 0.25]], to: '#262d42', contrast: 0.45, tol: 0.7 },
+    { at: [[0.5, 0.2]], to: '#262d42', contrast: 0.45, tol: 0.35 },
+  ] },
+  { id: 'f-pink', folder: 'Adults/Female_Adult_01', code: 'f001', body: 'f', recolor: [
+    { at: [[0.15, 0.75], [0.85, 0.75]], to: '#283047', contrast: 0.45, tol: 0.7 },
+  ] },
+  { id: 'm-sweater', folder: 'Adults/Male_Adult_02', code: 'm003', body: 'm', recolor: [
+    { at: [[0.5, 0.3], [0.15, 0.6], [0.85, 0.6]], to: '#6f9471', contrast: 0.9, tol: 0.3 },
+  ] },
+  { id: 'f-blouse', folder: 'Adults/Female_Adult_05', code: 'f005', body: 'f', recolor: [
+    { at: [[0.5, 0.2], [0.15, 0.4], [0.85, 0.4], [0.35, 0.65], [0.34, 0.2], [0.66, 0.2], [0.34, 0.1], [0.66, 0.1]], to: '#3d62b5', contrast: 0.8, tol: 0.4 },
+    { at: [[0.1, 0.75], [0.9, 0.75]], to: '#24272e', contrast: 0.45, tol: 0.7 },
+  ] },
   { id: 'm-white', folder: 'Professions/Business_Male_06', code: 'm025', body: 'm' },
-  { id: 'f-jacket', folder: 'Professions/Business_Female_02', code: 'f015', body: 'f' },
-  { id: 'm-tee', folder: 'Adults/Male_Adult_16', code: 'm019', body: 'm' },
-  { id: 'f-blazer', folder: 'Adults/Female_Adult_14', code: 'f017', body: 'f' },
+  { id: 'f-jacket', folder: 'Professions/Business_Female_02', code: 'f015', body: 'f', recolor: [
+    { at: [[0.5, 0.3], [0.1, 0.35], [0.9, 0.35], [0.4, 0.7], [0.34, 0.15], [0.66, 0.15], [0.34, 0.35], [0.66, 0.35], [0.4, 0.83]], to: '#1f6c72', contrast: 0.8, tol: 0.3 },
+    { at: [[0.5, 0.3]], all: true, to: '#1f6c72', contrast: 0.8, tol: 0.15 },
+  ] },
+  { id: 'm-tee', folder: 'Adults/Male_Adult_16', code: 'm019', body: 'm', recolor: [
+    { at: [[0.5, 0.2], [0.5, 0.7], [0.15, 0.48], [0.85, 0.48]], to: '#e1a43a', contrast: 0.9, tol: 0.3 },
+    { at: [[0.15, 0.2], [0.85, 0.2]], to: '#2a3146', contrast: 0.45, tol: 0.7 },
+  ] },
+  { id: 'f-blazer', folder: 'Adults/Female_Adult_14', code: 'f017', body: 'f', recolor: [
+    { at: [[0.5, 0.2]], all: true, to: '#8093d6', contrast: 0.9, tol: 0.22 },
+  ] },
+
 ];
 
 /**
