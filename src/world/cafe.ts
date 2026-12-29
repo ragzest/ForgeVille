@@ -1,7 +1,8 @@
 import type { PlacedProp, Part } from './instancing.ts';
 import { DECOR_FOOTPRINTS } from './layout.ts';
-import { MATERIALS, surface, tintedSurface, type ThemeMaterials } from './materials.ts';
-import { roundTableParts, SOFA_SEAT, sofaParts, TUB_SEAT, tubChairParts } from './softFurniture.ts';
+import { MATERIALS, surface, tintedSurface } from './materials.ts';
+import { terrazzo } from './terrazzo.ts';
+import { diningTubParts, roundTableParts, SOFA_SEAT, sofaParts, TUB_SEAT, tubChairParts } from './softFurniture.ts';
 import type { Seat } from './seats.ts';
 
 /**
@@ -47,10 +48,12 @@ export const CAFE_SEATS: readonly Seat[] = CAFE_TABLES.flatMap((t) =>
   })),
 );
 
-const STONE = surface('#e7e3db', 'satin');
+const STONE = terrazzo();
 const BLACK = surface('#1e1f22', 'satin');
-/** Wool shells in the cafe's muted accent (terracotta) and oatmeal. */
-const SHELLS = [surface('#c46e4f', 'fabric'), surface('#d8cfc0', 'fabric')] as const;
+const WALNUT = tintedSurface('#4a3324', 'oakVeneer', 0.4);
+const SEAM = surface('#1e1f22', 'fabric');
+/** Bouclé shells in deep rust and charcoal (style guide v4's velvety deep tones). */
+const SHELLS = [tintedSurface('#8e3f2a', 'boucle', 10), tintedSurface('#3a3b3e', 'boucle', 10)] as const;
 
 function tableParts(): Part[] {
   const { radius, height } = TABLE;
@@ -64,27 +67,10 @@ function tableParts(): Part[] {
   ];
 }
 
-/** A chair facing +z: oak legs, an upholstered seat and a curved-looking back. */
-function chairParts(oak: ThemeMaterials['wood'], shell: Part['material']): Part[] {
-  const legs: Part[] = [
-    [-0.19, 0.17],
-    [0.19, 0.17],
-    [-0.19, -0.17],
-    [0.19, -0.17],
-  ].map(([x = 0, z = 0]) => ({ geometry: 'cylinder', material: oak, position: [x, (CHAIR_SEAT - 0.04) / 2, z], scale: [0.03, CHAIR_SEAT - 0.04, 0.03] }));
-  return [
-    ...legs,
-    { geometry: 'rounded', material: shell, position: [0, CHAIR_SEAT - 0.02, 0], scale: [0.46, 0.06, 0.44] },
-    { geometry: 'rounded', material: shell, position: [0, CHAIR_SEAT + 0.2, -0.2], scale: [0.46, 0.36, 0.05], rotation: [-0.12, 0, 0] },
-    { geometry: 'rounded', material: shell, position: [-0.22, CHAIR_SEAT + 0.1, -0.06], scale: [0.04, 0.18, 0.3] },
-    { geometry: 'rounded', material: shell, position: [0.22, CHAIR_SEAT + 0.1, -0.06], scale: [0.04, 0.18, 0.3] },
-  ];
-}
-
 /** Every cafe table and chair on a floor. */
-export function cafeProps(materials: ThemeMaterials): PlacedProp[] {
+export function cafeProps(): PlacedProp[] {
   const table = tableParts();
-  const chairs = SHELLS.map((shell) => chairParts(materials.wood, shell));
+  const chairs = SHELLS.map((shell) => diningTubParts(shell, shell, SEAM, WALNUT));
   let n = 0;
   return CAFE_TABLES.flatMap((t): PlacedProp[] => [
     { placement: { position: [t.x, 0, t.z] }, parts: table },

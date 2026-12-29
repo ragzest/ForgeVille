@@ -54,6 +54,24 @@ export function tubChairParts(shell: Material, cushion: Material, seam: Material
     { geometry: 'tubSeam', material: seam, position: [0, 0.355, 0.02], scale: [1.1, 1, 1.1], castShadow: false },
   ];
 }
+/** A dining tub chair: the same curved shell and round cushion, raised on four slim tapered splayed legs. Seat 0.47. */
+export function diningTubParts(shell: Material, cushion: Material, seam: Material, legs: Material): Part[] {
+  const legH = 0.36;
+  const tilt = 0.1;
+  return [
+    ...[1, 3, 5, 7].map((k): Part => {
+      const a = (k * Math.PI) / 4;
+      const sx = Math.sin(a);
+      const sz = Math.cos(a);
+      return { geometry: 'taperLeg', material: legs, position: [sx * 0.17, legH / 2, sz * 0.17], scale: [0.032, legH, 0.032], rotation: [-sz * tilt, 0, sx * tilt], castShadow: false };
+    }),
+    { geometry: 'tubBase', material: shell, position: [0, 0.385, 0] },
+    { geometry: 'tubShell', material: shell, position: [0, 0.38, 0], scale: [1, 0.85, 1] },
+    { geometry: 'tubCushion', material: cushion, position: [0, 0.44, 0.01] },
+    { geometry: 'tubSeam', material: seam, position: [0, 0.44, 0.01], castShadow: false },
+  ];
+}
+
 /** Seat height of `tubChairParts`. */
 export const TUB_SEAT = 0.4;
 
