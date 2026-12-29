@@ -1,9 +1,12 @@
 @import '../../ui/tokens.css';
 
 /*
- * Sticker style: paper panels with ink borders and hard offset shadows, to
- * match the ink outlines in the 3D office. The floor sets --fv-accent and
- * friends on .shell; status colours never change between floors.
+ * Realistic style: the office fills the window and the interface sits on it as
+ * smoked glass, like the HUD of a premium simulation. No backdrop blur: the
+ * canvas redraws every frame, so a blur behind the HUD would cost every frame. Panels are frosted paper
+ * with hairline edges and soft shadows. The floor sets --fv-accent and friends
+ * on .shell, used sparingly (a dot, a progress fill); status colours never
+ * change between floors.
  */
 
 *,
@@ -15,7 +18,8 @@
 body {
   margin: 0;
   font-family: var(--fv-font);
-  background: var(--fv-cream);
+  font-feature-settings: 'cv11', 'ss01';
+  background: #0f1114;
   color: var(--fv-ink);
   -webkit-font-smoothing: antialiased;
 }
@@ -28,14 +32,17 @@ pre {
 
 .shell {
   /* Exactly one screen tall: the office fills what is left and the main area scrolls (2D view). */
+  position: relative;
   height: 100vh;
   height: 100dvh;
   display: flex;
   flex-direction: column;
-  background:
-    radial-gradient(1200px 400px at 85% -10%, color-mix(in srgb, var(--fv-accent) 22%, transparent), transparent 70%),
-    var(--fv-cream);
-  transition: background-color 0.4s ease;
+  background: var(--fv-cream);
+}
+
+/* Behind the office the page is graphite, so the glass HUD always reads as dark. */
+.shell:has(.office) {
+  background: #16181c;
 }
 
 /* ---------------------------------------------------------------- header */
@@ -44,34 +51,32 @@ pre {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem 1rem;
-  padding: 0.6rem 1rem;
-  background: var(--fv-paper);
-  border-bottom: var(--fv-border) solid var(--fv-ink);
+  gap: 0.5rem 0.9rem;
+  padding: 0.55rem 1rem;
+  background: #1b1e22;
+  color: var(--fv-glass-text);
+  border-bottom: 1px solid var(--fv-glass-edge);
 }
 
 .shell-header h1 {
   margin: 0;
   display: flex;
   align-items: center;
-  gap: 0.45rem;
-  font-size: 1.4rem;
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  gap: 0.5rem;
+  font-size: 1.02rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .brand-mark {
   display: inline-grid;
   place-items: center;
-  width: 2rem;
-  height: 2rem;
-  border-radius: 10px;
-  background: var(--fv-accent);
-  color: var(--fv-on-accent);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 3px 0 var(--fv-ink);
-  font-size: 1.1rem;
-  transition: background-color 0.4s ease;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 6px;
+  background: linear-gradient(145deg, #f3f2ef, #b9bcc2);
+  color: #15171b;
+  font-size: 0.9rem;
 }
 
 .floor-chip {
@@ -79,29 +84,30 @@ pre {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  padding: 0.2rem 0.75rem 0.2rem 0.25rem;
-  border-radius: 999px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--fv-accent-soft);
-  font-weight: 600;
-  font-size: 0.95rem;
+  padding: 0.2rem 0.7rem 0.2rem 0.25rem;
+  border-radius: 8px;
+  border: 1px solid var(--fv-glass-edge);
+  background: rgba(255, 255, 255, 0.06);
+  font-weight: 560;
+  font-size: 0.84rem;
 }
 
 .floor-chip-level {
   display: inline-grid;
   place-items: center;
-  width: 1.6rem;
-  height: 1.6rem;
-  border-radius: 50%;
-  background: var(--fv-accent);
-  color: var(--fv-on-accent);
-  border: 2px solid var(--fv-ink);
-  font-weight: 700;
+  min-width: 1.35rem;
+  height: 1.35rem;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 -2px 0 var(--fv-accent);
+  font-weight: 650;
+  font-size: 0.78rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .floor-chip-occupant {
-  font-weight: 500;
-  color: var(--fv-ink-soft);
+  font-weight: 450;
+  color: var(--fv-glass-muted);
 }
 
 .floor-chip-occupant::before {
@@ -111,23 +117,48 @@ pre {
 
 .shell-tag {
   margin: 0 0 0 auto;
-  font-size: 0.85rem;
-  color: var(--fv-ink-soft);
+  font-size: 0.78rem;
+  color: var(--fv-glass-muted);
 }
 
 .sim-tag,
 .live-tag,
 .mock-label {
   display: inline-block;
-  padding: 0.05rem 0.5rem;
-  border-radius: 999px;
-  border: 2px solid var(--fv-ink);
+  padding: 0.08rem 0.45rem;
+  border-radius: 4px;
   background: var(--fv-amber);
   color: var(--fv-ink);
-  font-size: 0.72rem;
+  font-size: 0.66rem;
   font-weight: 700;
-  letter-spacing: 0.04em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
+}
+
+.live-tag {
+  background: var(--fv-success);
+}
+
+/* Header controls are glass buttons. */
+.shell-header .btn,
+.shell-header select {
+  font: 550 0.82rem/1.2 var(--fv-font);
+  min-height: 2rem;
+  padding: 0.35rem 0.8rem;
+  border-radius: 8px;
+  border: 1px solid var(--fv-glass-edge);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fv-glass-text);
+  box-shadow: none;
+}
+
+.shell-header .btn:hover,
+.shell-header select:hover {
+  background: rgba(255, 255, 255, 0.16);
+}
+
+.shell-header select option {
+  color: #15171b;
 }
 
 /* ---------------------------------------------------------------- layout */
@@ -147,8 +178,8 @@ pre {
   padding: 1rem 1.25rem;
   border-radius: var(--fv-radius);
   background: var(--fv-paper);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 5px 0 var(--fv-ink);
+  border: 1px solid var(--fv-edge);
+  box-shadow: var(--fv-shadow-md);
 }
 
 .shell-panel h2 {
@@ -183,6 +214,7 @@ pre {
 .shell-panel button.is-quiet {
   background: var(--fv-paper);
   color: var(--fv-ink);
+  border-color: var(--fv-edge-strong);
 }
 
 .shell-panel--notice {
@@ -194,19 +226,19 @@ pre {
   font: 600 0.9rem/1.2 var(--fv-font);
   min-height: 2.25rem;
   padding: 0.45rem 1rem;
-  border-radius: 12px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--fv-accent);
-  color: var(--fv-on-accent);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  border-radius: 8px;
+  border: 1px solid #1b1d21;
+  background: #1f2226;
+  color: #f6f5f2;
+  box-shadow: var(--fv-shadow-sm);
   cursor: pointer;
   transition: transform 0.06s ease, box-shadow 0.06s ease;
 }
 
 .shell-panel button:active,
 .btn:active {
-  transform: translateY(3px);
-  box-shadow: 0 0 0 var(--fv-ink);
+  transform: translateY(1px);
+  box-shadow: none;
 }
 
 .btn:disabled {
@@ -245,9 +277,9 @@ pre {
 .shell-region {
   padding: 1rem;
   border-radius: var(--fv-radius);
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-paper);
-  box-shadow: 0 5px 0 var(--fv-ink);
+  box-shadow: var(--fv-shadow-md);
 }
 
 .shell-region h2 {
@@ -261,6 +293,58 @@ pre {
 
 /* ---------------------------------------------------------------- office */
 
+/*
+ * With the 3D office showing on a wide screen, the canvas fills the window and
+ * the header and toolbar float over it. Narrow screens keep them stacked, so
+ * wrapped rows never cover each other.
+ */
+@media (min-width: 900px) {
+  .shell:has(.office) .shell-header {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 15;
+    background: linear-gradient(rgba(14, 16, 19, 0.82), rgba(14, 16, 19, 0.55));
+  }
+
+  /* A scenario notice slides over the toolbar until dismissed. */
+  .shell:has(.office) .scenario-notice {
+    position: absolute;
+    top: 3.2rem;
+    left: 0;
+    right: 0;
+    z-index: 16;
+  }
+
+  .shell-main:has(> .office) {
+    position: absolute;
+    inset: 0;
+    padding: 0;
+  }
+
+  .shell-main:has(> .office) > .nav-toolbar {
+    position: absolute;
+    z-index: 14;
+    top: 3.55rem;
+    left: 0.75rem;
+    right: 0.75rem;
+  }
+
+  .shell:has(.office) .panel {
+    top: 6.6rem;
+    max-height: calc(100vh - 7.6rem);
+  }
+}
+
+/* Below this width the toolbar takes two rows; panels start under both. */
+@media (min-width: 900px) and (max-width: 1439px) {
+  .shell:has(.office) .panel {
+    top: 9.3rem;
+    max-height: calc(100vh - 10.3rem);
+  }
+}
+
 .office {
   position: relative;
   flex: 1 1 auto;
@@ -272,11 +356,8 @@ pre {
   position: relative;
   flex: 1;
   min-height: 0;
-  border-radius: calc(var(--fv-radius) + 6px);
   overflow: hidden;
-  background: linear-gradient(var(--fv-sky-top), var(--fv-sky-bottom));
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 6px 0 var(--fv-ink);
+  background: linear-gradient(#2a2e34, #16181c);
 }
 
 .office-canvas canvas {
@@ -294,36 +375,49 @@ pre {
   inset: 0;
   display: grid;
   place-items: center;
-  background: linear-gradient(var(--fv-sky-top), var(--fv-sky-bottom));
-  border-radius: calc(var(--fv-radius) + 6px);
+  background: radial-gradient(circle at 50% 40%, #2c3036, #121417);
 }
 
 kbd {
   display: inline-block;
-  min-width: 1.5em;
+  min-width: 1.45em;
   padding: 0 0.35em;
-  border-radius: 6px;
-  background: var(--fv-paper);
-  color: var(--fv-ink);
-  border: 2px solid var(--fv-ink);
-  box-shadow: 0 2px 0 var(--fv-ink);
-  font: 700 0.75rem/1.45 var(--fv-mono);
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.12);
+  color: inherit;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  border-bottom-width: 2px;
+  font: 600 0.72rem/1.45 var(--fv-mono);
   text-align: center;
+}
+
+.panel kbd,
+.shell-panel kbd,
+.two-d kbd {
+  background: var(--fv-cream);
+  border-color: var(--fv-edge-strong);
+}
+
+/* HUD hints: smoked glass, small type, out of the way. */
+.control-hint,
+.interact-hint,
+.floor-banner {
+  background: var(--fv-glass);
+  color: var(--fv-glass-text);
+  border: 1px solid var(--fv-glass-edge);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
 }
 
 .control-hint {
   position: absolute;
-  left: 0.75rem;
-  bottom: 0.85rem;
-  max-width: calc(100% - 1.5rem);
-  padding: 0.45rem 0.8rem;
-  border-radius: 14px;
-  background: var(--fv-paper);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 4px 0 var(--fv-ink);
-  color: var(--fv-ink);
-  font-size: 0.85rem;
-  font-weight: 500;
+  left: 0.9rem;
+  bottom: 0.9rem;
+  max-width: calc(100% - 1.8rem);
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  font-size: 0.78rem;
+  font-weight: 450;
+  color: var(--fv-glass-muted);
   pointer-events: none;
 }
 
@@ -334,30 +428,30 @@ kbd {
 .interact-hint {
   position: absolute;
   left: 50%;
-  bottom: 4.4rem;
+  bottom: 4.2rem;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 0.55rem;
-  padding: 0.45rem 1rem 0.45rem 0.5rem;
-  border-radius: 999px;
-  background: var(--fv-accent);
-  color: var(--fv-on-accent);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 4px 0 var(--fv-ink);
-  font-weight: 700;
+  padding: 0.45rem 0.95rem 0.45rem 0.5rem;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 550;
   pointer-events: none;
   white-space: nowrap;
-  animation: fv-pop 0.18s ease-out;
+  animation: fv-pop 0.2s ease-out;
 }
 
 .interact-hint kbd {
-  font-size: 0.85rem;
+  font-size: 0.8rem;
+  background: var(--fv-glass-text);
+  color: #15171b;
+  border-color: transparent;
 }
 
 @keyframes fv-pop {
   from {
-    transform: translateX(-50%) scale(0.85);
+    transform: translate(-50%, 6px);
     opacity: 0;
   }
 }
@@ -365,42 +459,39 @@ kbd {
 /* Arrival banner after an elevator ride. */
 .floor-banner {
   position: absolute;
-  top: 1rem;
+  top: 7rem;
   left: 50%;
   transform: translateX(-50%);
   display: flex;
   align-items: center;
   gap: 0.75rem;
   padding: 0.6rem 1.2rem 0.6rem 0.6rem;
-  border-radius: 20px;
-  background: var(--fv-paper);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 6px 0 var(--fv-ink);
+  border-radius: 12px;
   pointer-events: none;
   animation: fv-banner 2.2s ease forwards;
 }
 
 .floor-banner strong {
   display: block;
-  font-size: 1.1rem;
+  font-size: 1.05rem;
+  font-weight: 600;
 }
 
 .floor-banner-level {
   display: grid;
   place-items: center;
-  width: 2.6rem;
-  height: 2.6rem;
-  border-radius: 12px;
-  background: var(--fv-accent);
-  color: var(--fv-on-accent);
-  border: var(--fv-border) solid var(--fv-ink);
-  font-weight: 700;
-  font-size: 1.3rem;
+  width: 2.4rem;
+  height: 2.4rem;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 -3px 0 var(--fv-accent);
+  font-weight: 650;
+  font-size: 1.2rem;
 }
 
 .floor-banner-tagline {
-  font-size: 0.85rem;
-  color: var(--fv-ink-soft);
+  font-size: 0.82rem;
+  color: var(--fv-glass-muted);
 }
 
 @keyframes fv-banner {
@@ -516,26 +607,26 @@ kbd {
 
 /* ---------------------------------------------------------------- panels */
 
-/* Paper panel over the office. Never covers its own close button. */
+/* Frosted panel over the office. Never covers its own close button. */
 .panel {
   position: fixed;
-  top: 4.75rem;
+  top: 7rem;
   right: 1rem;
   z-index: 20;
-  width: min(25rem, calc(100vw - 2rem));
-  max-height: calc(100vh - 6.5rem);
+  width: min(26rem, calc(100vw - 2rem));
+  max-height: calc(100vh - 8rem);
   overflow: auto;
   padding: 0 1.15rem 1rem;
-  border-radius: 22px;
-  background: var(--fv-paper);
-  border: var(--fv-border-thick) solid var(--fv-ink);
-  box-shadow: 0 7px 0 var(--fv-ink);
-  animation: fv-panel 0.18s ease-out;
+  border-radius: 14px;
+  background: var(--fv-panel);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: var(--fv-shadow-lg);
+  animation: fv-panel 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @keyframes fv-panel {
   from {
-    transform: translateY(8px) scale(0.98);
+    transform: translateX(14px);
     opacity: 0;
   }
 }
@@ -549,140 +640,180 @@ kbd {
   justify-content: space-between;
   gap: 1rem;
   margin: 0 -1.15rem 0.75rem;
-  padding: 0.7rem 0.8rem 0.7rem 1.15rem;
+  padding: 0.85rem 0.8rem 0.7rem 1.15rem;
+  background: var(--fv-panel);
+  color: var(--fv-ink);
+  border-bottom: 1px solid var(--fv-edge);
+}
+
+/* A thin bar in the floor accent, the only colour in the header. */
+.panel-header::before {
+  content: '';
+  position: absolute;
+  left: 1.15rem;
+  top: 0;
+  width: 2rem;
+  height: 3px;
+  border-radius: 0 0 3px 3px;
   background: var(--fv-accent);
-  color: var(--fv-on-accent);
-  border-bottom: var(--fv-border-thick) solid var(--fv-ink);
 }
 
 .panel-header h2 {
   margin: 0;
-  font-size: 1.2rem;
-  font-weight: 700;
+  font-size: 1.05rem;
+  font-weight: 650;
+  letter-spacing: -0.01em;
 }
 
 .panel-close {
-  font: 700 1.3rem/1 var(--fv-font);
-  width: 2.1rem;
-  height: 2.1rem;
+  font: 400 1.25rem/1 var(--fv-font);
+  width: 2rem;
+  height: 2rem;
   flex: none;
-  border-radius: 10px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--fv-paper);
-  color: var(--fv-ink);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--fv-ink-soft);
   cursor: pointer;
 }
 
+.panel-close:hover {
+  background: rgba(20, 22, 26, 0.06);
+  color: var(--fv-ink);
+}
+
 .panel-close:active {
-  transform: translateY(3px);
-  box-shadow: none;
+  transform: translateY(1px);
 }
 
 .panel-note {
   color: var(--fv-ink-soft);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
 }
 
 :where(button, a, [tabindex]):focus-visible {
-  outline: 3px solid var(--fv-accent-deep);
+  outline: 2px solid var(--fv-accent-deep);
   outline-offset: 2px;
 }
 
 /* ---------------------------------------------------------------- toolbar */
 
-/* Navigation toolbar: wraps on narrow screens so every button stays reachable. */
+/* Navigation toolbar: glass segmented controls; wraps on narrow screens so every button stays reachable. */
 .nav-toolbar {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.5rem 1rem;
+  gap: 0.45rem 0.6rem;
   align-items: center;
 }
 
 .nav-group {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.35rem;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 10px;
+  background: var(--fv-glass);
+  border: 1px solid var(--fv-glass-edge);
 }
 
-.nav-toolbar button,
+.nav-toolbar button {
+  font: 520 0.8rem/1.2 var(--fv-font);
+  padding: 0.38rem 0.7rem;
+  border-radius: 7px;
+  border: 0;
+  background: transparent;
+  color: var(--fv-glass-muted);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.nav-toolbar button:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: var(--fv-glass-text);
+}
+
+.nav-toolbar button:active {
+  transform: translateY(1px);
+}
+
+.nav-toolbar button[aria-pressed='true'] {
+  background: #eeede9;
+  color: #15171b;
+  font-weight: 600;
+}
+
+/* Zone buttons outside the toolbar (2D lists) stay light. */
 .zone-button {
-  font: 600 0.85rem/1.2 var(--fv-font);
+  font: 520 0.85rem/1.2 var(--fv-font);
   padding: 0.4rem 0.8rem;
-  border-radius: 999px;
-  border: var(--fv-border) solid var(--fv-ink);
+  border-radius: 8px;
+  border: 1px solid var(--fv-edge);
   background: var(--fv-paper);
   color: var(--fv-ink);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  box-shadow: var(--fv-shadow-sm);
   cursor: pointer;
-  transition: transform 0.06s ease, box-shadow 0.06s ease, background-color 0.2s ease;
 }
 
-.nav-toolbar button:hover,
 .zone-button:hover {
-  background: var(--fv-accent-soft);
+  background: var(--fv-cream);
 }
 
-.nav-toolbar button:active,
-.zone-button:active {
-  transform: translateY(3px);
-  box-shadow: 0 0 0 var(--fv-ink);
-}
-
-.nav-toolbar button[aria-pressed='true'],
 .zone-button[aria-pressed='true'] {
-  background: var(--fv-accent);
-  color: var(--fv-on-accent);
+  background: var(--fv-ink);
+  color: var(--fv-paper);
 }
 
-.nav-floors {
+.nav-cluster {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.45rem 0.6rem;
   margin-left: auto;
-  padding: 0.2rem;
-  border-radius: 999px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--fv-paper);
 }
 
 .nav-toolbar .floor-button {
   display: inline-flex;
   align-items: center;
-  gap: 0.35rem;
-  padding: 0.2rem 0.6rem 0.2rem 0.2rem;
-  border: 0;
-  box-shadow: none;
-  background: transparent;
+  gap: 0.4rem;
+  padding: 0.25rem 0.65rem 0.25rem 0.3rem;
 }
 
 .floor-button-level {
   display: inline-grid;
   place-items: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  border-radius: 50%;
-  border: 2px solid var(--fv-ink);
-  background: var(--floor-accent);
-  color: var(--fv-ink);
-  font-weight: 700;
-  font-size: 0.8rem;
+  min-width: 1.3rem;
+  height: 1.3rem;
+  border-radius: 5px;
+  background: rgba(255, 255, 255, 0.12);
+  box-shadow: inset 0 -2px 0 var(--floor-accent);
+  color: inherit;
+  font-weight: 650;
+  font-size: 0.74rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.nav-toolbar .floor-button[aria-pressed='true'] {
-  background: var(--fv-ink);
-  color: var(--fv-paper);
+.nav-toolbar .floor-button[aria-pressed='true'] .floor-button-level {
+  background: #d9d7d2;
 }
 
-@media (max-width: 900px) {
+@media (max-width: 1680px) {
   .floor-button-name {
     display: none;
   }
 
   .nav-toolbar .floor-button {
-    padding-right: 0.2rem;
+    padding-right: 0.3rem;
   }
+}
 
-  .nav-floors {
+@media (max-width: 900px) {
+  .nav-cluster {
     margin-left: 0;
   }
+}
+
+/* In the 2D view and the fallback the toolbar sits on the light page. */
+.shell-main:not(:has(> .office)) > .nav-toolbar .nav-group {
+  background: #23262b;
 }
 
 /* ---------------------------------------------------------------- 2D view */
@@ -769,7 +900,7 @@ kbd {
   font-weight: 700;
   padding: 0.1rem 0.55rem;
   border-radius: 999px;
-  border: 2px solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-paper);
   color: var(--fv-ink);
 }
@@ -819,8 +950,8 @@ kbd {
   border-radius: 50%;
   background: var(--fv-accent-soft);
   color: var(--fv-ink);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  border: 1px solid var(--fv-edge);
+  box-shadow: var(--fv-shadow-sm);
   font: 700 1.3rem/1 var(--fv-font);
 }
 
@@ -859,7 +990,7 @@ kbd {
   height: 0.7rem;
   margin-right: 0.35rem;
   border-radius: 50%;
-  border: 2px solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   vertical-align: -0.05rem;
 }
 
@@ -873,16 +1004,16 @@ kbd {
   font: 600 0.85rem/1.2 var(--fv-font);
   min-height: 2.25rem;
   padding: 0.4rem 0.8rem;
-  border-radius: 12px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--fv-accent);
-  color: var(--fv-on-accent);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  border-radius: 8px;
+  border: 1px solid #1b1d21;
+  background: #1f2226;
+  color: #f6f5f2;
+  box-shadow: var(--fv-shadow-sm);
   cursor: pointer;
 }
 
 .desk-actions button:active:not(:disabled) {
-  transform: translateY(3px);
+  transform: translateY(1px);
   box-shadow: none;
 }
 
@@ -903,7 +1034,7 @@ kbd {
   margin: 0.75rem 0 0;
   padding: 0.5rem 0.75rem;
   border-radius: 12px;
-  border: 2px solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-accent-soft);
   font-size: 0.9rem;
 }
@@ -943,7 +1074,7 @@ kbd {
   gap: 0.75rem;
   padding: 0.6rem 0.7rem;
   border-radius: 16px;
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: color-mix(in srgb, var(--floor-accent) 16%, var(--fv-paper));
 }
 
@@ -955,7 +1086,7 @@ kbd {
   height: 2.4rem;
   border-radius: 12px;
   background: var(--floor-accent);
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   font-weight: 700;
   font-size: 1.15rem;
 }
@@ -1037,7 +1168,7 @@ kbd {
 .terminal-window {
   overflow: hidden;
   border-radius: 14px;
-  border: var(--fv-border-thick) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--term-bg);
   color: var(--term-fg);
   font: 400 0.85rem/1.55 var(--fv-mono);
@@ -1182,7 +1313,7 @@ kbd {
   margin: 0.6rem 0 0;
   padding: 0.45rem 0.7rem;
   border-radius: 10px;
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-success-soft);
   font-size: 0.88rem;
 }
@@ -1417,7 +1548,7 @@ kbd {
 }
 
 .board-note:focus-visible {
-  outline: 3px solid var(--fv-ink);
+  outline: 1px solid var(--fv-edge);
   outline-offset: 3px;
 }
 
@@ -1555,7 +1686,7 @@ kbd {
   margin-top: 0.9rem;
   padding: 0.75rem 0.9rem;
   border-radius: 14px;
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-cream);
 }
 
@@ -1597,6 +1728,7 @@ kbd {
 .desk-actions button.is-quiet {
   background: var(--fv-paper);
   color: var(--fv-ink);
+  border-color: var(--fv-edge-strong);
 }
 
 /* ---------------------------------------------------------------- pull requests */
@@ -1608,7 +1740,7 @@ kbd {
   gap: 0.25rem;
   padding: 0.05rem 0.5rem;
   border-radius: 999px;
-  border: 2px solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   font-size: 0.8rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1737,7 +1869,7 @@ kbd {
   margin-left: 0.4rem;
   padding: 0.1rem 0.5rem;
   border-radius: 8px;
-  border: 2px solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-paper);
   color: var(--fv-ink);
   font: 600 0.75rem/1.4 var(--fv-font);
@@ -1781,8 +1913,8 @@ kbd {
   padding: 0.45rem 0.55rem;
   border-radius: 12px;
   background: var(--fv-paper);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  border: 1px solid var(--fv-edge);
+  box-shadow: var(--fv-shadow-sm);
 }
 
 .mission-tile-label {
@@ -1874,7 +2006,7 @@ kbd {
   gap: 0.2rem;
   padding: 0 0.4rem;
   border-radius: 999px;
-  border: 2px solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   font-size: 0.74rem;
   font-weight: 700;
   white-space: nowrap;
@@ -1894,17 +2026,17 @@ kbd {
   gap: 0.3rem 0.6rem;
   padding: 0.5rem 0.75rem;
   border-radius: 12px;
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-accent-soft);
   color: var(--fv-ink);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  box-shadow: var(--fv-shadow-sm);
   font: 700 0.9rem/1.3 var(--fv-font);
   text-align: left;
   cursor: pointer;
 }
 
 .mission-summary:active {
-  transform: translateY(3px);
+  transform: translateY(1px);
   box-shadow: none;
 }
 
@@ -1924,23 +2056,28 @@ kbd {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
-  font-weight: 600;
-  font-size: 0.9rem;
+  font-weight: 500;
+  font-size: 0.8rem;
+  color: var(--fv-glass-muted);
 }
 
 .scenario-switcher select {
-  font: 600 0.9rem/1.2 var(--fv-font);
-  min-height: 2.25rem;
+  font: 550 0.82rem/1.2 var(--fv-font);
+  min-height: 2rem;
   padding: 0.3rem 0.6rem;
-  border-radius: 12px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--fv-paper);
-  color: var(--fv-ink);
+  border-radius: 8px;
+  border: 1px solid var(--fv-glass-edge);
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--fv-glass-text);
   cursor: pointer;
 }
 
+.scenario-switcher select option {
+  color: #15171b;
+}
+
 .scenario-switcher select:focus-visible {
-  outline: 3px solid var(--fv-accent-deep);
+  outline: 2px solid var(--fv-accent);
   outline-offset: 2px;
 }
 
@@ -1950,7 +2087,7 @@ kbd {
   gap: 0.75rem;
   padding: 0.45rem 1rem;
   background: var(--fv-amber-soft);
-  border-bottom: var(--fv-border) solid var(--fv-ink);
+  border-bottom: 1px solid var(--fv-edge);
   font-size: 0.9rem;
 }
 
@@ -1983,10 +2120,11 @@ kbd {
   z-index: 20;
   width: min(20rem, calc(100vw - 2rem));
   padding: 0.75rem 0.85rem;
-  border-radius: 16px;
-  background: var(--fv-paper);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 5px 0 var(--fv-ink);
+  border-radius: 12px;
+  background: var(--fv-panel);
+  color: var(--fv-ink);
+  border: 1px solid var(--fv-edge);
+  box-shadow: var(--fv-shadow-lg);
   animation: fv-drop 0.14s ease-out;
 }
 
@@ -2063,8 +2201,8 @@ kbd {
   padding: 0.5rem 0.5rem 0.5rem 0.9rem;
   border-radius: 14px;
   background: var(--fv-amber-soft);
-  border: var(--fv-border) solid var(--fv-ink);
-  box-shadow: 0 4px 0 var(--fv-ink);
+  border: 1px solid var(--fv-edge);
+  box-shadow: var(--fv-shadow-sm);
   font-size: 0.88rem;
   font-weight: 600;
   pointer-events: auto;
@@ -2081,7 +2219,7 @@ kbd {
   height: 1.9rem;
   flex: none;
   border-radius: 50%;
-  border: 2px solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: var(--fv-paper);
   color: var(--fv-ink);
   cursor: pointer;
@@ -2132,7 +2270,7 @@ kbd {
 
 .project-row {
   padding: 0.7rem 0.8rem;
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   border-radius: var(--fv-radius);
 }
 
@@ -2181,7 +2319,7 @@ kbd {
   font: 500 0.95rem/1.3 var(--fv-font);
   padding: 0.45rem 0.6rem;
   border-radius: 10px;
-  border: var(--fv-border) solid var(--fv-ink);
+  border: 1px solid var(--fv-edge);
   background: #fff;
   color: var(--fv-ink);
   min-width: 0;

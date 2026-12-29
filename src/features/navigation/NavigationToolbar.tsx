@@ -66,6 +66,8 @@ export function NavigationToolbar({ webgl }: Props) {
           </button>
         ))}
       </div>
+      {/* Floors and settings stay together at the right end, even when the toolbar wraps. */}
+      <div className="nav-cluster">
       <div className="nav-group nav-floors" role="group" aria-label="Floor">
         {FLOORS.map((f) => (
           <button
@@ -107,6 +109,7 @@ export function NavigationToolbar({ webgl }: Props) {
           <QualityMenu />
         </div>
       )}
+      </div>
     </nav>
   );
 }

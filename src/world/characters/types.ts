@@ -1,5 +1,6 @@
 import type { Point2 } from '../layout.ts';
 import type { ErrandPlan } from './errands.ts';
+import type { MeetingSeat } from './meetings.ts';
 import type { Accessory, PresenceLook } from './presentation.ts';
 
 /** Everything one agent's person at a desk is drawn from. Plain data from the snapshot. */
@@ -20,6 +21,10 @@ export interface CharacterProps {
   errand: ErrandPlan | null;
   /** Id of the merge this agent is celebrating; each one plays one confetti burst at the desk. */
   confetti: string | null;
+  /** The meeting this agent is in: where they sit and how they walk there from their desk. Null at the desk. */
+  meeting: { readonly id: string; readonly seat: MeetingSeat; readonly route: readonly Point2[] } | null;
+  /** Walking pace, metres per second. */
+  pace: number;
   /** Offsets the motion loop so neighbours don't move in step. */
   phase: number;
 }

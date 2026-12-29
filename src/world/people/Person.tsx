@@ -68,6 +68,8 @@ export function Person({ person, activity, phase, still }: PersonProps) {
       if (current.current) current.current.crossFadeTo(next, BLEND, false);
       current.current = next;
     }
+    // Walking plays at the person's own pace, so feet keep pace with the ground.
+    if (current.current) current.current.timeScale = activity.current.rate ?? 1;
     mixer.update(still ? 0 : Math.min(delta, 0.1));
     if (typing && !still) {
       const t = clock.elapsedTime + phase;
