@@ -47,6 +47,7 @@ Poly Haven glTF models, simplified with meshoptimizer (about 10k and 6k triangle
 | --- | --- | --- |
 | `potted_plant_01.glb` | [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) by Rico Cilliers, Poly Haven | CC0 |
 | `potted_plant_02.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) by Rico Cilliers, Poly Haven | CC0 |
+| `potted_plant_04.glb` | [Potted Plant 04](https://polyhaven.com/a/potted_plant_04) by James Ray Cock, Poly Haven (small succulent on tables) | CC0 |
 
 ## Ground: `ground/`
 
