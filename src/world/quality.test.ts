@@ -110,6 +110,12 @@ describe('the Auto frame-rate watch', () => {
     expect(watch.frame(4)).toBe(false);
     expect(run(watch, 30, 2.5)).toBe(false);
   });
+
+  it('steps down when every frame takes over a second (a very slow renderer)', () => {
+    const watch = createFrameRateWatch();
+    const fired = [1.4, 1.4, 1.4, 1.4].map((d) => watch.frame(d));
+    expect(fired).toEqual([false, false, false, true]);
+  });
 });
 
 describe('monitor repaints', () => {
