@@ -38,3 +38,12 @@ Billboard strips baked from Poly Haven models by `scripts/assets/bake-trees.mjs`
 | `tree_small_02.webp` | [Tree Small 02](https://polyhaven.com/a/tree_small_02) by Rico Cilliers, Poly Haven | CC0 |
 | `island_tree_01.webp` | [Island Tree 01](https://polyhaven.com/a/island_tree_01) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |
 | `jacaranda_tree.webp` | [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |
+
+## Potted plants: `plants/`
+
+Poly Haven glTF models, simplified with meshoptimizer (about 10k and 6k triangles), textures resized to 512 px WebP, saved as meshopt GLBs by `scripts/assets/build-model.mjs`.
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `potted_plant_01.glb` | [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) by Rico Cilliers, Poly Haven | CC0 |
+| `potted_plant_02.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) by Rico Cilliers, Poly Haven | CC0 |
