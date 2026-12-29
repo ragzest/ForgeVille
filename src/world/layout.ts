@@ -117,7 +117,6 @@ export const WINDOWS: readonly WallWindow[] = [
   { wall: 'north', offset: 3, width: 3.6 },
   { wall: 'east', offset: -4.5, width: 3.6 },
   { wall: 'west', offset: 5.5, width: 2.6 },
-  { wall: 'south', offset: -8, width: 3 },
 ];
 
 /** Window glass spans this height band on the wall: a low upstand to just under the ceiling. */
@@ -370,8 +369,8 @@ export const QA_STATION = { width: 1.8, depth: 0.8, height: 0.75 } as const;
 
 export const MEETING_TABLE = { center: { x: -8, z: 5.5 }, radius: 1.1, height: 0.74, chairs: 6 } as const;
 
-/** The meeting room's 75-inch display: on the solid stretch of south wall west of the window. */
-export const MEETING_DISPLAY = { x: -10.7, y: 1.45, width: 1.66, height: 0.94 } as const;
+/** The meeting room's 75-inch display: centred on the table, in a recess in the slatted south wall. */
+export const MEETING_DISPLAY = { x: -8.6, y: 1.45, width: 1.66, height: 0.94 } as const;
 
 /**
  * A mobile whiteboard in the meeting room, by the east glass, turned to face

@@ -75,6 +75,7 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | 12.11 | S12-14 | Smooth edges under ambient occlusion (4× MSAA), office-appropriate outfits, no repeats per floor | done |
 | 12.12 | S12-15 | A tablet on every desk: name, role, status, current task, progress along the board and activity, from the office state | done |
 | 12.13 | S12-16 | The user's reference photos: warm oak floor, oak egg-crate ceiling with white bulkheads and warm strips, solid oak bench desks, light grey mesh chairs, streaked carpet, charcoal and walnut walls, framed art | done |
+| 12.14 | S12-17 | Meeting room shell from reference photo 2: walnut slats curving into a slatted ceiling, warm cove, recessed display, herringbone oak floor | done |
 
 ## Milestone 0.7 — projects and GitHub
 

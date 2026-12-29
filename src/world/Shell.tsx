@@ -35,6 +35,7 @@ import {
 const PANEL_LAMPS: ReturnType<typeof recessedLamps> = [];
 import { Merged } from './Merged.tsx';
 import { Cove } from './CoveStrip.tsx';
+import { MeetingShell } from './MeetingShell.tsx';
 import {
   FINISH_DEPTH,
   SKIRTING,
@@ -279,6 +280,7 @@ export function RoomShell({ zones = true }: { zones?: boolean }) {
       <Ceiling />
       <LiftBank />
       <GlassPartitions />
+      {zones && <MeetingShell />}
       {zones &&
         ZONES.map((zone) => (
           <ZoneRug key={zone.id} zone={zone} />
