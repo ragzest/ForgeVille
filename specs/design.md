@@ -49,6 +49,7 @@ A new theme needs every field in `FloorTheme` and must pass the contrast test.
 ## Render style
 
 - **Physically based.** Solids use `MeshStandardMaterial` through `surface(colour, finish)`, one cached material per colour and finish (matte, satin, gloss, plastic, metal, fabric, skin). No toon ramps and no ink outlines; a dev-only audit reports any toon, Lambert, or Phong material as a console error.
+- **Textures.** Floors, rugs, and desk tops use small CC0 photo textures (Poly Haven, credited in `src/world/textures/CREDITS.md`): greyscale detail tinted by the floor theme, so one set serves every floor. Ceilings are suspended tiles drawn on a canvas. The whole set is about 175 kB and loads per floor.
 - **Light.** A sun (or moon) with shadows, a sky fill, and an environment map of a softly lit room, generated on the GPU at start (no download). Its strength follows the sky, so night floors stay dim. AgX tone mapping.
 - **Glow.** Screens, lamps, and lit windows are unlit (`toneMapped: false`). Light pools are additive quads. High adds a selective glow pass.
 - **Outside.** A gradient sky dome with a sun or moon, clouds by day and stars at night, a ground plane one storey lower per level, trees, roads, and a ring of city blocks.
