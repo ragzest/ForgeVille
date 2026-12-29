@@ -4,7 +4,7 @@ import { useRef } from 'react';
 import { Vector3, type Group, type Material, type Mesh } from 'three';
 import { COLORS } from '../../ui/tokens.ts';
 import { interactProps } from '../interactable.ts';
-import { floorLabel } from '../labels.ts';
+import { floorLabel, SIGN } from '../labels.ts';
 import type { Point2 } from '../layout.ts';
 import { GEOMETRIES, MATERIALS, surface } from '../materials.ts';
 import { Solid, type Vec3 } from '../Solid.tsx';
@@ -163,10 +163,10 @@ const NEAR_TAG = 2;
 
 /** Name tag always; a status mark and its label above it when the agent needs attention. */
 export function Overhead({ look, tag, accent, height = 1.62 }: { look: PresenceLook; tag: string; accent: string; height?: number }) {
-  const nameTag = floorLabel(tag, { background: COLORS.paper, text: COLORS.ink, border: accent });
+  const nameTag = floorLabel(tag, { ...SIGN, dot: accent, round: 0.5 });
   const tagHeight = 0.15;
   const tone = look.mark === 'none' || look.tone === 'none' ? null : look.tone;
-  const label = tone ? floorLabel(look.label, { ...LABEL_COLORS[tone], border: COLORS.ink }) : null;
+  const label = tone ? floorLabel(look.label, { ...LABEL_COLORS[tone], round: 0.5 }) : null;
   const tagRef = useRef<Mesh>(null);
   // The tag floats at eye height; hide it when the visitor is standing right behind the agent.
   useFrame(({ camera }) => {
