@@ -1,14 +1,13 @@
-import { useEffect } from 'react';
 import { glowLayerWhen } from './glow.ts';
 import { floorLabel } from './labels.ts';
 import { GlassPartitions, LiftBank } from './Architecture.tsx';
 import { CEILING_LAMPS, FLOOR, LIFT_BANK, WALL, WINDOW_HEIGHT, WINDOW_SILL, WINDOWS, ZONES, wallLength, wallPieces, type WallSide, type Zone } from './layout.ts';
-import { GEOMETRIES } from './materials.ts';
+import { GEOMETRIES, rugMaterial } from './materials.ts';
 import { useFloorScene } from './floorScene.ts';
 import { Solid, type Vec3 } from './Solid.tsx';
 
 /**
- * The room itself: plank floor, walls with real window openings, an accent
+ * The room itself: a wood or concrete floor, walls with real window openings, an accent
  * stripe and skirting, a ceiling with lamps, and a rug per zone. The ceiling
  * and lamps face down only, so the overview camera looks straight through them.
  */
@@ -99,10 +98,6 @@ function WindowFrame({ side, offset, width }: { side: WallSide; offset: number; 
 
 function Floor() {
   const { materials } = useFloorScene();
-  // Planks: one texture repeat per 2 m.
-  useEffect(() => {
-    materials.floor.map?.repeat.set(FLOOR.width / 2, FLOOR.depth / 2);
-  }, [materials]);
   return (
     <mesh geometry={GEOMETRIES.plane} material={materials.floor} rotation-x={-Math.PI / 2} scale={[FLOOR.width, FLOOR.depth, 1]} receiveShadow />
   );
@@ -130,7 +125,7 @@ function Ceiling() {
 
 /** A low rug with a contrasting edge and a sticker label at the zone's approach spot. */
 function ZoneRug({ zone }: { zone: Zone }) {
-  const { materials } = useFloorScene();
+  const { materials, floor } = useFloorScene();
   const { width, depth } = zone.size;
   const label = floorLabel(zone.label);
   const labelHeight = Math.min(0.5, (width - 0.3) / label.aspect);
@@ -140,7 +135,7 @@ function ZoneRug({ zone }: { zone: Zone }) {
       {rug && (
         <>
           <mesh geometry={GEOMETRIES.plane} material={materials.rugEdge} rotation-x={-Math.PI / 2} position-y={0.006} scale={[width, depth, 1]} receiveShadow />
-          <mesh geometry={GEOMETRIES.plane} material={materials.rug} rotation-x={-Math.PI / 2} position-y={0.01} scale={[width - 0.24, depth - 0.24, 1]} receiveShadow />
+          <mesh geometry={GEOMETRIES.plane} material={rugMaterial(floor.theme, width - 0.24, depth - 0.24)} rotation-x={-Math.PI / 2} position-y={0.01} scale={[width - 0.24, depth - 0.24, 1]} receiveShadow />
         </>
       )}
       <mesh

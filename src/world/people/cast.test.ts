@@ -1,0 +1,74 @@
+import { describe, expect, it } from 'vitest';
+import type { ErrandFrame } from '../characters/errands.ts';
+import { presenceLook } from '../characters/presentation.ts';
+import { activityFor, PEOPLE, personFor, SEATED_CLIPS } from './cast.ts';
+import { typingBurst, typingPose, TYPING_BONES } from './typing.ts';
+
+const calm = { celebrating: false, reducedMotion: false };
+const frame = (stage: ErrandFrame['stage'], kind: ErrandFrame['kind'] = 'coffee'): ErrandFrame => ({
+  kind,
+  stage,
+  position: { x: 0, z: 0 },
+  yaw: 0,
+  progress: 0.5,
+});
+
+describe('personFor', () => {
+  it('gives an agent the same person every time', () => {
+    expect(personFor('agent-ada', 3)).toBe(personFor('agent-ada', 3));
+  });
+
+  it('gives neighbouring desks different people', () => {
+    expect(personFor('agent-ada', 0)).not.toBe(personFor('agent-ada', 1));
+    expect(PEOPLE.length).toBeGreaterThan(1);
+  });
+});
+
+describe('activityFor', () => {
+  it('sits and types while working', () => {
+    expect(activityFor(presenceLook('working', calm), null)).toEqual({ clip: 'sit-work', typing: true });
+  });
+
+  it('keeps hands still under reduced motion', () => {
+    expect(activityFor(presenceLook('working', { ...calm, reducedMotion: true }), null).typing).toBe(false);
+  });
+
+  it('shows each presence with its own seated clip', () => {
+    expect(activityFor(presenceLook('idle', calm), null).clip).toBe('sit-relaxed');
+    expect(activityFor(presenceLook('blocked', calm), null).clip).toBe('sit-stuck');
+    expect(activityFor(presenceLook('reviewing', calm), null).clip).toBe('sit-think');
+    expect(activityFor(presenceLook('awaiting_review', calm), null).clip).toBe('sit-think');
+  });
+
+  it('cheers a fresh merge', () => {
+    expect(activityFor(presenceLook('working', { ...calm, celebrating: true }), null).clip).toBe('cheer');
+  });
+
+  it('walks to and from an errand and does it when there', () => {
+    const idle = presenceLook('idle', calm);
+    expect(activityFor(idle, frame('out')).clip).toBe('walk');
+    expect(activityFor(idle, frame('back')).clip).toBe('walk');
+    expect(activityFor(idle, frame('there', 'coffee')).clip).toBe('drink');
+    expect(activityFor(idle, frame('there', 'stretch')).clip).toBe('stretch');
+    expect(activityFor(idle, frame('there', 'chat')).clip).toBe('talk');
+  });
+
+  it('marks only the desk clips as seated', () => {
+    expect(SEATED_CLIPS.has('sit-work')).toBe(true);
+    expect(SEATED_CLIPS.has('walk')).toBe(false);
+  });
+});
+
+describe('typing', () => {
+  it('pauses between bursts of keys', () => {
+    const samples = Array.from({ length: 400 }, (_, i) => typingBurst(i * 0.05));
+    expect(samples).toContain(true);
+    expect(samples).toContain(false);
+  });
+
+  it('only ever bends a finger a little', () => {
+    for (const bone of TYPING_BONES) {
+      for (let t = 0; t < 10; t += 0.1) expect(Math.abs(typingPose(bone, t))).toBeLessThanOrEqual(0.35);
+    }
+  });
+});

@@ -5,6 +5,7 @@ import { PreferencesContext, type ShellPreferences } from './preferences.ts';
 import { watchShips } from '../../features/board/score.ts';
 import { InteractionPanel } from '../../features/navigation/InteractionPanel.tsx';
 import { PROJECTS_TARGET } from '../../features/projects/projectsText.ts';
+import { useProjects } from '../../office/projectsStore.ts';
 import { ScenarioNotice } from '../../features/scenario/ScenarioNotice.tsx';
 import { ScenarioSwitcher } from '../../features/scenario/ScenarioSwitcher.tsx';
 import type { ScenarioId } from '../../domain/index.ts';
@@ -92,6 +93,8 @@ export function AppShell({ environment }: AppShellProps) {
   // The page chrome takes the current floor's accent.
   const floor = floorById(useNavigation((s) => s.floor));
   const occupant = useWorkflow((s) => occupantOf(s.snapshot, floor.id)?.name ?? null);
+  // Once the user has projects, the header says what is real.
+  const liveProjects = useProjects((s) => s.projects.length);
   // With "Follow the clock" on, the page says which part of the day the sky shows.
   const followClock = useNavigation((s) => s.followClock);
   const phase = useWorkflow((s) => skyPhase(s.snapshot.clock.now));
@@ -132,7 +135,15 @@ export function AppShell({ environment }: AppShellProps) {
           </button>
           <ScenarioSwitcher onSwitch={changeScenario} />
           <p className="shell-tag">
-            <span className="sim-tag">Simulated</span> Nothing here runs real agents.
+            {liveProjects > 0 ? (
+              <>
+                <span className="live-tag">Live</span> {liveProjects === 1 ? '1 project' : `${String(liveProjects)} projects`} from GitHub. The 3D floors still show the simulated demo.
+              </>
+            ) : (
+              <>
+                <span className="sim-tag">Simulated</span> Nothing here runs real agents.
+              </>
+            )}
           </p>
         </header>
         {unknownScenario !== null && (
