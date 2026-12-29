@@ -3,7 +3,7 @@ import { Suspense, useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import { Overhead } from '../characters/Overhead.tsx';
 import type { CharacterProps } from '../characters/types.ts';
-import { alongPath, errandAt, errandPath, pathLength, rejoin, seatOf, WALK_SPEED, type ErrandFrame, type ErrandPlan } from '../characters/errands.ts';
+import { alongPath, errandAt, pathLength, rejoin, seatOf, WALK_SPEED, type ErrandFrame, type ErrandPlan } from '../characters/errands.ts';
 import type { Point2 } from '../layout.ts';
 import { interactProps } from '../interactable.ts';
 import { activityFor, MEETING_MOODS, personFor, seatedIdleClip, SEATED_CLIPS, type Activity } from './cast.ts';
@@ -67,7 +67,7 @@ export function Worker({ agentId, name, slot, accent, tag, look, errand, meeting
     const wanted = meeting ? null : errand;
     if (running.current && running.current.plan !== wanted) {
       const frame = errandAt(running.current.plan, now - running.current.since);
-      if (frame) walk.current = startWalk(rejoin([...errandPath(running.current.plan.kind, slot)].reverse(), frame.position), now, DESK);
+      if (frame) walk.current = startWalk(rejoin([...running.current.plan.path].reverse(), frame.position), now, DESK);
       running.current = null;
     }
 
@@ -122,7 +122,7 @@ export function Worker({ agentId, name, slot, accent, tag, look, errand, meeting
       b.rotation.y = meeting.seat.yaw;
     } else if (errandFrame) {
       act(activityFor(look, errandFrame));
-      b.position.set(errandFrame.position.x, 0, errandFrame.position.z);
+      b.position.set(errandFrame.position.x, errandFrame.lift, errandFrame.position.z);
       b.rotation.y = errandFrame.yaw;
     } else {
       const base = activityFor(look, null);

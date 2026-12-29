@@ -7,6 +7,7 @@ import { typingBurst, typingPose, TYPING_BONES } from './typing.ts';
 const calm = { celebrating: false, reducedMotion: false };
 const frame = (stage: ErrandFrame['stage'], kind: ErrandFrame['kind'] = 'coffee'): ErrandFrame => ({
   kind,
+  lift: 0,
   stage,
   position: { x: 0, z: 0 },
   yaw: 0,
