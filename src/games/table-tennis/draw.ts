@@ -1,3 +1,7 @@
+import concrete from '../../world/textures/concrete_albedo.webp';
+import woodFloor from '../../world/textures/wood-floor_albedo.webp';
+import { createBackdrop, loadedImage, texturedPlane, texturedRect } from '../photo.ts';
+import { paintGlazing } from '../scenery.ts';
 import { HALF_WIDTH, LENGTH, NET, PADDLE_HALF, REACH_Z, type Ball } from './logic.ts';
 
 /**
@@ -11,6 +15,9 @@ const CAMERA = { x: 0, y: 0.5, z: -1.15, pitch: 0.2, fov: (58 * Math.PI) / 180 }
 const COS = Math.cos(CAMERA.pitch);
 const SIN = Math.sin(CAMERA.pitch);
 const FAR_WALL = 7.5;
+
+loadedImage(woodFloor);
+loadedImage(concrete);
 
 export interface View {
   readonly width: number;
@@ -70,20 +77,15 @@ function drawRoom(ctx: CanvasRenderingContext2D, view: View) {
   wall.addColorStop(1, '#c4beb2');
   ctx.fillStyle = wall;
   ctx.fillRect(0, top.y, view.width, foot.y - top.y + 1);
-  // A long window band with daylight.
-  const wTop = project(view, { x: 0, y: 1.9, z: FAR_WALL });
-  const wBottom = project(view, { x: 0, y: 0.1, z: FAR_WALL });
-  const sky = ctx.createLinearGradient(0, wTop.y, 0, wBottom.y);
-  sky.addColorStop(0, '#9cc0de');
-  sky.addColorStop(1, '#e8eef0');
-  for (const cx of [-3, 0, 3]) {
-    quad(ctx, view, [
-      { x: cx - 1.3, y: 1.9, z: FAR_WALL },
-      { x: cx + 1.3, y: 1.9, z: FAR_WALL },
-      { x: cx + 1.3, y: 0.1, z: FAR_WALL },
-      { x: cx - 1.3, y: 0.1, z: FAR_WALL },
-    ], sky);
+  const plaster = loadedImage(concrete);
+  if (plaster) {
+    texturedRect(ctx, plaster, 0, top.y, view.width, foot.y - top.y + 1, 420, '#dcd8cf');
+    ctx.globalAlpha = 0.82;
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, top.y, view.width, foot.y - top.y + 1);
+    ctx.globalAlpha = 1;
   }
+  paintGlazing(ctx, (p) => project(view, p), { x0: -6, x1: 6, z: FAR_WALL, bottom: FLOOR_Y + 0.12, top: 2.1 });
   // Floor: a grey sports vinyl under the table.
   const near = project(view, { x: 0, y: FLOOR_Y, z: -1.4 });
   const floor = ctx.createLinearGradient(0, foot.y, 0, Math.min(view.height, near.y));
@@ -95,7 +97,14 @@ function drawRoom(ctx: CanvasRenderingContext2D, view: View) {
     { x: 30, y: FLOOR_Y, z: FAR_WALL },
     { x: -30, y: FLOOR_Y, z: FAR_WALL },
   ], floor);
+  const wood = loadedImage(woodFloor);
+  if (wood) texturedPlane(ctx, (p) => project(view, p), wood, { x0: -14, x1: 14, z0: -1.5, z1: FAR_WALL, y: FLOOR_Y }, 1.7, '#c49a6c');
 }
+
+/** The room never changes during a game, so it is painted once per size. */
+const backdrop = createBackdrop((ctx, width, height) => {
+  drawRoom(ctx, { width, height });
+});
 
 function drawTable(ctx: CanvasRenderingContext2D, view: View) {
   // Legs and undercarriage.
@@ -238,7 +247,7 @@ export interface Frame {
 }
 
 export function drawScene(ctx: CanvasRenderingContext2D, view: View, frame: Frame) {
-  drawRoom(ctx, view);
+  backdrop(ctx, view.width, view.height, `${loadedImage(woodFloor) ? 'wood' : ''}|${loadedImage(concrete) ? 'plaster' : ''}`);
   drawOpponent(ctx, view, frame.them, frame.time);
   drawPaddle(ctx, view, { x: frame.them, y: 0.18, z: LENGTH + REACH_Z }, 0.3, 1, '#b8262b');
   drawTable(ctx, view);

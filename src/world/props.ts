@@ -1,9 +1,8 @@
 import type { DeskView } from './deskViews.ts';
 import type { PlacedProp, Part, Placement } from './instancing.ts';
 import { DESK, LANDMARKS, MEETING_TABLE, PLANTS, QA_STATION, QA_STATIONS } from './layout.ts';
-import { MATERIALS, surface, type ThemeMaterials } from './materials.ts';
+import { MATERIALS, type ThemeMaterials } from './materials.ts';
 
-const SOIL = surface('#3b2b20', 'fabric');
 
 /**
  * The repeated props of a floor (chairs, potted plants, monitor bodies) as
@@ -97,34 +96,6 @@ export const MONITOR_SCREEN = { width: 0.78, height: 0.47 } as const;
 /** Height of the screen's centre above the monitor's foot. */
 export const MONITOR_SCREEN_Y = 0.42;
 
-/** A potted plant: a planter, soil, and a bush of leaves. Variety comes from the plant's index, never `Math.random`. */
-export function plantParts(materials: ThemeMaterials, index: number): Part[] {
-  const tall = index % 3 === 0;
-  const potH = tall ? 0.55 : 0.42;
-  const pot: Part[] = [
-    { geometry: 'cylinder', material: materials.pot, position: [0, potH / 2, 0], scale: [0.42, potH, 0.42] },
-    { geometry: 'cylinder', material: SOIL, position: [0, potH - 0.03, 0], scale: [0.38, 0.02, 0.38], castShadow: false },
-  ];
-  const turn: [number, number, number] = [0, index * 1.3, 0];
-  if (tall) {
-    return [
-      ...pot,
-      { geometry: 'cylinder', material: materials.wood, position: [0, potH + 0.35, 0], scale: [0.035, 0.7, 0.035] },
-      { geometry: 'foliage', material: materials.leafDark, position: [0, potH + 0.45, 0], scale: [0.9, 0.85, 0.9], rotation: turn },
-      { geometry: 'foliage', material: materials.leaf, position: [0, potH - 0.02, 0], scale: [0.7, 0.6, 0.7], rotation: [0, index * 1.3 + 1, 0] },
-    ];
-  }
-  return [
-    ...pot,
-    { geometry: 'foliage', material: materials.leafDark, position: [0, potH - 0.03, 0], scale: [1.0, 0.95, 1.0], rotation: turn },
-    { geometry: 'foliage', material: materials.leaf, position: [0, potH - 0.02, 0], scale: [0.7, 0.75, 0.7], rotation: [0, index * 1.3 + 1, 0] },
-  ];
-}
-
-export function plantScale(index: number): number {
-  return 0.85 + ((index * 37) % 5) * 0.08;
-}
-
 function landmarkCenter(id: (typeof LANDMARKS)[number]['id']) {
   const found = LANDMARKS.find((l) => l.id === id);
   if (!found) throw new Error(`Unknown landmark ${id}`);
@@ -176,7 +147,7 @@ export function keyboardPlacements(desks: readonly DeskView[]): Placement[] {
   ];
 }
 
-/** Every instanced prop on a floor. */
+/** Every instanced prop on a floor. Potted plants are real models (`PottedPlants.tsx`). */
 export function floorProps(materials: ThemeMaterials, desks: readonly DeskView[]): PlacedProp[] {
   const chair = chairParts(materials);
   const monitor = monitorBodyParts();
@@ -189,7 +160,6 @@ export function floorProps(materials: ThemeMaterials, desks: readonly DeskView[]
     ...chairPlacements(desks).map((placement) => ({ placement, parts: chair })),
     ...monitorPlacements(desks).map((placement) => ({ placement, parts: monitor })),
     ...keyboardPlacements(desks).map((placement) => ({ placement, parts: keyboard })),
-    ...PLANTS.map((at, i) => ({ placement: { position: [at.x, 0, at.z] as const, scale: plantScale(i) }, parts: plantParts(materials, i) })),
   ];
 }
 
