@@ -16,6 +16,8 @@ import { VACANT_SCREEN, type ScreenModel } from './screens/screenModel.ts';
 import { useFloorScene } from './floorScene.ts';
 import { DESK_MONITOR, MONITOR_SCREEN, MONITOR_SCREEN_Y, QA_MONITOR, RECEPTION_MONITOR } from './props.ts';
 import { useThrottledScreen } from './screens/useThrottledScreen.ts';
+import type { Part } from './instancing.ts';
+import { Merged } from './Merged.tsx';
 import { Solid, type Vec3 } from './Solid.tsx';
 import { usePaintedTexture } from './useTexture.ts';
 
@@ -82,31 +84,30 @@ function MonitorScreen({ position, model: latest, rotationY = 0 }: { position: V
   );
 }
 
-/** Small things that make a desk look used. Deterministic per desk. */
+/** Small things that make a desk look used, baked into a mesh or two per desk. Deterministic per desk. */
 function DeskClutter({ index, top }: { index: number; top: number }) {
   const { materials } = useFloorScene();
   const mug = surface(['#f4f2ee', '#2f3b4a', '#b5543a', '#d9d4c7'][index % 4] ?? '#f4f2ee', 'gloss');
-  return (
-    <>
-      <group position={[0.6, top, 0.12]}>
-        <Solid geometry="cylinder" material={mug} position={[0, 0.05, 0]} scale={[0.08, 0.1, 0.08]} />
-        <Solid geometry="ring" material={mug} position={[0.05, 0.05, 0]} scale={[0.06, 0.06, 0.06]} rotation={[0, Math.PI / 2, 0]} castShadow={false} />
-      </group>
-      {index % 2 === 0 ? (
-        <group position={[-0.62, top, -0.2]}>
-          <Solid geometry="cylinder" material={materials.pot} position={[0, 0.06, 0]} scale={[0.11, 0.12, 0.11]} />
-          <Solid geometry="foliage" material={materials.leaf} position={[0, 0.11, 0]} scale={[0.26, 0.2, 0.26]} rotation={[0, index, 0]} />
-        </group>
-      ) : (
-        <group position={[-0.6, top, -0.15]} rotation-y={0.12 * index}>
-          <Solid material={surface('#7a2e2a', 'satin')} position={[0, 0.015, 0]} scale={[0.24, 0.03, 0.17]} />
-          <Solid material={surface('#2e4a62', 'satin')} position={[0.01, 0.045, 0]} scale={[0.22, 0.03, 0.16]} />
-          <Solid material={surface('#d8cfbd', 'matte')} position={[-0.01, 0.072, 0]} scale={[0.21, 0.024, 0.15]} />
-        </group>
-      )}
-    </>
-  );
+  const parts: Part[] = [
+    { geometry: 'cylinder', material: mug, position: [0.6, top + 0.05, 0.12], scale: [0.08, 0.1, 0.08] },
+    { geometry: 'ring', material: mug, position: [0.65, top + 0.05, 0.12], scale: [0.06, 0.06, 0.06], rotation: [0, Math.PI / 2, 0], castShadow: false },
+  ];
+  if (index % 2 === 0) {
+    parts.push(
+      { geometry: 'cylinder', material: materials.pot, position: [-0.62, top + 0.06, -0.2], scale: [0.11, 0.12, 0.11] },
+      { geometry: 'foliage', material: materials.leaf, position: [-0.62, top + 0.11, -0.2], scale: [0.26, 0.2, 0.26], rotation: [0, index, 0] },
+    );
+  } else {
+    parts.push(
+      { material: BOOKS[0], position: [-0.6, top + 0.015, -0.15], scale: [0.24, 0.03, 0.17], rotation: [0, 0.12 * index, 0] },
+      { material: BOOKS[1], position: [-0.59, top + 0.045, -0.15], scale: [0.22, 0.03, 0.16], rotation: [0, 0.12 * index + 0.05, 0] },
+      { material: BOOKS[2], position: [-0.61, top + 0.072, -0.15], scale: [0.21, 0.024, 0.15], rotation: [0, 0.12 * index - 0.04, 0] },
+    );
+  }
+  return <Merged parts={parts} />;
 }
+
+const BOOKS = [surface('#7a2e2a', 'satin'), surface('#2e4a62', 'satin'), surface('#d8cfbd', 'matte')] as const;
 
 function Desk({ view, index }: { view: DeskView; index: number }) {
   const { materials } = useFloorScene();

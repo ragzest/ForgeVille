@@ -192,3 +192,22 @@ export function floorProps(materials: ThemeMaterials, desks: readonly DeskView[]
     ...PLANTS.map((at, i) => ({ placement: { position: [at.x, 0, at.z] as const, scale: plantScale(i) }, parts: plantParts(materials, i) })),
   ];
 }
+
+/** Where soft contact shadows pool: under each desk, bench, chair, plant, and the larger furniture. Scale is the pool's width and depth in metres. */
+export interface ContactShadow {
+  readonly x: number;
+  readonly z: number;
+  readonly width: number;
+  readonly depth: number;
+}
+
+export function contactShadows(desks: readonly DeskView[]): ContactShadow[] {
+  const { center, radius } = MEETING_TABLE;
+  return [
+    ...desks.map(({ slot }) => ({ x: slot.x, z: slot.z, width: DESK.width + 0.5, depth: DESK.depth + 0.5 })),
+    ...QA_STATIONS.map((at) => ({ x: at.x, z: at.z, width: QA_STATION.width + 0.5, depth: QA_STATION.depth + 0.5 })),
+    ...chairPlacements(desks).map(({ position: [x, , z] }) => ({ x, z, width: 0.85, depth: 0.85 })),
+    ...PLANTS.map((at) => ({ x: at.x, z: at.z, width: 0.9, depth: 0.9 })),
+    { x: center.x, z: center.z, width: radius * 2 + 0.4, depth: radius * 2 + 0.4 },
+  ];
+}

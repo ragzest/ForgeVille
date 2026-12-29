@@ -3,9 +3,13 @@ import type { InstancedMesh } from 'three';
 import { useFloorScene } from './floorScene.ts';
 import type { DeskView } from './deskViews.ts';
 import { batchParts, type Batch } from './instancing.ts';
-import { GEOMETRIES } from './materials.ts';
-import { floorProps } from './props.ts';
+import { GEOMETRIES, contactShadowMaterial } from './materials.ts';
+import { Matrix4, Quaternion, Vector3 } from 'three';
+import { contactShadows, floorProps } from './props.ts';
 import { useSceneQuality } from './qualityContext.ts';
+
+/** Lays the unit plane flat on the floor. */
+const FLAT = new Quaternion().setFromAxisAngle(new Vector3(1, 0, 0), -Math.PI / 2);
 
 function useInstanceMatrices(matrices: Batch['matrices']) {
   const ref = useRef<InstancedMesh>(null);
@@ -51,11 +55,27 @@ export function InstancedProps({ desks }: { desks: readonly DeskView[] }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [materials, slotsKey, rules.smallPropShadows],
   );
+  const pools = useMemo(
+    () =>
+      contactShadows(desks).map(
+        ({ x, z, width, depth }) => new Matrix4().compose(new Vector3(x, 0.013, z), FLAT, new Vector3(width, depth, 1)),
+      ),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [slotsKey],
+  );
+  const poolRef = useInstanceMatrices(pools);
   return (
     <group name="instanced-props">
       {batches.map((batch) => (
         <InstancedBatch key={batch.key} batch={batch} />
       ))}
+      <instancedMesh
+        key={`pools:${String(pools.length)}`}
+        ref={poolRef}
+        args={[GEOMETRIES.plane, contactShadowMaterial(), pools.length]}
+        renderOrder={1}
+        raycast={() => null}
+      />
     </group>
   );
 }

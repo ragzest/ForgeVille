@@ -257,6 +257,33 @@ function radialTexture(): CanvasTexture | null {
   return radial;
 }
 
+let contact: MeshBasicMaterial | undefined;
+
+/**
+ * A soft dark pool on the floor under furniture: cheap ambient occlusion, so
+ * desks and chairs sit on the floor instead of floating. Unlit and never
+ * shadowed, one instanced draw for the whole floor.
+ */
+export function contactShadowMaterial(): MeshBasicMaterial {
+  if (!contact) {
+    const made = canvas2d(64, 64);
+    let map: CanvasTexture | null = null;
+    if (made) {
+      const [canvas, ctx] = made;
+      // A soft, slightly square pool: darkest in the middle, gone at the edges.
+      const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
+      g.addColorStop(0, 'rgba(0,0,0,0.55)');
+      g.addColorStop(0.6, 'rgba(0,0,0,0.3)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      map = new CanvasTexture(canvas);
+    }
+    contact = new MeshBasicMaterial({ color: '#ffffff', map, transparent: true, depthWrite: false, toneMapped: false });
+  }
+  return contact;
+}
+
 // ---------------------------------------------------------------------------
 // Geometry
 
