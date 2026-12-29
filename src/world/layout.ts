@@ -422,6 +422,9 @@ export const DECOR_FOOTPRINTS = {
   /** Bar counters along the north glass with their stools (`booths.ts`). */
   windowBarWest: { center: { x: -1.5, z: -7.35 }, width: 2.9, depth: 1.1 },
   windowBarEast: { center: { x: 3.0, z: -7.35 }, width: 2.9, depth: 1.1 },
+  /** A low oak credenza between the desks and the south half, and a bank of lockers on the south wall (`storage.ts`). */
+  credenza: { center: { x: -3.3, z: 3.3 }, width: 2.8, depth: 0.45 },
+  lockers: { center: { x: -3.6, z: 7.72 }, width: 1.9, depth: 0.5 },
   /** Two phone booths against the west wall (`booths.ts`). */
   boothNorth: { center: { x: -11.35, z: 1.3 }, width: 1.1, depth: 1.1 },
   boothSouth: { center: { x: -11.35, z: 2.55 }, width: 1.1, depth: 1.1 },

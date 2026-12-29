@@ -7,12 +7,13 @@ import { batchParts } from './instancing.ts';
 import { InstancedBatch } from './InstancedProps.tsx';
 import { InstancedModel } from './InstancedModel.tsx';
 import { byModel } from './lounge.ts';
+import { storageProps, TABLETOP_PLANTS } from './storage.ts';
 
-/** Cafe tables and chairs (`cafe.ts`), phone booths and window bars (`booths.ts`), and the reception waiting seats in shared real models. */
+/** Cafe tables and chairs (`cafe.ts`), phone booths and window bars (`booths.ts`), storage (`storage.ts`), and the reception waiting seats in shared real models. */
 export function Cafe() {
   const { materials } = useFloorScene();
-  const batches = useMemo(() => batchParts([...cafeProps(materials), ...boothProps(materials)], true), [materials]);
-  const groups = useMemo(() => byModel(RECEPTION_SEATING), []);
+  const batches = useMemo(() => batchParts([...cafeProps(materials), ...boothProps(materials), ...storageProps(materials)], true), [materials]);
+  const groups = useMemo(() => byModel([...RECEPTION_SEATING, ...TABLETOP_PLANTS]), []);
   return (
     <group name="cafe">
       {batches.map((batch) => (
@@ -20,7 +21,7 @@ export function Cafe() {
       ))}
       {groups.map(([model, placements]) => (
         <Suspense key={model} fallback={null}>
-          <InstancedModel url={assetUrl('furniture', model)} placements={placements} />
+          <InstancedModel url={assetUrl(model.startsWith('potted_') ? 'plants' : 'furniture', model)} placements={placements} castShadow={!model.startsWith('potted_')} />
         </Suspense>
       ))}
     </group>
