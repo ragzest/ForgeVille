@@ -1,9 +1,16 @@
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { Sky } from 'three/examples/jsm/objects/Sky.js';
 import {
   AdditiveBlending,
   BackSide,
+  BoxGeometry,
   BufferGeometry,
+  CanvasTexture,
+  MeshStandardMaterial,
+  RepeatWrapping,
+  SRGBColorSpace,
   Color,
   DoubleSide,
   Float32BufferAttribute,
@@ -14,7 +21,6 @@ import {
   Vector3,
   type AmbientLight,
   type DirectionalLight,
-  type Group,
   type HemisphereLight,
   type IUniform,
   type Mesh,
@@ -25,11 +31,15 @@ import { GEOMETRIES, surface } from './materials.ts';
 import { useFloorScene } from './floorScene.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { patchTriangles, sunPatches } from './sunlight.ts';
+import { BAY, STOREY, facadeUvs } from './city.ts';
+import { StreetTrees } from './Trees.tsx';
 
 /**
- * Everything beyond the windows: a gradient sky with a sun or moon,
- * stars at night, drifting clouds, the ground far below upper floors, trees,
- * and a ring of city blocks. Deterministic, so every load looks the same.
+ * Everything beyond the windows: a physically based sky with soft clouds by
+ * day, a gradient sky with a moon and stars at night, the ground far below
+ * upper floors, trees, and a ring of glass-and-concrete towers. The towers
+ * and trees are each merged into one mesh, so the whole city is a handful of
+ * draw calls. Deterministic, so every load looks the same.
  * Sky, fog, and lights follow the live sky (`liveSky.ts`), which eases
  * between moods when the clock-driven sky changes.
  */
@@ -125,32 +135,39 @@ function Stars() {
   return <points geometry={geometry} material={material} />;
 }
 
-function Clouds({ drift }: { drift: boolean }) {
-  const ref = useRef<Group>(null);
-  const puffs = useMemo(
-    () =>
-      Array.from({ length: 14 }, (_, i) => {
-        const a = hash(i + 50) * Math.PI * 2;
-        const r = 70 + hash(i + 60) * 80;
-        return { x: Math.cos(a) * r, y: 35 + hash(i + 70) * 25, z: Math.sin(a) * r, s: 6 + hash(i + 80) * 8 };
-      }),
-    [],
-  );
+/**
+ * Daytime sky: three.js's Preetham atmosphere with its procedural clouds,
+ * lit by the live sun. Hazier and redder as the sun gets low.
+ */
+function DaySky({ drift }: { drift: boolean }) {
+  const live = useLiveSky();
+  const sky = useMemo(() => {
+    const mesh = new Sky();
+    mesh.scale.setScalar(450);
+    mesh.renderOrder = -1;
+    mesh.frustumCulled = false;
+    return mesh;
+  }, []);
+  const ref = useRef<Mesh>(null);
   useFrame((_, dt) => {
-    if (drift && ref.current) ref.current.rotation.y += dt * 0.004;
+    const shader = ref.current?.material;
+    if (!(shader instanceof ShaderMaterial)) return;
+    const u = shader.uniforms as Record<string, IUniform | undefined>;
+    const low = 1 - Math.min(1, Math.max(0, live.sunDir.y) / 0.6);
+    (u.sunPosition?.value as Vector3 | undefined)?.copy(live.sunDir);
+    if (u.turbidity) u.turbidity.value = 2.5 + low * 6;
+    if (u.rayleigh) u.rayleigh.value = 1 + low * 1.5;
+    if (u.mieCoefficient) u.mieCoefficient.value = 0.004 + low * 0.006;
+    if (u.time && drift) u.time.value = (u.time.value as number) + dt;
   });
-  const white = surface('#ffffff');
-  return (
-    <group ref={ref} name="clouds">
-      {puffs.map((p, i) => (
-        <group key={i} position={[p.x, p.y, p.z]} scale={p.s}>
-          <mesh geometry={GEOMETRIES.sphere} material={white} scale={[1.6, 0.8, 1]} />
-          <mesh geometry={GEOMETRIES.sphere} material={white} position={[0.7, 0.2, 0.1]} scale={[1.1, 0.9, 0.9]} />
-          <mesh geometry={GEOMETRIES.sphere} material={white} position={[-0.7, 0.05, -0.1]} scale={[1, 0.7, 0.8]} />
-        </group>
-      ))}
-    </group>
+  useEffect(
+    () => () => {
+      sky.geometry.dispose();
+      sky.material.dispose();
+    },
+    [sky],
   );
+  return <primitive ref={ref} object={sky} />;
 }
 
 function Ground({ y }: { y: number }) {
@@ -185,57 +202,107 @@ function Ground({ y }: { y: number }) {
   );
 }
 
-function Trees({ y }: { y: number }) {
-  const { materials } = useFloorScene();
-  const trunk = surface('#7a5236');
-  const trees = useMemo(
-    () =>
-      Array.from({ length: 34 }, (_, i) => {
-        const a = (i / 34) * Math.PI * 2 + hash(i + 300) * 0.15;
-        const r = 26 + hash(i + 310) * 12;
-        return { x: Math.cos(a) * r, z: Math.sin(a) * r, s: 1.6 + hash(i + 320) * 1.4, dark: i % 3 === 0 };
-      }),
-    [],
-  );
-  return (
-    <group position-y={y}>
-      {trees.map((t, i) => (
-        <group key={i} position={[t.x, 0, t.z]} scale={t.s}>
-          <mesh geometry={GEOMETRIES.cylinder} material={trunk} position-y={0.6} scale={[0.35, 1.2, 0.35]} />
-          <mesh geometry={GEOMETRIES.blob} material={t.dark ? materials.leafDark : materials.leaf} position-y={1.9} scale={[2, 2.2, 2]} />
-        </group>
-      ))}
-    </group>
-  );
+function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D) => void): CanvasTexture | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  let ctx: CanvasRenderingContext2D | null = null;
+  try {
+    ctx = canvas.getContext('2d');
+  } catch {
+    return null;
+  }
+  if (!ctx) return null;
+  draw(ctx);
+  const texture = new CanvasTexture(canvas);
+  texture.colorSpace = SRGBColorSpace;
+  texture.wrapS = RepeatWrapping;
+  texture.wrapT = RepeatWrapping;
+  texture.anisotropy = 4;
+  return texture;
+}
+
+/** One bay of curtain wall: a light frame around a dark glass pane, with a spandrel band. */
+function facadeTexture(): CanvasTexture | null {
+  return canvasTexture(64, (ctx) => {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 64, 64);
+    ctx.fillStyle = '#3b4652';
+    ctx.fillRect(5, 14, 54, 44);
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.fillRect(5, 14, 54, 10);
+    ctx.fillStyle = '#d0d0d0';
+    ctx.fillRect(31, 14, 2, 44);
+  });
+}
+
+/** Which windows are lit at night: an 8×8 block of bays, about a third of them warm. */
+function litWindowsTexture(): CanvasTexture | null {
+  return canvasTexture(256, (ctx) => {
+    ctx.fillStyle = '#000000';
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 64; i++) {
+      if (hash(i + 900) > 0.35) continue;
+      const [bx, by] = [(i % 8) * 32, Math.floor(i / 8) * 32];
+      ctx.fillStyle = `rgba(255,255,255,${String(0.55 + hash(i + 950) * 0.45)})`;
+      ctx.fillRect(bx + 3, by + 7, 26, 22);
+    }
+  });
 }
 
 function City({ y }: { y: number }) {
-  const { materials } = useFloorScene();
-  const blocks = useMemo(
-    () =>
-      Array.from({ length: 46 }, (_, i) => {
-        const a = (i / 46) * Math.PI * 2 + hash(i) * 0.08;
-        const r = 48 + hash(i + 100) * 40;
-        const h = 8 + hash(i + 200) * 34;
-        return { x: Math.cos(a) * r, z: Math.sin(a) * r, w: 5 + hash(i + 400) * 7, d: 5 + hash(i + 500) * 7, h, rot: a };
-      }),
-    [],
+  const { floor, sky } = useFloorScene();
+  const c = floor.theme.scene;
+  const geometry = useMemo(() => {
+    const parts: BufferGeometry[] = [];
+    for (let i = 0; i < 46; i++) {
+      const a = (i / 46) * Math.PI * 2 + hash(i) * 0.08;
+      const r = 48 + hash(i + 100) * 40;
+      const h = Math.round((8 + hash(i + 200) * 34) / STOREY) * STOREY;
+      const w = 6 + Math.round(hash(i + 400) * 3) * BAY;
+      const d = 6 + Math.round(hash(i + 500) * 3) * BAY;
+      const box = new BoxGeometry(w, h, d);
+      facadeUvs(box, w, h, d);
+      box.translate(0, h / 2, 0);
+      box.rotateY(-a);
+      box.translate(Math.cos(a) * r, 0, Math.sin(a) * r);
+      parts.push(box);
+    }
+    const merged = mergeGeometries(parts);
+    parts.forEach((p) => {
+      p.dispose();
+    });
+    return merged;
+  }, []);
+  const material = useMemo(() => {
+    const night = sky.lampsOn;
+    const m = new MeshStandardMaterial({ color: c.city, roughness: 0.35, metalness: 0.2, map: facadeTexture() });
+    if (night) {
+      const lit = litWindowsTexture();
+      if (lit) lit.repeat.set(1 / 8, 1 / 8);
+      m.emissive.set(c.cityWindow);
+      m.emissiveMap = lit;
+      m.emissiveIntensity = lit ? 1.4 : 0.15;
+    }
+    return m;
+  }, [c, sky.lampsOn]);
+  useEffect(
+    () => () => {
+      geometry.dispose();
+    },
+    [geometry],
   );
-  return (
-    <group position-y={y} name="city">
-      {blocks.map((b, i) => (
-        <group key={i} position={[b.x, 0, b.z]} rotation-y={-b.rot}>
-          <mesh geometry={GEOMETRIES.box} material={materials.city} position-y={b.h / 2} scale={[b.w, b.h, b.d]} />
-          {/* Bands of windows on the side facing the office. */}
-          {Array.from({ length: Math.floor(b.h / 4) }, (_, k) => (
-            <mesh key={k} geometry={GEOMETRIES.box} material={materials.cityWindow} position={[-b.w / 2 - 0.05, 2.5 + k * 4, 0]} scale={[0.1, 1.1, b.d * 0.8]} />
-          ))}
-        </group>
-      ))}
-    </group>
+  useEffect(
+    () => () => {
+      material.map?.dispose();
+      material.emissiveMap?.dispose();
+      material.dispose();
+    },
+    [material],
   );
+  return <mesh name="city" position-y={y} geometry={geometry} material={material} />;
 }
-
 
 /** Applies the live sky's exposure, fog, and background to the renderer. */
 function Atmosphere() {
@@ -312,11 +379,11 @@ export function Outside() {
   return (
     <group name="outside">
       <Atmosphere />
-      <SkyDome />
-      {sky.stars ? <Stars /> : <Clouds drift={!reducedMotion} />}
+      {sky.stars && <SkyDome />}
+      {sky.stars ? <Stars /> : <DaySky drift={!reducedMotion} />}
       <SunlightPatches />
       <Ground y={groundY} />
-      <Trees y={groundY} />
+      <StreetTrees y={groundY} />
       <City y={groundY} />
     </group>
   );
