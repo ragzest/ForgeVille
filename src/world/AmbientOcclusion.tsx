@@ -12,9 +12,12 @@ import { setBaseRender } from './baseRender.ts';
  * seats, the soft shade real rooms have and direct light alone misses.
  *
  * N8AO draws the office into its own half-float buffer (with depth), shades
- * it at half resolution, and the output pass applies the usual AgX tone
+ * it at half resolution, and the output pass applies the usual ACES tone
  * mapping, so colours match Low. High's glow pass draws on top of this frame.
  */
+/** Multisampling for the scene buffer under ambient occlusion, as the canvas has without it. */
+export const AO_MSAA_SAMPLES = 4;
+
 export function AmbientOcclusion({ glow }: { glow: boolean }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
@@ -38,6 +41,10 @@ export function AmbientOcclusion({ glow }: { glow: boolean }) {
       halfRes: true,
       gammaCorrection: false,
     });
+    // N8AO draws the scene into its own buffer, which skips the canvas's MSAA:
+    // without this, window frames, cables, and chair edges come out jagged.
+    const beauty = (ao as unknown as { beautyRenderTarget?: { samples: number } }).beautyRenderTarget;
+    if (beauty) beauty.samples = AO_MSAA_SAMPLES;
     c.addPass(ao);
     c.addPass(new OutputPass());
     return c;
