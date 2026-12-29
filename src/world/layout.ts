@@ -409,8 +409,8 @@ export const DECOR_FOOTPRINTS = {
   bookshelf: { center: { x: -11.82, z: -5.8 }, width: 0.36, depth: 1.2 },
   /** The rest of the kitchen counter, east of the coffee end, and the island with its stools (`kitchen.ts`). */
   kitchenCounter: { center: { x: 3.1, z: 7.59 }, width: 2.6, depth: 0.62 },
-  kitchenIsland: { center: { x: 3.3, z: 4.85 }, width: 2.2, depth: 0.9 },
-  islandStools: { center: { x: 3.35, z: 4.05 }, width: 2.3, depth: 0.5 },
+  kitchenIsland: { center: { x: 1.4, z: 4.85 }, width: 2.2, depth: 0.9 },
+  islandStools: { center: { x: 1.45, z: 4.05 }, width: 2.3, depth: 0.5 },
   /** Two cafe tables with their chairs, east of the desks (`cafe.ts`). */
   cafeWest: { center: { x: 6.3, z: 0.5 }, width: 1.9, depth: 1.9 },
   cafeEast: { center: { x: 8.4, z: 1.5 }, width: 1.9, depth: 1.9 },
