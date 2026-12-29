@@ -13,7 +13,17 @@ import { EYE_HEIGHT, look, stepPlayer, yawToward, type PlayerPose } from './move
  * Where the player was and which travel request was last applied. Kept outside
  * the component so switching to the 2D view and back keeps the player in place.
  */
-const persisted: { pose: PlayerPose; travelSeq: number } = { pose: { ...PLAYER_SPAWN }, travelSeq: 0 };
+const persisted: { pose: PlayerPose; travelSeq: number } = { pose: debugPose() ?? { ...PLAYER_SPAWN }, travelSeq: 0 };
+
+/** Dev only: `?pose=x,z,yawDegrees[,pitchDegrees]` starts the player there, for screenshots. */
+function debugPose(): PlayerPose | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined') return null;
+  const raw = new URLSearchParams(window.location.search).get('pose');
+  const parts = raw?.split(',').map(Number) ?? [];
+  const [x, z, yaw, pitch = -6] = parts;
+  if (x === undefined || z === undefined || yaw === undefined || parts.some((n) => !Number.isFinite(n))) return null;
+  return { x, z, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180 };
+}
 
 /** Looking slightly down after travelling, so the zone fills the view. */
 const ARRIVAL_PITCH = -0.15;

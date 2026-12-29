@@ -108,18 +108,64 @@ export interface WallWindow {
   readonly width: number;
 }
 
+/** Floor-to-ceiling glazing, like a modern office tower's curtain wall. */
 export const WINDOWS: readonly WallWindow[] = [
-  { wall: 'north', offset: -6, width: 3.2 },
-  { wall: 'north', offset: -1.5, width: 3.2 },
-  { wall: 'north', offset: 3, width: 3.2 },
-  { wall: 'east', offset: -4.5, width: 2.6 },
+  { wall: 'north', offset: -6, width: 3.6 },
+  { wall: 'north', offset: -1.5, width: 3.6 },
+  { wall: 'north', offset: 3, width: 3.6 },
+  { wall: 'east', offset: -4.5, width: 3.6 },
   { wall: 'west', offset: 5.5, width: 2.6 },
-  { wall: 'south', offset: -8, width: 2.6 },
+  { wall: 'south', offset: -8, width: 3 },
 ];
 
-/** Window glass spans this height band on the wall. */
-export const WINDOW_SILL = 0.8;
-export const WINDOW_HEIGHT = 1.65;
+/** Window glass spans this height band on the wall: a low upstand to just under the ceiling. */
+export const WINDOW_SILL = 0.08;
+export const WINDOW_HEIGHT = 2.72;
+
+// ---------------------------------------------------------------------------
+// Lifts. A bank of two cars sits in the south wall of the reception lobby, so
+// every floor has the same core. Doors open towards the room (-z).
+
+/** Lift door opening: clear width and height. */
+export const LIFT_DOOR = { width: 1.0, height: 2.2 } as const;
+/** Car interior behind the wall: width (x) and depth (+z beyond the wall). */
+export const LIFT_CAR = { width: 1.5, depth: 1.5, height: 2.5 } as const;
+/** Centre of each lift door along the south wall (x). */
+export const LIFT_DOORS_X: readonly number[] = [6.2, 7.8];
+/** Stone cladding around the bank, along the south wall. */
+export const LIFT_BANK = { center: 7, width: 3 } as const;
+
+/** Door openings cut into walls, floor to door head. */
+export interface WallDoor {
+  readonly wall: WallSide;
+  readonly offset: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+export const WALL_DOORS: readonly WallDoor[] = LIFT_DOORS_X.map((x) => ({ wall: 'south', offset: x, width: LIFT_DOOR.width, height: LIFT_DOOR.height }));
+
+// ---------------------------------------------------------------------------
+// Glass partitions: the meeting room and the QA lab are glass-walled rooms
+// with an open doorway, so the floor still reads as one open plan.
+
+export interface GlassPartition {
+  readonly id: string;
+  readonly from: Point2;
+  readonly to: Point2;
+}
+
+export const GLASS_PARTITIONS: readonly GlassPartition[] = [
+  // Meeting room: north wall with a doorway at its east end, then an east wall.
+  { id: 'meeting-north', from: { x: -12, z: 3.4 }, to: { x: -6.3, z: 3.4 } },
+  { id: 'meeting-east', from: { x: -4.9, z: 3.4 }, to: { x: -4.9, z: 8 } },
+  // QA lab: west wall, then a south wall with a doorway facing the QA screen.
+  { id: 'qa-west', from: { x: 5.2, z: -8 }, to: { x: 5.2, z: -2.6 } },
+  { id: 'qa-south-west', from: { x: 5.2, z: -2.6 }, to: { x: 7.6, z: -2.6 } },
+  { id: 'qa-south-east', from: { x: 9.4, z: -2.6 }, to: { x: 12, z: -2.6 } },
+];
+
+export const PARTITION = { height: 2.75, thickness: 0.06 } as const;
 
 /** Inner length of a wall. North and south walls also cover the corners. */
 export function wallLength(side: WallSide): number {
@@ -134,19 +180,20 @@ export interface WallPiece {
   readonly top: number;
 }
 
-/** Splits a wall into solid pieces around its window openings: piers, sills, and lintels. */
+/** Splits a wall into solid pieces around its window and door openings: piers, sills, and lintels. */
 export function wallPieces(side: WallSide): WallPiece[] {
   const length = wallLength(side);
   const top = WINDOW_SILL + WINDOW_HEIGHT;
-  const openings = WINDOWS.filter((w) => w.wall === side)
-    .map((w) => ({ from: w.offset - w.width / 2, to: w.offset + w.width / 2 }))
-    .sort((a, b) => a.from - b.from);
+  const openings = [
+    ...WINDOWS.filter((w) => w.wall === side).map((w) => ({ from: w.offset - w.width / 2, to: w.offset + w.width / 2, sill: WINDOW_SILL, head: top })),
+    ...WALL_DOORS.filter((d) => d.wall === side).map((d) => ({ from: d.offset - d.width / 2, to: d.offset + d.width / 2, sill: 0, head: d.height })),
+  ].sort((a, b) => a.from - b.from);
   const pieces: WallPiece[] = [];
   let cursor = -length / 2;
   for (const o of openings) {
     if (o.from > cursor) pieces.push({ from: cursor, to: o.from, bottom: 0, top: WALL.height });
-    pieces.push({ from: o.from, to: o.to, bottom: 0, top: WINDOW_SILL });
-    pieces.push({ from: o.from, to: o.to, bottom: top, top: WALL.height });
+    if (o.sill > 0) pieces.push({ from: o.from, to: o.to, bottom: 0, top: o.sill });
+    pieces.push({ from: o.from, to: o.to, bottom: o.head, top: WALL.height });
     cursor = o.to;
   }
   if (cursor < length / 2) pieces.push({ from: cursor, to: length / 2, bottom: 0, top: WALL.height });
@@ -296,8 +343,8 @@ export const LANDMARKS: readonly Landmark[] = [
     id: 'elevator',
     label: 'Elevator',
     zone: 'reception',
-    footprint: { center: { x: 7, z: 7.85 }, width: 1.8, depth: 0.3 },
-    approach: { x: 7, z: 6.8 },
+    footprint: { center: { x: LIFT_BANK.center, z: 7.9 }, width: LIFT_BANK.width, depth: 0.2 },
+    approach: { x: LIFT_BANK.center, z: 6.7 },
   },
 ];
 
@@ -331,7 +378,7 @@ export const PLANTS: readonly Point2[] = [
   { x: 11.4, z: 7.4 },
   { x: 11.4, z: 1.8 },
   { x: -11.4, z: -7.4 },
-  { x: 5.3, z: 7.3 },
+  { x: 4.95, z: 7.4 },
 ];
 
 /**
@@ -386,7 +433,19 @@ export function playerColliders(): Box2[] {
   const plants = PLANTS.map((p) => boxOf({ center: p, width: PLANT_SIZE, depth: PLANT_SIZE }));
   const coffee = boxOf(COFFEE_CART);
   const decor = Object.values(DECOR_FOOTPRINTS).map(boxOf);
-  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...decor];
+  const glass = GLASS_PARTITIONS.map(partitionBox);
+  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...decor, ...glass];
+}
+
+/** A partition's footprint in plan: a thin box along its run. */
+export function partitionBox(p: GlassPartition): Box2 {
+  const half = PARTITION.thickness / 2;
+  return {
+    minX: Math.min(p.from.x, p.to.x) - half,
+    maxX: Math.max(p.from.x, p.to.x) + half,
+    minZ: Math.min(p.from.z, p.to.z) - half,
+    maxZ: Math.max(p.from.z, p.to.z) + half,
+  };
 }
 
 /** Zones offered for travel, in toolbar order. Greenery is decoration only. */

@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { glowLayerWhen } from './glow.ts';
 import { floorLabel } from './labels.ts';
-import { CEILING_LAMPS, FLOOR, WALL, WINDOW_HEIGHT, WINDOW_SILL, WINDOWS, ZONES, wallLength, wallPieces, type WallSide, type Zone } from './layout.ts';
+import { GlassPartitions, LiftBank } from './Architecture.tsx';
+import { CEILING_LAMPS, FLOOR, LIFT_BANK, WALL, WINDOW_HEIGHT, WINDOW_SILL, WINDOWS, ZONES, wallLength, wallPieces, type WallSide, type Zone } from './layout.ts';
 import { GEOMETRIES } from './materials.ts';
 import { useFloorScene } from './floorScene.ts';
 import { Solid, type Vec3 } from './Solid.tsx';
@@ -33,34 +34,57 @@ function boxFor(side: WallSide, from: number, to: number, bottom: number, top: n
   return { position, scale };
 }
 
+/** Stretches of a wall, between `start` and `end`, that are solid from floor to ceiling. */
+function trimSpans(side: WallSide, start: number, end: number): [number, number][] {
+  const bank: [number, number] | null = side === 'south' ? [LIFT_BANK.center - LIFT_BANK.width / 2, LIFT_BANK.center + LIFT_BANK.width / 2] : null;
+  const spans: [number, number][] = [];
+  for (const p of wallPieces(side)) {
+    if (p.bottom !== 0 || p.top !== WALL.height) continue;
+    const from = Math.max(p.from, start);
+    const to = Math.min(p.to, end);
+    if (bank && from < bank[1] && to > bank[0]) {
+      if (bank[0] - from > 0.05) spans.push([from, bank[0]]);
+      if (to - bank[1] > 0.05) spans.push([bank[1], to]);
+    } else if (to - from > 0.05) spans.push([from, to]);
+  }
+  return spans;
+}
+
 function Wall({ side }: { side: WallSide }) {
   const { materials } = useFloorScene();
   const { length } = SIDES[side];
   // Trim sits just proud of the inner face.
   const inner = T / 2 + 0.015;
-  const stripe = boxFor(side, -length / 2 + T, length / 2 - T, 0.6, 0.7, 0.03, inner);
-  const skirting = boxFor(side, -length / 2 + T, length / 2 - T, 0, 0.12, 0.03, inner);
+  // Trim runs along the solid piers only: it stops at glazing and the lift bank.
+  const spans = trimSpans(side, -length / 2 + T, length / 2 - T);
   return (
     <group name={`wall:${side}`}>
       {wallPieces(side).map((p) => {
         const { position, scale } = boxFor(side, p.from, p.to, p.bottom, p.top, T, 0);
         return <Solid key={`${String(p.from)}:${String(p.bottom)}`} material={materials.wall} position={position} scale={scale} />;
       })}
-      <Solid material={materials.wallStripe} {...stripe} castShadow={false} />
-      <Solid material={materials.skirting} {...skirting} castShadow={false} />
+      {spans.map(([from, to]) => (
+        <group key={from}>
+          <Solid material={materials.wallStripe} {...boxFor(side, from, to, 0.6, 0.7, 0.03, inner)} castShadow={false} />
+          <Solid material={materials.skirting} {...boxFor(side, from, to, 0, 0.12, 0.03, inner)} castShadow={false} />
+        </group>
+      ))}
     </group>
   );
 }
 
 function WindowFrame({ side, offset, width }: { side: WallSide; offset: number; width: number }) {
   const { materials } = useFloorScene();
-  const f = 0.07;
+  // Slim aluminium curtain-wall framing: head, sill, jambs, and a mullion every ~1.3 m.
+  const f = 0.05;
+  const panes = Math.max(1, Math.round(width / 1.3));
+  const mullions = Array.from({ length: panes - 1 }, (_, i) => offset - width / 2 + (width * (i + 1)) / panes);
   const pieces = [
-    boxFor(side, offset - width / 2, offset + width / 2, WINDOW_SILL - f, WINDOW_SILL, T + 0.12, 0.03), // sill
+    boxFor(side, offset - width / 2, offset + width / 2, WINDOW_SILL - f, WINDOW_SILL, T + 0.04, 0.01), // sill
     boxFor(side, offset - width / 2, offset + width / 2, WINDOW_TOP, WINDOW_TOP + f, T + 0.02, 0),
     boxFor(side, offset - width / 2, offset - width / 2 + f, WINDOW_SILL, WINDOW_TOP, T + 0.02, 0),
     boxFor(side, offset + width / 2 - f, offset + width / 2, WINDOW_SILL, WINDOW_TOP, T + 0.02, 0),
-    boxFor(side, offset - f / 2, offset + f / 2, WINDOW_SILL, WINDOW_TOP, 0.05, 0), // mullion
+    ...mullions.map((m) => boxFor(side, m - f / 2, m + f / 2, WINDOW_SILL, WINDOW_TOP, 0.1, 0)),
   ];
   const glass = boxFor(side, offset - width / 2, offset + width / 2, WINDOW_SILL, WINDOW_TOP, 0.02, 0);
   return (
@@ -141,6 +165,8 @@ export function RoomShell() {
         <WindowFrame key={`${w.wall}:${String(w.offset)}`} side={w.wall} offset={w.offset} width={w.width} />
       ))}
       <Ceiling />
+      <LiftBank />
+      <GlassPartitions />
       {ZONES.map((zone) => (
         <ZoneRug key={zone.id} zone={zone} />
       ))}
