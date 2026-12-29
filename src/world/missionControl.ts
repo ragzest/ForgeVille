@@ -377,10 +377,11 @@ export function wallModel(portfolio: Portfolio): WallModel {
 /** Height of a disc pendant's shade above the floor. */
 const PENDANT_Y = WALL.height - 0.85;
 
-/** Disc pendants over the lounge table and the reception desk. */
+/** Disc pendants over the lounge table, the reception desk and each command desk. */
 export const MISSION_PENDANTS: readonly { readonly x: number; readonly y: number; readonly z: number }[] = [
   { x: LOUNGE.table.x, y: PENDANT_Y, z: LOUNGE.table.z },
   ...[-0.9, 0, 0.9].map((dx) => ({ x: RECEPTION_DESK.center.x + dx, y: PENDANT_Y, z: RECEPTION_DESK.center.z - 0.3 })),
+  ...COMMAND_DESKS.map((d) => ({ x: d.center.x, y: PENDANT_Y, z: d.center.z })),
 ];
 
 /** The floating loop pendant over the boardroom table: two thin rings, one tilted. */
