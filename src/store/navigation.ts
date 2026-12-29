@@ -83,8 +83,14 @@ export function createNavigationStore() {
       if (get().floor !== floor) set({ floor });
     },
     rideTo: (floor) => {
-      const { floor: current, ride, liftAnimated } = get();
-      if (ride) return; // one ride at a time
+      const { floor: current, ride, liftAnimated, arrivalSeq } = get();
+      if (ride) {
+        // A new floor mid-ride: before the doors open, the car just goes there
+        // instead; once it has arrived, a new ride starts from here.
+        if (ride.to === floor) return;
+        set({ ride: current === ride.from && arrivalSeq < ride.seq ? { ...ride, to: floor } : { from: current, to: floor, seq: arrivalSeq + 1 } });
+        return;
+      }
       if (current === floor) return;
       if (!liftAnimated) {
         set({ floor });

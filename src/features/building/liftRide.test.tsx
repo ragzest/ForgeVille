@@ -33,12 +33,17 @@ describe('rideTo', () => {
     nav().rideTo('greenhouse');
     expect(nav().floor).toBe('workshop');
     expect(nav().ride).toMatchObject({ from: 'workshop', to: 'greenhouse' });
-    // A second request mid-ride is ignored.
+    // Another floor before arrival: the car goes there instead.
     nav().rideTo('ember-forge');
-    expect(nav().ride?.to).toBe('greenhouse');
+    expect(nav().ride).toMatchObject({ from: 'workshop', to: 'ember-forge', seq: 1 });
+    nav().arrive();
+    expect(nav().floor).toBe('ember-forge');
+    expect(nav().arrivalSeq).toBe(1);
+    // Another floor after arrival, while the doors open: a new ride from here.
+    nav().rideTo('greenhouse');
+    expect(nav().ride).toMatchObject({ from: 'ember-forge', to: 'greenhouse', seq: 2 });
     nav().arrive();
     expect(nav().floor).toBe('greenhouse');
-    expect(nav().arrivalSeq).toBe(1);
     nav().finishRide();
     expect(nav().ride).toBeNull();
   });
