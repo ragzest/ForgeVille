@@ -31,12 +31,14 @@ import { GEOMETRIES } from './materials.ts';
 import { useFloorScene } from './floorScene.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { patchTriangles, sunPatches } from './sunlight.ts';
-import { facadeUvs, towerLots, towerRect } from './city.ts';
+import { FACADE_STYLES, facadeUvs, skylineTowers, towerLots, towerMasses, towerRect, towerStyle, towerTint } from './city.ts';
 import { StreetTrees } from './Trees.tsx';
 import { StreetGround } from './StreetGround.tsx';
 import { streetTrees } from './streets.ts';
 
 const TOWERS = towerLots();
+/** The near lots and a taller far ring: the whole skyline. */
+const SKYLINE = [...TOWERS, ...skylineTowers(44, TOWERS)];
 const STREET_TREES = streetTrees(TOWERS.map(towerRect));
 
 /**
@@ -196,17 +198,62 @@ function canvasTexture(size: number, draw: (ctx: CanvasRenderingContext2D) => vo
   return texture;
 }
 
-/** One bay of curtain wall: a light frame around a dark glass pane, with a spandrel band. */
-function facadeTexture(): CanvasTexture | null {
+/**
+ * One bay of facade, per style (the texture repeats once per 3 m bay and
+ * 3.5 m storey). The material colour stays white; each tower's tint comes in
+ * as a vertex colour.
+ */
+function facadeTexture(style: number): CanvasTexture | null {
   return canvasTexture(64, (ctx) => {
-    ctx.fillStyle = '#ffffff';
-    ctx.fillRect(0, 0, 64, 64);
-    ctx.fillStyle = '#3b4652';
-    ctx.fillRect(5, 14, 54, 44);
-    ctx.fillStyle = 'rgba(255,255,255,0.12)';
-    ctx.fillRect(5, 14, 54, 10);
-    ctx.fillStyle = '#d0d0d0';
-    ctx.fillRect(31, 14, 2, 44);
+    if (style === 0) {
+      // Dark curtain wall: near-black glass, slim mullions, a faint sky sheen at the top of each pane.
+      ctx.fillStyle = '#1d2631';
+      ctx.fillRect(0, 0, 64, 64);
+      const g = ctx.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, 'rgba(160,185,210,0.28)');
+      g.addColorStop(1, 'rgba(160,185,210,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = '#4c5560';
+      ctx.fillRect(0, 0, 2, 64);
+      ctx.fillRect(31, 0, 1, 64);
+      ctx.fillStyle = '#2b333d';
+      ctx.fillRect(0, 0, 64, 4);
+    } else if (style === 1) {
+      // Pale stone with a continuous ribbon window per storey.
+      ctx.fillStyle = '#c4bcae';
+      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = '#46525e';
+      ctx.fillRect(0, 18, 64, 36);
+      ctx.fillStyle = 'rgba(190,210,230,0.22)';
+      ctx.fillRect(0, 18, 64, 10);
+      ctx.fillStyle = '#8f8a82';
+      ctx.fillRect(0, 54, 64, 2);
+      ctx.fillRect(32, 18, 1, 36);
+    } else if (style === 2) {
+      // Blue reflective glass with light mullions and a sky gradient.
+      const g = ctx.createLinearGradient(0, 0, 0, 64);
+      g.addColorStop(0, '#7f9fbd');
+      g.addColorStop(1, '#3f5f7d');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = '#c3ccd5';
+      ctx.fillRect(0, 0, 64, 3);
+      ctx.fillRect(0, 0, 2, 64);
+      ctx.fillRect(32, 3, 1, 61);
+    } else {
+      // Warm concrete with two deep punched windows per bay.
+      ctx.fillStyle = '#b4aa9b';
+      ctx.fillRect(0, 0, 64, 64);
+      ctx.fillStyle = '#9a9184';
+      ctx.fillRect(0, 0, 64, 6);
+      ctx.fillStyle = '#28303a';
+      ctx.fillRect(7, 16, 21, 38);
+      ctx.fillRect(36, 16, 21, 38);
+      ctx.fillStyle = 'rgba(200,215,230,0.15)';
+      ctx.fillRect(7, 16, 21, 10);
+      ctx.fillRect(36, 16, 21, 10);
+    }
   });
 }
 
@@ -224,50 +271,83 @@ function litWindowsTexture(): CanvasTexture | null {
   });
 }
 
-function City({ y }: { y: number }) {
-  const { floor, sky } = useFloorScene();
-  const c = floor.theme.scene;
-  const geometry = useMemo(() => {
-    const parts: BufferGeometry[] = [];
-    for (const { x, z, w, d, h } of TOWERS) {
-      const box = new BoxGeometry(w, h, d);
-      facadeUvs(box, w, h, d);
-      box.translate(x, h / 2, z);
-      parts.push(box);
+/** One merged mesh per facade style, each tower tinted through vertex colours. */
+function cityGeometries(): BufferGeometry[] {
+  const byStyle: BufferGeometry[][] = Array.from({ length: FACADE_STYLES }, () => []);
+  SKYLINE.forEach((t, i) => {
+    const tint = towerTint(i);
+    for (const m of towerMasses(t, i)) {
+      const box = new BoxGeometry(m.w, m.h, m.d);
+      if (m.plain) {
+        const uv = box.getAttribute('uv');
+        for (let k = 0; k < uv.count; k++) uv.setXY(k, 0.02, 0.02);
+      } else {
+        facadeUvs(box, m.w, m.h, m.d);
+      }
+      box.translate(m.x, m.y + m.h / 2, m.z);
+      const shade = m.plain ? tint * 0.8 : tint;
+      const colors = new Float32Array(box.getAttribute('position').count * 3).fill(shade);
+      box.setAttribute('color', new Float32BufferAttribute(colors, 3));
+      byStyle[towerStyle(i)]?.push(box);
     }
-    const merged = mergeGeometries(parts);
+  });
+  return byStyle.map((parts) => {
+    const merged = parts.length ? mergeGeometries(parts) : new BufferGeometry();
     parts.forEach((p) => {
       p.dispose();
     });
     return merged;
-  }, []);
-  const material = useMemo(() => {
+  });
+}
+
+const EMPTY = new BufferGeometry();
+
+function City({ y }: { y: number }) {
+  const { floor, sky } = useFloorScene();
+  const c = floor.theme.scene;
+  const geometries = useMemo(() => cityGeometries(), []);
+  const materials = useMemo(() => {
     const night = sky.lampsOn;
-    const m = new MeshStandardMaterial({ color: c.city, roughness: 0.35, metalness: 0.2, map: facadeTexture() });
-    if (night) {
-      const lit = litWindowsTexture();
-      if (lit) lit.repeat.set(1 / 8, 1 / 8);
-      m.emissive.set(c.cityWindow);
-      m.emissiveMap = lit;
-      m.emissiveIntensity = lit ? 1.4 : 0.15;
-    }
-    return m;
-  }, [c, sky.lampsOn]);
+    return geometries.map((_, style) => {
+      const map = facadeTexture(style);
+      // Glass styles are smoother and a little metallic, so they catch the sky.
+      const glassy = style === 0 || style === 2;
+      const m = new MeshStandardMaterial({ color: map ? '#ffffff' : c.city, vertexColors: true, roughness: glassy ? 0.22 : 0.6, metalness: glassy ? 0.35 : 0.05, map });
+      if (night) {
+        const lit = litWindowsTexture();
+        if (lit) lit.repeat.set(1 / 8, 1 / 8);
+        m.emissive.set(c.cityWindow);
+        m.emissiveMap = lit;
+        m.emissiveIntensity = lit ? 1.4 : 0.15;
+      }
+      return m;
+    });
+  }, [geometries, c, sky.lampsOn]);
   useEffect(
     () => () => {
-      geometry.dispose();
+      geometries.forEach((g) => {
+        g.dispose();
+      });
     },
-    [geometry],
+    [geometries],
   );
   useEffect(
     () => () => {
-      material.map?.dispose();
-      material.emissiveMap?.dispose();
-      material.dispose();
+      materials.forEach((m) => {
+        m.map?.dispose();
+        m.emissiveMap?.dispose();
+        m.dispose();
+      });
     },
-    [material],
+    [materials],
   );
-  return <mesh name="city" position-y={y} geometry={geometry} material={material} />;
+  return (
+    <group name="city" position-y={y}>
+      {materials.map((m, i) => (
+        <mesh key={i} geometry={geometries[i] ?? EMPTY} material={m} />
+      ))}
+    </group>
+  );
 }
 
 /**
