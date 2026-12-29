@@ -1,11 +1,12 @@
 import { useEffect, useState, type CSSProperties, type DragEvent } from 'react';
-import type { TaskColumn } from '../../domain/index.ts';
+import type { OfficeColumn } from '../../office/officeState.ts';
+import { useOfficeState } from '../../office/useOfficeState.ts';
 import { useInteraction } from '../../store/interaction.ts';
 import { useNavigation } from '../../store/navigation.ts';
-import { useWorkflow } from '../../store/context.ts';
-import { EMPTY_COLUMN_COPY, PRIORITY_LABELS, floorBoard } from '../../world/screens/board.ts';
-import { MARKER_INK, NOTE_PAPER, PRIORITY_MAGNET, avatarColor, initials, sprintProgress } from '../../world/board/whiteboard.ts';
-import { boardFloor } from './openBoard.ts';
+import { floorById } from '../../world/building.ts';
+import { OFFICE_EMPTY_COPY, PRIORITY_WORDS, assigneeLine, boardForLevel, cardStatus, progress, taskColumnFor } from '../../world/board/officeBoard.ts';
+import { OFFICE_INK, OFFICE_PAPER, PRIORITY_MAGNET, PR_TAG, avatarColor, initials } from '../../world/board/whiteboard.ts';
+import { CardDetail } from './CardDetail.tsx';
 import { useBoardGame } from './score.ts';
 import { TaskDetail } from './TaskDetail.tsx';
 import { usePlayMove } from './usePlayMove.ts';
@@ -20,7 +21,7 @@ const CONFETTI = 18;
  * a card shows its detail and the moves the domain allows, for keyboard play.
  */
 export function BoardPanel({ title }: { title: string }) {
-  const snapshot = useWorkflow((s) => s.snapshot);
+  const office = useOfficeState();
   const floorId = useNavigation((s) => s.floor);
   const selectedTaskId = useNavigation((s) => s.selectedTaskId);
   const selectTask = useNavigation((s) => s.selectTask);
@@ -32,11 +33,14 @@ export function BoardPanel({ title }: { title: string }) {
   const cheered = useBoardGame((s) => s.celebrated);
   const celebrate = useBoardGame((s) => s.celebrate);
   const [dragging, setDragging] = useState<string | null>(null);
-  const [over, setOver] = useState<TaskColumn | null>(null);
-  const [shake, setShake] = useState<{ column: TaskColumn; id: number } | null>(null);
-  const board = floorBoard(snapshot, boardFloor(snapshot, floorId));
-  const selected = snapshot.tasks.find((t) => t.id === selectedTaskId) ?? null;
-  const progress = sprintProgress(board.columns);
+  const [over, setOver] = useState<OfficeColumn | null>(null);
+  const [shake, setShake] = useState<{ column: OfficeColumn; id: number } | null>(null);
+  const floor = floorById(floorId);
+  // A vacant floor shows the first project's board, and the heading says whose it is.
+  const board = boardForLevel(office, floor.level, floor.theme.name, true);
+  const selected = board.columns.flatMap((c) => c.cards).find((c) => c.id === selectedTaskId) ?? null;
+  const done = progress(board);
+  const editable = board.editable;
 
   // Confetti for a ship, cleared after it falls so the DOM stays small.
   const cheer = last?.shipped && last.id !== cheered ? last.id : null;
@@ -50,13 +54,13 @@ export function BoardPanel({ title }: { title: string }) {
     };
   }, [cheer, celebrate]);
 
-  const drop = (column: TaskColumn) => (event: DragEvent) => {
+  const drop = (column: OfficeColumn) => (event: DragEvent) => {
     event.preventDefault();
     const taskId = event.dataTransfer.getData(DRAG_TYPE) || dragging;
     setOver(null);
     setDragging(null);
     if (!taskId) return;
-    const result = playMove(taskId, column);
+    const result = playMove(taskId, taskColumnFor(column));
     if (result && !result.ok) setShake({ column, id: Date.now() });
   };
 
@@ -69,21 +73,34 @@ export function BoardPanel({ title }: { title: string }) {
         </button>
       </header>
       <p className="panel-note">
-        {board.heading}. Simulated tasks; drag a note to another column, or pick one for details. Press <kbd>Esc</kbd> to close.
+        {board.heading}.{' '}
+        {editable
+          ? 'Simulated tasks; drag a note to another column, or pick one for details.'
+          : board.project
+            ? 'Live from GitHub and read-only; pick a card for details and links.'
+            : 'No project works on this floor yet.'}{' '}
+        Press <kbd>Esc</kbd> to close.
       </p>
 
-      <div className="board-scorebar" aria-label="Sprint score">
-        <span className="board-score">
-          <span className="board-score-label">Score</span> <strong data-testid="board-score">{score}</strong>
+      <div className="board-scorebar" aria-label={editable ? 'Sprint score' : 'Board status'}>
+        {editable && (
+          <>
+            <span className="board-score">
+              <span className="board-score-label">Score</span> <strong data-testid="board-score">{score}</strong>
+            </span>
+            <span className={streak > 1 ? 'board-streak is-hot' : 'board-streak'}>Streak ×{streak}</span>
+          </>
+        )}
+        <span className={`board-sync is-${board.syncTone}`} data-testid="board-sync">
+          {board.syncLabel}
         </span>
-        <span className={streak > 1 ? 'board-streak is-hot' : 'board-streak'}>Streak ×{streak}</span>
         <span className="board-progress">
-          <span className="board-progress-label">{progress.label}</span>
+          <span className="board-progress-label">{done.label}</span>
           <span className="board-progress-track" aria-hidden="true">
-            <span className="board-progress-fill" style={{ width: `${String(Math.round(progress.ratio * 100))}%` }} />
+            <span className="board-progress-fill" style={{ width: `${String(Math.round(done.ratio * 100))}%` }} />
           </span>
         </span>
-        {last && (
+        {editable && last && (
           <span key={last.id} className={last.ok ? 'board-toast' : 'board-toast is-refused'} aria-live="polite">
             {last.ok ? `${last.points > 0 ? `+${String(last.points)} · ` : ''}${last.text}` : `Not moved: ${last.text}`}
           </span>
@@ -101,6 +118,7 @@ export function BoardPanel({ title }: { title: string }) {
         <div className="board-columns">
           {board.columns.map((col) => {
             const headingId = `board-col-${col.column}`;
+            const count = col.cards.length + (col.column === 'done' ? board.hiddenDone : 0);
             const classes = ['board-column'];
             if (over === col.column) classes.push('is-drop-target');
             if (shake?.column === col.column) classes.push('is-refused');
@@ -109,9 +127,9 @@ export function BoardPanel({ title }: { title: string }) {
                 key={shake?.column === col.column ? `${col.column}-${String(shake.id)}` : col.column}
                 className={classes.join(' ')}
                 aria-labelledby={headingId}
-                style={{ '--ink': MARKER_INK[col.column], '--note': NOTE_PAPER[col.column] } as CSSProperties}
+                style={{ '--ink': OFFICE_INK[col.column], '--note': OFFICE_PAPER[col.column] } as CSSProperties}
                 onDragOver={(e) => {
-                  if (!dragging) return;
+                  if (!dragging || !editable) return;
                   e.preventDefault();
                   e.dataTransfer.dropEffect = 'move';
                   if (over !== col.column) setOver(col.column);
@@ -122,46 +140,60 @@ export function BoardPanel({ title }: { title: string }) {
                 onDrop={drop(col.column)}
               >
                 <h3 id={headingId} className="board-chip">
-                  {col.label} <span className="board-count">· {col.cards.length}</span>
+                  {col.label} <span className="board-count">· {count}</span>
                 </h3>
                 {col.cards.length === 0 ? (
-                  <p className="board-empty">{EMPTY_COLUMN_COPY[col.column]}</p>
+                  <p className="board-empty">{OFFICE_EMPTY_COPY[col.column]}</p>
                 ) : (
                   <ul className="board-cards">
                     {col.cards.map((card) => {
-                      const magnet = PRIORITY_MAGNET[card.priority];
+                      const magnet = card.priority ? PRIORITY_MAGNET[card.priority] : null;
+                      const pr = card.pullRequest;
+                      const who = card.assignees[0]?.name ?? 'Unassigned';
                       return (
-                        <li key={card.taskId}>
+                        <li key={card.id}>
                           <button
                             type="button"
-                            className={dragging === card.taskId ? 'board-note is-dragging' : 'board-note'}
-                            aria-pressed={selectedTaskId === card.taskId}
-                            draggable
+                            className={dragging === card.id ? 'board-note is-dragging' : 'board-note'}
+                            aria-pressed={selectedTaskId === card.id}
+                            draggable={editable}
                             onDragStart={(e) => {
-                              e.dataTransfer.setData(DRAG_TYPE, card.taskId);
+                              if (!editable) return;
+                              e.dataTransfer.setData(DRAG_TYPE, card.id);
                               e.dataTransfer.effectAllowed = 'move';
-                              setDragging(card.taskId);
+                              setDragging(card.id);
                             }}
                             onDragEnd={() => {
                               setDragging(null);
                               setOver(null);
                             }}
                             onClick={() => {
-                              selectTask(selectedTaskId === card.taskId ? null : card.taskId);
+                              selectTask(selectedTaskId === card.id ? null : card.id);
                             }}
                           >
                             {magnet && <span className="board-magnet" style={{ '--magnet': magnet } as CSSProperties} aria-hidden="true" />}
-                            <span className="board-note-key">{card.issueKey}</span>
+                            <span className="board-note-key">
+                              {card.key}
+                              {pr && card.kind !== 'pull-request' && (
+                                <span className="board-pr-tag" style={{ background: PR_TAG[pr.state].color }}>
+                                  PR #{pr.number}
+                                </span>
+                              )}
+                            </span>
                             <span className="board-note-title">{card.title}</span>
                             <span className="board-note-meta board-note-who">
-                              <span className="board-avatar" style={{ background: avatarColor(card.assignee) }} aria-hidden="true">
-                                {initials(card.assignee)}
+                              <span className="board-avatar" style={{ background: avatarColor(who) }} aria-hidden="true">
+                                {initials(who)}
                               </span>
-                              {card.assignee}
+                              {assigneeLine(card)}
                             </span>
                             <span className="board-note-meta">
-                              <span className={`board-priority board-priority--${card.priority}`}>{PRIORITY_LABELS[card.priority]}</span> ·{' '}
-                              {card.status}
+                              {card.priority && (
+                                <>
+                                  <span className={`board-priority board-priority--${card.priority}`}>{PRIORITY_WORDS[card.priority]}</span> ·{' '}
+                                </>
+                              )}
+                              {cardStatus(card)}
                             </span>
                           </button>
                         </li>
@@ -181,7 +213,12 @@ export function BoardPanel({ title }: { title: string }) {
         </div>
       </div>
 
-      {selected && <TaskDetail key={selected.id} taskId={selected.id} />}
+      {selected &&
+        (selected.source === 'simulated' ? (
+          <TaskDetail key={selected.id} taskId={selected.id} />
+        ) : (
+          <CardDetail key={selected.id} card={selected} project={board.project?.name ?? ''} />
+        ))}
     </section>
   );
 }

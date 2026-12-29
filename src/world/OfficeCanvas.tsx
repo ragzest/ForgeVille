@@ -24,7 +24,8 @@ import { PlayerRig } from './player/PlayerRig.tsx';
 import { PerfProbe } from './PerfProbe.tsx';
 import { TIER_RULES } from './quality.ts';
 import { QualityContext } from './qualityContext.ts';
-import { floorBoard } from './screens/board.ts';
+import { boardForLevel, boardKey } from './board/officeBoard.ts';
+import { useOfficeState } from '../office/useOfficeState.ts';
 import { qaDisplay, statusTiles } from './screens/displays.ts';
 import { screenModel } from './screens/screenModel.ts';
 import { SceneAudit } from './SceneAudit.tsx';
@@ -47,6 +48,7 @@ export interface OfficeCanvasProps {
 export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
   // Read the store outside the Canvas and pass plain props in.
   const snapshot = useWorkflow((s) => s.snapshot);
+  const office = useOfficeState();
   const floorId = useNavigation((s) => s.floor);
   const floor = floorById(floorId);
   const project = occupantOf(snapshot, floorId);
@@ -67,7 +69,6 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
         screen: screenModel(here, desk.agentId),
       })),
     );
-    const board = floorBoard(snapshot, floorId);
     const qa = vacant ? { heading: null, rows: [] } : qaDisplay(here);
     const tiles = vacant ? [] : statusTiles(here);
     const statusTitle = project ? `${project.name} · status` : `${floorTitle(floor)} · vacant`;
@@ -76,17 +77,22 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
       characters: vacant ? [] : characterModels(here, reducedMotion),
       targets: vacant ? interactionTargets([], VACANT_FLOOR_LANDMARKS) : [...interactionTargets(team), ...gameTargets()],
       plaque: project?.name ?? `${floor.theme.name} · vacant`,
-      board: { columns: board.columns, heading: board.heading, key: `${floor.id}|${JSON.stringify(board.columns)}` },
       qa: { display: qa, key: `${floor.id}|${JSON.stringify(qa)}` },
       status: { title: statusTitle, tiles, key: `${floor.id}|${statusTitle}|${JSON.stringify(tiles)}` },
     };
   }, [snapshot, project, vacant, floor, floorId, reducedMotion]);
 
+  // The whiteboard reads the office state: real GitHub work on live floors, the simulation in the demo.
+  const wall = useMemo(() => {
+    const b = boardForLevel(office, floor.level, floor.theme.name);
+    return { board: b, key: `${floor.id}|${boardKey(b)}` };
+  }, [office, floor]);
+
   // The selected card is outlined on the wall too; only the board repaints when it changes.
   const selectedTaskId = useNavigation((s) => s.selectedTaskId);
   const board = useMemo(
-    () => ({ ...scene.board, selected: selectedTaskId, key: `${scene.board.key}|${selectedTaskId ?? ''}` }),
-    [scene.board, selectedTaskId],
+    () => ({ ...wall, selected: selectedTaskId, key: `${wall.key}|${selectedTaskId ?? ''}` }),
+    [wall, selectedTaskId],
   );
 
   const canvasRef = useRef<HTMLCanvasElement | null>(null);

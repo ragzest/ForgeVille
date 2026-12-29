@@ -109,7 +109,7 @@ describe('TwoDView', () => {
     const board = screen.getByRole('region', { name: 'Board' });
     expect(within(board).getByRole('heading', { name: /Blocked \(1\)/ })).toBeInTheDocument();
     expect(within(board).getByText('LN-4').closest('li')).toHaveTextContent('Offline cache for saved articles');
-    expect(within(board).getByRole('heading', { name: /Merged \(1\)/ })).toBeInTheDocument();
+    expect(within(board).getByRole('heading', { name: /Done \(1\)/ })).toBeInTheDocument();
   });
 
   it('zone button sets the selected zone', async () => {

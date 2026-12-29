@@ -1,4 +1,5 @@
 import {
+  COLUMN_LABELS,
   agentPresence,
   presenceInputFor,
   type AgentPresence,
@@ -348,7 +349,10 @@ const PRESENCE_LABEL: Readonly<Record<AgentPresence, string>> = {
 };
 
 function taskCard(task: Task, snapshot: WorkflowSnapshot): OfficeCard {
-  const { column, detail } = columnOfTask(task.column);
+  const placed = columnOfTask(task.column);
+  const column = placed.column;
+  // A blocked task says where it came from, as the workflow records it.
+  const detail = task.blockedFrom ? `from ${COLUMN_LABELS[task.blockedFrom]}` : placed.detail;
   const agent = snapshot.agents.find((a) => a.id === task.assigneeId);
   const pr = snapshot.pullRequests.find((p) => p.id === task.pullRequestId);
   const author = pr ? snapshot.agents.find((a) => a.id === pr.authorId) : undefined;
