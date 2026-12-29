@@ -29,6 +29,7 @@ import { qaDisplay, statusTiles } from './screens/displays.ts';
 import { screenModel } from './screens/screenModel.ts';
 import { SceneAudit } from './SceneAudit.tsx';
 import { RoomShell } from './Shell.tsx';
+import { Decor } from './Decor.tsx';
 import { RoomLighting } from './RoomLighting.tsx';
 import { FloorSceneProvider } from './Solid.tsx';
 
@@ -125,6 +126,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
           <Outside />
           <RoomShell />
           <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
+          <Decor desks={scene.desks} />
           <GameProps />
           <Characters characters={scene.characters} />
           <PlayerRig targets={scene.targets} />

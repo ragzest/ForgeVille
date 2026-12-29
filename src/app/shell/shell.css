@@ -1092,12 +1092,96 @@ kbd {
   margin-left: auto;
 }
 
+.board-scorebar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  margin: 0 0 0.7rem;
+  font-size: 0.88rem;
+}
+
+.board-score strong {
+  font: 700 1.25rem/1 var(--fv-mono);
+}
+
+.board-score-label,
+.board-progress-label {
+  color: var(--fv-ink-soft);
+}
+
+.board-streak {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #eceef1;
+  font-weight: 700;
+}
+
+.board-streak.is-hot {
+  background: #ffe2c7;
+  color: #8a3a12;
+}
+
+.board-progress {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.board-progress-track {
+  width: 7rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: #e3e6ea;
+  overflow: hidden;
+}
+
+.board-progress-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #2f9d63, #1f7a4d);
+  transition: width 0.4s ease;
+}
+
+.board-toast {
+  margin-left: auto;
+  padding: 0.2rem 0.7rem;
+  border-radius: 8px;
+  background: #e2f5e9;
+  color: #14552f;
+  font-weight: 600;
+  animation: board-pop 0.35s ease-out;
+}
+
+.board-toast.is-refused {
+  background: #fde2e2;
+  color: #8f1f1f;
+}
+
+@keyframes board-pop {
+  from { transform: scale(0.85); opacity: 0; }
+  to { transform: none; opacity: 1; }
+}
+
+/* A real whiteboard: white melamine with a soft sheen, in a brushed aluminium frame. */
+.board-surface {
+  position: relative;
+  padding: 0.9rem 0.9rem 0;
+  border-radius: 6px;
+  border: 7px solid #c3c8ce;
+  border-image: linear-gradient(180deg, #e3e6ea, #a9afb7 45%, #d4d8dd) 1;
+  background:
+    radial-gradient(ellipse at 25% 0%, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0) 55%),
+    linear-gradient(135deg, #fbfcfd, #eef1f4 60%, #e6e9ed);
+  box-shadow: 0 10px 24px rgba(20, 25, 40, 0.18), inset 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
 .board-columns {
   display: grid;
   grid-template-columns: repeat(7, minmax(9.5rem, 1fr));
-  gap: 0.6rem;
+  gap: 0;
   overflow-x: auto;
-  padding-bottom: 0.4rem;
+  padding-bottom: 0.6rem;
 }
 
 @media (max-width: 800px) {
@@ -1109,30 +1193,54 @@ kbd {
 
 .board-column {
   min-width: 0;
+  min-height: 12rem;
+  padding: 0 0.5rem 0.6rem;
+  border-left: 2px solid rgba(60, 70, 90, 0.35);
+  border-radius: 4px;
+  transition: background-color 0.15s ease;
 }
 
+.board-column:first-child {
+  border-left: none;
+}
+
+.board-column.is-drop-target {
+  background: color-mix(in srgb, var(--ink) 10%, transparent);
+  outline: 2px dashed var(--ink);
+  outline-offset: -2px;
+}
+
+.board-column.is-refused {
+  animation: board-shake 0.4s ease;
+}
+
+@keyframes board-shake {
+  20%, 60% { transform: translateX(-6px); }
+  40%, 80% { transform: translateX(6px); }
+}
+
+/* Column headings in dry-erase marker, underlined. */
 .board-chip {
-  margin: 0 0 0.5rem;
-  padding: 0.3rem 0.6rem;
-  border-radius: 999px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--chip);
-  color: var(--fv-ink);
-  font-size: 0.9rem;
+  margin: 0 0 0.7rem;
+  padding: 0 0 0.25rem;
+  border-bottom: 3px solid var(--ink);
+  border-radius: 0 0 40% 60% / 0 0 4px 3px;
+  color: var(--ink);
+  font-size: 1rem;
+  font-weight: 700;
   text-align: center;
 }
 
 .board-count {
-  font-weight: 500;
+  font-weight: 600;
+  opacity: 0.85;
 }
 
 .board-empty {
   margin: 0;
-  padding: 0.6rem;
-  border: 2px dashed var(--fv-line);
-  border-radius: 10px;
-  color: var(--fv-ink-soft);
-  font-size: 0.85rem;
+  padding: 0.6rem 0.3rem;
+  color: rgba(60, 70, 90, 0.6);
+  font-size: 0.82rem;
   text-align: center;
 }
 
@@ -1141,40 +1249,71 @@ kbd {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 0.5rem;
+  gap: 0.7rem;
 }
 
+/* Paper sticky notes: no ink outline, a soft shadow, a darker glue strip and a lifted corner. */
 .board-note {
+  position: relative;
   display: grid;
-  gap: 0.15rem;
+  gap: 0.2rem;
   width: 100%;
-  padding: 0.55rem 0.6rem;
-  border-radius: 8px;
-  border: var(--fv-border) solid var(--fv-ink);
-  background: var(--note);
-  color: var(--fv-ink);
-  box-shadow: 0 3px 0 var(--fv-ink);
+  padding: 0.65rem 0.65rem 0.6rem;
+  border: none;
+  border-radius: 2px 2px 14px 2px / 2px 2px 8px 2px;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.07), rgba(0, 0, 0, 0) 16%),
+    linear-gradient(315deg, rgba(0, 0, 0, 0.12), rgba(0, 0, 0, 0) 14%),
+    var(--note);
+  color: #1b1b24;
+  box-shadow: 2px 6px 12px rgba(20, 25, 40, 0.22), 0 1px 1px rgba(20, 25, 40, 0.12);
   font: 500 0.85rem/1.3 var(--fv-font);
   text-align: left;
-  cursor: pointer;
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
 }
 
-.board-cards li:nth-child(3n + 1) .board-note { transform: rotate(-0.8deg); }
-.board-cards li:nth-child(3n + 3) .board-note { transform: rotate(0.8deg); }
+.board-cards li:nth-child(3n + 1) .board-note { transform: rotate(-1deg); }
+.board-cards li:nth-child(3n + 3) .board-note { transform: rotate(0.9deg); }
+
+.board-note:hover {
+  transform: translateY(-2px) rotate(0deg);
+  box-shadow: 4px 12px 20px rgba(20, 25, 40, 0.26);
+}
+
+.board-note:focus-visible {
+  outline: 3px solid var(--fv-ink);
+  outline-offset: 3px;
+}
 
 .board-note[aria-pressed='true'] {
-  outline: 3px solid var(--fv-ink);
-  outline-offset: 2px;
+  outline: 3px solid var(--fv-ember);
+  outline-offset: 3px;
   transform: none;
 }
 
 .board-note:active {
-  box-shadow: none;
-  transform: translateY(3px);
+  cursor: grabbing;
+}
+
+.board-note.is-dragging {
+  opacity: 0.45;
+}
+
+.board-magnet {
+  position: absolute;
+  top: -7px;
+  left: calc(50% - 8px);
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #fff 0 12%, var(--magnet) 30%, color-mix(in srgb, var(--magnet) 55%, #000) 100%);
+  box-shadow: 0 3px 4px rgba(0, 0, 0, 0.35);
 }
 
 .board-note-key {
-  font: 700 0.85rem/1.3 var(--fv-mono);
+  font: 700 0.8rem/1.3 var(--fv-mono);
+  color: #26324a;
 }
 
 .board-note-title {
@@ -1183,17 +1322,98 @@ kbd {
 }
 
 .board-note-meta {
-  color: var(--fv-ink-soft);
+  color: rgba(30, 30, 40, 0.72);
   font-size: 0.78rem;
+}
+
+.board-note-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.board-avatar {
+  display: inline-grid;
+  place-items: center;
+  width: 1.25rem;
+  height: 1.25rem;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 0.62rem;
+  font-weight: 700;
 }
 
 .board-priority {
   font-weight: 700;
-  color: var(--fv-ink);
+  color: #1b1b24;
 }
 
 .board-priority--urgent {
   color: var(--fv-danger-deep);
+}
+
+/* The pen tray along the bottom edge. */
+.board-tray {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  height: 1rem;
+  margin: 0 -0.9rem;
+  padding: 0 1.5rem;
+  background: linear-gradient(180deg, #d9dde2, #a9afb7);
+  box-shadow: 0 3px 5px rgba(0, 0, 0, 0.2);
+}
+
+.board-marker {
+  width: 3.2rem;
+  height: 0.5rem;
+  border-radius: 3px;
+  background: linear-gradient(90deg, var(--cap) 0 30%, #f4f4f2 30%);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+
+.board-eraser {
+  width: 3rem;
+  height: 0.7rem;
+  margin-left: auto;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #8d939b 0 55%, #2d2f33 55%);
+}
+
+/* Confetti when a task ships. */
+.board-confetti {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  z-index: 2;
+}
+
+.board-confetti span {
+  position: absolute;
+  top: -10px;
+  left: calc(5% + var(--i) * 5%);
+  width: 8px;
+  height: 14px;
+  border-radius: 2px;
+  background: hsl(calc(var(--i) * 47deg) 80% 58%);
+  animation: board-fall 1.5s ease-in forwards;
+  animation-delay: calc(var(--i) * 25ms);
+}
+
+@keyframes board-fall {
+  to { transform: translateY(26rem) rotate(calc(var(--i) * 80deg + 360deg)); opacity: 0; }
+}
+
+[data-reduced-motion='true'] .board-confetti,
+[data-reduced-motion='true'] .board-column.is-refused,
+[data-reduced-motion='true'] .board-toast {
+  animation: none;
+  display: none;
+}
+
+[data-reduced-motion='true'] .board-toast {
+  display: inline;
 }
 
 .board-detail {
@@ -1211,6 +1431,7 @@ kbd {
 
 [data-reduced-motion='true'] .board-note {
   transform: none !important;
+  transition: none;
 }
 
 /* Task detail: description, dependencies, and simulated moves. */

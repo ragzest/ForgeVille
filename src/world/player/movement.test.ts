@@ -125,8 +125,8 @@ describe('office colliders', () => {
   });
 
   it('can walk from the entrance to the Kanban board', () => {
-    // West along the open south aisle, then north up the west aisle.
-    let p = walk(at(PLAYER_SPAWN.x, 3.2, Math.PI / 2), forward, 4.5, colliders);
+    // West along the open south aisle (between the front desks and the meeting room's glass), then north up the west aisle.
+    let p = walk(at(PLAYER_SPAWN.x, 2.6, Math.PI / 2), forward, 4.5, colliders);
     p = walk({ ...p, yaw: 0 }, forward, 2.5, colliders);
     const board = zoneById('board').anchor;
     expect(Math.hypot(p.x - board.x, p.z - board.z)).toBeLessThan(2.5);

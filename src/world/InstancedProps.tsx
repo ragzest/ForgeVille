@@ -22,7 +22,7 @@ function useInstanceMatrices(matrices: Batch['matrices']) {
   return ref;
 }
 
-function InstancedBatch({ batch }: { batch: Batch }) {
+export function InstancedBatch({ batch }: { batch: Batch }) {
   const solid = useInstanceMatrices(batch.matrices);
   return (
     <instancedMesh

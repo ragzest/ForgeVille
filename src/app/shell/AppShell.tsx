@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { bootShell, type BootResult, type ShellStatus } from './boot.ts';
 import { browserEnvironment, type ShellEnvironment } from './environment.ts';
 import { PreferencesContext, type ShellPreferences } from './preferences.ts';
+import { watchShips } from '../../features/board/score.ts';
 import { InteractionPanel } from '../../features/navigation/InteractionPanel.tsx';
 import { ScenarioNotice } from '../../features/scenario/ScenarioNotice.tsx';
 import { ScenarioSwitcher } from '../../features/scenario/ScenarioSwitcher.tsx';
@@ -38,6 +39,8 @@ export function AppShell({ environment }: AppShellProps) {
   // The query string as last written, so a switch keeps the other parameters.
   const search = useRef(env.search);
   const workflow = useWorkflowStore();
+  // The Kanban board game scores merges wherever they happen.
+  useEffect(() => watchShips(workflow), [workflow]);
   const changeScenario = useCallback(
     (id: ScenarioId) => {
       setUnknownScenario(null);
