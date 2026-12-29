@@ -144,16 +144,17 @@ function Floor() {
   );
 }
 
-function Ceiling() {
+/** `deskPendants` hangs a linear pendant over each workstation slot (the project floors, not mission control). */
+function Ceiling({ deskPendants }: { deskPendants: boolean }) {
   const { materials, sky } = useFloorScene();
   const lampsOn = sky.lampsOn;
   const fixtures = useMemo(() => {
     const f = materials.ceilingFixtures;
     return [
       ...ceilingParts(f, CEILING_LAMPS, PANEL_LAMPS),
-      ...pendantParts({ body: f.pendantBody, cable: f.pendantBody, diffuser: f.pendantDiffuser }, DESK_SLOTS),
+      ...(deskPendants ? pendantParts({ body: f.pendantBody, cable: f.pendantBody, diffuser: f.pendantDiffuser }, DESK_SLOTS) : []),
     ];
-  }, [materials]);
+  }, [materials, deskPendants]);
   return (
     <group name="ceiling">
       {/* Faces down: invisible from the overview camera above. */}
@@ -277,7 +278,8 @@ export function RoomShell({ zones = true }: { zones?: boolean }) {
       {WINDOWS.map((w) => (
         <WindowFrame key={`${w.wall}:${String(w.offset)}`} side={w.wall} offset={w.offset} width={w.width} />
       ))}
-      <Ceiling />
+      {/* Mission control has no workstation rows, so it hangs its own pendants. */}
+      <Ceiling deskPendants={zones} />
       <LiftBank />
       <GlassPartitions />
       {zones && <MeetingShell />}

@@ -48,12 +48,16 @@ export function MeetingShell() {
   }, [springY]);
   const ceilingDepth = south - SLAT_DEPTH - CURVE.radius - north;
   const display = MEETING_DISPLAY;
+  const endDepth = south - SLAT_DEPTH - north;
   return (
     <group name="meeting-shell">
       {/* Herringbone over the room's floor, under the rug. */}
       <mesh geometry={GEOMETRIES.plane} material={herringboneFloor(width, south - north)} rotation-x={-Math.PI / 2} position={[cx, 0.003, (north + south) / 2]} scale={[width, south - north, 1]} receiveShadow />
       {/* Slats up the wall, round the curve, and across the ceiling. */}
       <mesh geometry={GEOMETRIES.plane} material={slatPanel(floor.theme, width, wallH)} rotation-x={Math.PI} position={[cx, SKIRT + wallH / 2, south - SLAT_DEPTH]} scale={[width, wallH, 1]} />
+      {/* The west end is solid slats too (photo 2), closing the building's window there; the dark backing keeps the sun out. */}
+      <Solid material={NICHE.back} position={[west + 0.006, CEILING_Y / 2, (north + south) / 2]} scale={[0.012, CEILING_Y, south - north]} />
+      <mesh geometry={GEOMETRIES.plane} material={slatPanel(floor.theme, endDepth, CEILING_Y - SKIRT)} rotation-y={Math.PI / 2} position={[west + SLAT_DEPTH, SKIRT + (CEILING_Y - SKIRT) / 2, north + endDepth / 2]} scale={[endDepth, CEILING_Y - SKIRT, 1]} />
       {facets.map((f) => (
         <mesh key={f.tilt} geometry={GEOMETRIES.plane} material={slatPanel(floor.theme, width, f.height)} rotation-x={f.tilt} position={[cx, f.y, f.z]} scale={[width, f.height, 1]} />
       ))}
