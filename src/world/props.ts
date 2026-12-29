@@ -166,7 +166,7 @@ export function monitorPlacements(desks: readonly DeskView[]): Placement[] {
   ];
 }
 
-/** Keyboards sit 12 cm in front of each desk's centre. */
+/** Keyboards sit 24 cm in front of each desk's centre, near the edge, where seated hands rest. */
 export const KEYBOARD_OFFSET = 0.24;
 
 export function keyboardPlacements(desks: readonly DeskView[]): Placement[] {
