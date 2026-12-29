@@ -3,6 +3,7 @@ import { COLUMN_LABELS, type TaskColumn } from '../../domain/index.ts';
 import { useWorkflow } from '../../store/context.ts';
 import { PRIORITY_LABELS } from '../../world/screens/board.ts';
 import { moveOptions } from './moves.ts';
+import { usePlayMove } from './usePlayMove.ts';
 
 /**
  * One task, in full, with the moves the domain allows. Legal moves are
@@ -11,7 +12,7 @@ import { moveOptions } from './moves.ts';
  */
 export function TaskDetail({ taskId }: { taskId: string }) {
   const snapshot = useWorkflow((s) => s.snapshot);
-  const moveTask = useWorkflow((s) => s.moveTask);
+  const playMove = usePlayMove();
   const [feedback, setFeedback] = useState<{ ok: boolean; text: string } | null>(null);
   const task = snapshot.tasks.find((t) => t.id === taskId);
   if (!task) return null;
@@ -23,7 +24,8 @@ export function TaskDetail({ taskId }: { taskId: string }) {
   const illegal = options.filter((o) => !o.legal);
 
   const move = (to: TaskColumn) => {
-    const result = moveTask(task.id, to);
+    const result = playMove(task.id, to);
+    if (!result) return;
     setFeedback(
       result.ok
         ? { ok: true, text: result.snapshot.events.at(-1)?.message ?? 'Moved.' }

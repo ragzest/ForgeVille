@@ -7,7 +7,8 @@ import { INITIAL_INTERACTION, interactionStore } from '../../store/interaction.t
 import { INITIAL_NAVIGATION, navigationStore } from '../../store/navigation.ts';
 import { WorkflowProvider } from '../../store/WorkflowProvider.tsx';
 import { createWorkflowStore, type WorkflowStore } from '../../store/workflowStore.ts';
-import { COLUMN_NOTE, floorBoard } from '../../world/screens/board.ts';
+import { floorBoard } from '../../world/screens/board.ts';
+import { MARKER_INK, NOTE_PAPER } from '../../world/board/whiteboard.ts';
 import { InteractionPanel } from '../navigation/InteractionPanel.tsx';
 import { NavigationToolbar } from '../navigation/NavigationToolbar.tsx';
 import { TwoDView } from '../navigation/TwoDView.tsx';
@@ -78,7 +79,7 @@ describe('BoardPanel', () => {
     expect(login).toHaveTextContent('High · In Review');
 
     const docs = within(column('Backlog')).getByRole('button');
-    expect(docs).toHaveTextContent('FV-2Write the READMEUnassignedLow · Backlog');
+    expect(docs).toHaveTextContent('FV-2Write the README?UnassignedLow · Backlog');
   });
 
   it('labels empty columns instead of leaving a gap', () => {
@@ -89,8 +90,8 @@ describe('BoardPanel', () => {
 
   it('uses the whiteboard note colours for each column', () => {
     renderBoard();
-    expect(column('Blocked').style.getPropertyValue('--note')).toBe(COLUMN_NOTE.blocked.note);
-    expect(column('Backlog').style.getPropertyValue('--chip')).toBe(COLUMN_NOTE.backlog.chip);
+    expect(column('Blocked').style.getPropertyValue('--note')).toBe(NOTE_PAPER.blocked);
+    expect(column('Backlog').style.getPropertyValue('--ink')).toBe(MARKER_INK.backlog);
   });
 
   it('matches the wall model card for card', () => {
