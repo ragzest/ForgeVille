@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ErrandFrame } from '../characters/errands.ts';
 import { presenceLook } from '../characters/presentation.ts';
-import { activityFor, PEOPLE, personFor, SEATED_CLIPS } from './cast.ts';
+import { activityFor, IDLE_MOODS, MEETING_MOODS, PEOPLE, personFor, SEATED_CLIPS, seatedIdleClip } from './cast.ts';
 import { typingBurst, typingPose, TYPING_BONES } from './typing.ts';
 
 const calm = { celebrating: false, reducedMotion: false };
@@ -70,5 +70,21 @@ describe('typing', () => {
     for (const bone of TYPING_BONES) {
       for (let t = 0; t < 10; t += 0.1) expect(Math.abs(typingPose(bone, t))).toBeLessThanOrEqual(0.35);
     }
+  });
+});
+
+describe('sitting idle', () => {
+  it('shifts between moods over time, in a rhythm of its own per person', () => {
+    const over = (id: string) => Array.from({ length: 40 }, (_, i) => seatedIdleClip(id, i * 5));
+    const ada = over('agent-ada');
+    expect(new Set(ada).size).toBeGreaterThan(1);
+    expect(ada.every((c) => IDLE_MOODS.includes(c))).toBe(true);
+    expect(over('agent-bruno')).not.toEqual(ada);
+    // Same person, same moment: same mood.
+    expect(over('agent-ada')).toEqual(ada);
+  });
+
+  it('only drifts between seated clips, so nobody stands up in their chair', () => {
+    for (const moods of [IDLE_MOODS, MEETING_MOODS]) for (const c of moods) expect(SEATED_CLIPS.has(c)).toBe(true);
   });
 });

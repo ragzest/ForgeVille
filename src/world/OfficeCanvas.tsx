@@ -1,5 +1,5 @@
 import { Canvas } from '@react-three/fiber';
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { AgXToneMapping, PCFShadowMap } from 'three';
 import { useWorkflow } from '../store/context.ts';
 import { interactionStore, useInteraction } from '../store/interaction.ts';
@@ -23,7 +23,7 @@ import { Lights, Outside } from './Outside.tsx';
 import { EYE_HEIGHT } from './player/movement.ts';
 import { PlayerRig } from './player/PlayerRig.tsx';
 import { PerfProbe } from './PerfProbe.tsx';
-import { TIER_RULES } from './quality.ts';
+import { TIER_RULES, effectiveDpr, forcesAmbientOcclusion, isSoftwareRenderer } from './quality.ts';
 import { QualityContext } from './qualityContext.ts';
 import { boardForLevel, boardKey } from './board/officeBoard.ts';
 import { useOfficeState } from '../office/useOfficeState.ts';
@@ -103,6 +103,8 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
   const auto = useQuality((s) => s.setting === 'auto');
   const quality = useMemo(() => ({ tier, rules: TIER_RULES[tier] }), [tier]);
   const { rules } = quality;
+  // Without a GPU every pixel is shaded on the CPU, so draw fewer of them.
+  const [software, setSoftware] = useState(false);
 
   // A mini-game covers the office, so the office stops drawing until it closes.
   const playing = useInteraction((s) => isGameId(s.open?.id ?? ''));
@@ -111,11 +113,15 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     <Canvas
       frameloop={playing ? 'never' : 'always'}
       shadows={{ type: PCFShadowMap }}
-      dpr={typeof rules.dpr === 'number' ? rules.dpr : [rules.dpr[0], rules.dpr[1]]}
+      dpr={effectiveDpr(rules.dpr, software)}
       gl={{ toneMapping: AgXToneMapping, antialias: true }}
       camera={{ position: [PLAYER_SPAWN.x, EYE_HEIGHT, PLAYER_SPAWN.z], fov: 72, near: 0.05, far: 900 }}
       onCreated={(state) => {
         canvasRef.current = state.gl.domElement;
+        const ctx = state.gl.getContext();
+        const info = ctx.getExtension('WEBGL_debug_renderer_info');
+        const renderer = info ? String(ctx.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+        setSoftware(isSoftwareRenderer(renderer));
         onReady();
       }}
       // A click on empty space locks the pointer; clicks on objects activate them instead.
@@ -128,6 +134,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
       }}
       aria-label={`3D office, ${floorTitle(floor)}`}
       data-quality={tier}
+      data-renderer={software ? 'software' : 'gpu'}
     >
       <QualityContext.Provider value={quality}>
       <FloorSceneProvider floor={floor} interactive={!vacant} reducedMotion={reducedMotion} sky={sky}>
@@ -143,7 +150,8 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
           <PlayerRig targets={scene.targets} />
           <SceneAudit />
           <PerfProbe auto={auto} tier={tier} />
-          {rules.ao && <AmbientOcclusion glow={rules.glow} />}
+          {/* Software rendering (no GPU) would pay double for a subtle effect: skip it there, unless `?debug=ao`. */}
+      {rules.ao && (!software || forcesAmbientOcclusion(window.location.search)) && <AmbientOcclusion glow={rules.glow} />}
           {rules.glow && <GlowPass />}
         </LiveSkyProvider>
       </FloorSceneProvider>

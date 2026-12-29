@@ -125,7 +125,7 @@ Opening a text input or terminal captures keys so WASD does not move the player.
 
 ## Panels
 
-Panels are stickers: paper, a 3–4 px ink border, a hard offset shadow, and a header in the floor accent. Buttons are chunky and press down on click. Fonts are Fredoka for UI and JetBrains Mono for code, both bundled. Panels are readable at laptop widths and stack cleanly on a narrow viewport. They do not cover the only way to close themselves.
+Realistic interface (2026-12-29, replaces the sticker style): on wide screens the 3D office fills the window and the header and toolbar float over it as smoked glass (dark translucent, blurred, hairline edges). Panels are frosted paper with 1 px hairline edges, soft physical shadows and a thin floor-accent bar as the only colour in their header. Primary buttons are graphite, secondary ones paper with a hairline. Fonts are Inter for UI and JetBrains Mono for code, both bundled. Panels are readable at laptop widths and stack cleanly on a narrow viewport. They do not cover the only way to close themselves.
 
 Required panel contents are specified in the agent, board, pull-request, and mission-control stories. Do not invent live usage numbers. Usage is clearly labelled mock data.
 

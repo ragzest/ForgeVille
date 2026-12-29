@@ -5,7 +5,6 @@ import { HalfFloatType } from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
 import { setBaseRender } from './baseRender.ts';
-import { forcesAmbientOcclusion, isSoftwareRenderer } from './quality.ts';
 
 /**
  * Medium and High, on a real GPU: screen-space ambient occlusion (N8AO, CC0) darkens
@@ -17,18 +16,6 @@ import { forcesAmbientOcclusion, isSoftwareRenderer } from './quality.ts';
  * mapping, so colours match Low. High's glow pass draws on top of this frame.
  */
 export function AmbientOcclusion({ glow }: { glow: boolean }) {
-  const gl = useThree((s) => s.gl);
-  // Software rendering (no GPU) would pay double for a subtle effect: skip it there, unless `?debug=ao`.
-  const software = useMemo(() => {
-    const context = gl.getContext();
-    const info = context.getExtension('WEBGL_debug_renderer_info');
-    const name: unknown = context.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER);
-    return isSoftwareRenderer(String(name)) && !forcesAmbientOcclusion(window.location.search);
-  }, [gl]);
-  return software ? null : <AoComposer glow={glow} />;
-}
-
-function AoComposer({ glow }: { glow: boolean }) {
   const gl = useThree((s) => s.gl);
   const scene = useThree((s) => s.scene);
   const camera = useThree((s) => s.camera);

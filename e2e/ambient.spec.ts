@@ -46,7 +46,8 @@ test('"Follow the clock" is off by default and swaps each mood for the scenario 
 });
 
 test('a watch of the living office logs no errors and changes no panel data', async ({ page }) => {
-  // Software WebGL on a shared CI runner can take a minute per view switch.
+  // 50 s of watching on purpose, plus two floor rides; CI's software WebGL
+  // draws the furnished office at ~3 fps, so each click waits on a frame.
   test.setTimeout(240_000);
   const errors = collectErrors(page);
   // A merge, so there is confetti, and idle agents, so there are errands.

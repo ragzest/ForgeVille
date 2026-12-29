@@ -22,7 +22,7 @@ export function ControlHint() {
   if (view === 'overview') {
     return (
       <div className="control-hint" aria-live="polite">
-        <p>Overview: movement is paused. Pick a zone to go there, or press Walk to return.</p>
+        <p>Overview: movement is paused. Drag to orbit, scroll to zoom. Pick a zone to go there, or press Walk to return.</p>
       </div>
     );
   }
@@ -36,7 +36,7 @@ export function ControlHint() {
         </p>
       ) : (
         <p>
-          Click the office to look around · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows to move ·{' '}
+          Click the office to look around, or a person, desk or screen to look closer · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows to move ·{' '}
           <kbd>Shift</kbd> to run
         </p>
       )}

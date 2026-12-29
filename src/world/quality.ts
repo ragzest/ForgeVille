@@ -178,11 +178,16 @@ export function forcesAmbientOcclusion(search: string): boolean {
   return new URLSearchParams(search).getAll('debug').some((v) => v.split(',').includes('ao'));
 }
 
-/**
- * True for a renderer string from a software rasteriser (no GPU): SwiftShader,
- * llvmpipe, or Microsoft's Basic Render Driver. Screen-space effects there
- * cost more than they show, so they stay off whatever the tier says.
- */
+/** Pixel ratio cap for renderers without a GPU: the office fills the window, and a CPU shades every pixel. */
+export const SOFTWARE_DPR = 0.7;
+
+/** True for CPU-only WebGL renderers (SwiftShader, llvmpipe), from the unmasked renderer string. */
 export function isSoftwareRenderer(renderer: string): boolean {
-  return /swiftshader|llvmpipe|softpipe|basic render driver/i.test(renderer);
+  return /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer);
+}
+
+/** The tier's pixel ratio, capped on software renderers. */
+export function effectiveDpr(dpr: TierRules['dpr'], software: boolean): number | [number, number] {
+  if (!software) return typeof dpr === 'number' ? dpr : [dpr[0], dpr[1]];
+  return SOFTWARE_DPR;
 }
