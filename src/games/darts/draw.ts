@@ -1,4 +1,10 @@
+import concrete from '../../world/textures/concrete_albedo.webp';
+import oak from '../../world/textures/oak-veneer_albedo.webp';
+import { createBackdrop, loadedImage, texturedRect } from '../photo.ts';
 import { RINGS, paintBoard } from './board.ts';
+
+loadedImage(oak);
+loadedImage(concrete);
 import { DARTS_PER_ROUND, type DartsState, type Point } from './logic.ts';
 
 export interface View {
@@ -30,6 +36,14 @@ function drawWall(ctx: CanvasRenderingContext2D, view: View) {
   paint.addColorStop(1, '#263c36');
   ctx.fillStyle = paint;
   ctx.fillRect(0, 0, w, h);
+  const plaster = loadedImage(concrete);
+  if (plaster) {
+    texturedRect(ctx, plaster, 0, 0, w, h * 0.86, 420, '#2f4a43');
+    ctx.globalAlpha = 0.7;
+    ctx.fillStyle = paint;
+    ctx.fillRect(0, 0, w, h * 0.86);
+    ctx.globalAlpha = 1;
+  }
   const rail = h * 0.86;
   ctx.fillStyle = '#5b3d27';
   ctx.fillRect(0, rail, w, h - rail);
@@ -56,6 +70,8 @@ function drawCabinet(ctx: CanvasRenderingContext2D, view: View, state: DartsStat
   wood.addColorStop(1, '#4a2e1b');
   ctx.fillStyle = wood;
   ctx.fillRect(cx - half, cy - half, half * 2, half * 2);
+  const veneer = loadedImage(oak);
+  if (veneer) texturedRect(ctx, veneer, cx - half, cy - half, half * 2, half * 2, half * 1.6, '#7a4d2f');
   ctx.fillStyle = '#2a1a10';
   ctx.fillRect(cx - half + 10, cy - half + 10, half * 2 - 20, half * 2 - 20);
 
@@ -65,6 +81,7 @@ function drawCabinet(ctx: CanvasRenderingContext2D, view: View, state: DartsStat
     const x0 = side < 0 ? cx - half - doorW : cx + half;
     ctx.fillStyle = wood;
     ctx.fillRect(x0, cy - half, doorW, half * 2);
+    if (veneer) texturedRect(ctx, veneer, x0, cy - half, doorW, half * 2, half * 1.6, '#7a4d2f');
     ctx.fillStyle = side < 0 ? '#1f2422' : '#2a1a10';
     ctx.fillRect(x0 + 10, cy - half + 10, doorW - 20, half * 2 - 20);
   }
@@ -147,8 +164,13 @@ export interface Frame {
   readonly flying: { readonly at: Point; readonly t: number } | null;
 }
 
+/** The wall never changes, so it is painted once per size. */
+const backdrop = createBackdrop((ctx, width, height) => {
+  drawWall(ctx, { width, height });
+});
+
 export function drawScene(ctx: CanvasRenderingContext2D, view: View, frame: Frame) {
-  drawWall(ctx, view);
+  backdrop(ctx, view.width, view.height, loadedImage(concrete) ? 'plaster' : '');
   drawCabinet(ctx, view, frame.state, frame.history);
   const { cx, cy, scale } = boardLayout(view);
   paintBoard(ctx, cx, cy, scale);
