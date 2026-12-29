@@ -176,6 +176,16 @@ function buildThemeMaterials(theme: FloorTheme) {
       depthWrite: false,
       toneMapped: false,
     }),
+    /** Warm pool a desk pendant throws on the desk top: faint by day, stronger after dark (photo 1). */
+    deskPool: new MeshBasicMaterial({
+      map: radialTexture(),
+      color: '#ffd9a8',
+      transparent: true,
+      opacity: theme.sky.lampsOn ? 0.26 : 0.16,
+      blending: AdditiveBlending,
+      depthWrite: false,
+      toneMapped: false,
+    }),
     /** Additive halo under a ceiling lamp, only when lamps are on. */
     lampPool: new MeshBasicMaterial({
       map: radialTexture(),
