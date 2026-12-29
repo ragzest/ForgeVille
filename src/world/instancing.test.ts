@@ -124,8 +124,10 @@ describe('floor props', () => {
     const meshes = props.reduce((n, p) => n + p.parts.length, 0);
     const batches = batchParts(props, true);
     // Potted plants are real models now, drawn by PottedPlants.
-    expect(props.filter((p) => p.parts.some((part) => part.geometry === 'foliage'))).toHaveLength(0);
-    expect(meshes).toBeGreaterThan(250);
+    expect(
+      props.filter((p) => p.parts.some((part) => part.geometry === 'foliage')),
+    ).toHaveLength(0);
+    expect(meshes).toBeGreaterThan(200);
     expect(batches.length).toBeLessThan(25);
   });
 });

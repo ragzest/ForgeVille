@@ -105,3 +105,6 @@ export function pendantParts(m: PendantMaterials, desks: readonly Point2[]): Par
     })),
   ]);
 }
+
+/** White bulkhead round the egg-crate ceiling: its width off the wall and the drop it hangs down, metres. */
+export const BULKHEAD = { width: 0.7, drop: 0.14 } as const;
