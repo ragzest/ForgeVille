@@ -107,6 +107,25 @@ export const DESK_SEAT_HEIGHT = 0.45;
 /** Seats people take a break on: everywhere but the phone booths. */
 export const BREAK_SEATS: readonly Seat[] = SEATS.filter((s) => s.kind !== 'booth');
 
+/** The phone booths, where calls are taken. */
+export const PHONE_BOOTHS: readonly Seat[] = SEATS.filter((s) => s.kind === 'booth');
+
+/** How far in front of the booth's bench a caller stands, looking out through the glass. */
+const BOOTH_STAND = 0.26;
+
+/**
+ * The booth a caller takes calls in, and where they stand inside it. Callers
+ * are numbered (`caller`) so each booth has one, and two never share; the
+ * rest take their calls at the windows.
+ */
+export function phoneBooth(caller: number): { booth: Seat; spot: Point2 } | null {
+  const booth = PHONE_BOOTHS[caller];
+  if (!booth) return null;
+  // Forward along the bench's facing (yaw 0 faces -z, π/2 faces -x).
+  const spot = { x: booth.position.x - Math.sin(booth.yaw) * BOOTH_STAND, z: booth.position.z - Math.cos(booth.yaw) * BOOTH_STAND };
+  return { booth, spot };
+}
+
 /**
  * The seat this desk's person takes for a break. Desks step through the seats
  * five at a time, so neighbours never share one while there are enough.
@@ -126,7 +145,7 @@ export function errandSpot(kind: Exclude<ErrandKind, 'stretch' | 'break'>, slot:
  * Chair to the spot for an errand. The way is found round the furniture
  * (`routes.ts`), so new furniture never puts anyone through a sofa.
  */
-export function errandPath(kind: ErrandKind, slot: Point2, deskIndex = 0): Point2[] {
+export function errandPath(kind: ErrandKind, slot: Point2, deskIndex = 0, caller = deskIndex): Point2[] {
   const seat = seatOf(slot);
   if (kind === 'stretch') return [seat, { x: seat.x, z: seat.z + 0.4 }];
   if (kind === 'break') {
@@ -134,6 +153,11 @@ export function errandPath(kind: ErrandKind, slot: Point2, deskIndex = 0): Point
     if (!to) return [seat, { x: seat.x, z: seat.z + 0.4 }];
     // Walk to the seat's approach point, then step in and sit.
     return dedupe([...(findRoute(seat, to.approach) ?? [seat, to.approach]), to.position]);
+  }
+  const call = kind === 'phone' ? phoneBooth(caller) : null;
+  if (call) {
+    // In through the booth's open front, then a step to the middle.
+    return dedupe([...(findRoute(seat, call.booth.approach) ?? [seat, call.booth.approach]), call.spot]);
   }
   const spot = errandSpot(kind, slot);
   return [...(findRoute(seat, spot) ?? [seat, spot])];
@@ -176,23 +200,24 @@ export function errandDuration(plan: Pick<ErrandPlan, 'path' | 'dwell'>): number
  * The errand an idle agent runs, seeded from its id and the scenario clock.
  * Every `period` seconds it gets up at `start`, does `kind`, and sits back down.
  */
-export function errandPlan(agentId: string, slot: Point2, clock: Timestamp, deskIndex = 0): ErrandPlan {
+export function errandPlan(agentId: string, slot: Point2, clock: Timestamp, deskIndex = 0, caller = deskIndex): ErrandPlan {
   const random = seededRandom(hashString(`${agentId}|${clock}`));
   const picked = ERRAND_KINDS[Math.floor(random() * ERRAND_KINDS.length)] ?? 'stretch';
   const seatForBreak = picked === 'break' ? breakSeat(deskIndex) : null;
   // No seats on this floor: stretch instead.
   const kind: ErrandKind = picked === 'break' && !seatForBreak ? 'stretch' : picked;
-  const path = errandPath(kind, slot, deskIndex);
+  const path = errandPath(kind, slot, deskIndex, caller);
   const dwell = kind === 'stretch' ? 3.5 + random() * 1.5 : kind === 'phone' ? 8 + random() * 6 : kind === 'break' ? 10 + random() * 8 : 5 + random() * 4;
   const busy = errandDuration({ path, dwell });
   // Most of the time is spent at the desk: an errand every 35–60 s plus its own length.
   const period = busy + 35 + random() * 25;
   const start = 4 + random() * (period - busy - 8);
   const spot = path[path.length - 1] ?? seatOf(slot);
+  const booth = kind === 'phone' ? phoneBooth(caller) : null;
   const facing =
     kind === 'phone'
-      ? // Looking out of the window, turned a little as people do on a call.
-        yawToward((random() - 0.5) * 0.8, -1)
+      ? // Looking out (through the booth's glass, or a window), turned a little as people do on a call.
+        (booth?.booth.yaw ?? 0) + (random() - 0.5) * 0.6
       : kind === 'coffee'
       ? yawToward(0, 1)
       : kind === 'chat'

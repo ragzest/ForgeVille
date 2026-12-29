@@ -30,7 +30,14 @@ export function characterModels(
   agents: WorkflowSnapshot['agents'] = snapshot.agents,
 ): CharacterModel[] {
   const meeting = roomMeeting(snapshot, agents.map((a) => a.id));
-  return deskAssignments(agents).map((desk, i) => {
+  const desks = deskAssignments(agents);
+  // Only a calm, idle agent wanders off; never one that is blocked, reviewing, celebrating or in a meeting.
+  const wanders = desks.map(
+    (desk) => !reducedMotion && !meeting?.attendees.includes(desk.agentId) && presenceOf(snapshot, desk.agentId) === 'idle' && !isCelebrating(snapshot, desk.agentId),
+  );
+  // The first idle agents get a phone booth each; the rest call from a window.
+  const callers = desks.map((_, i) => wanders.slice(0, i).filter(Boolean).length);
+  return desks.map((desk, i) => {
     const place = meeting ? meeting.attendees.indexOf(desk.agentId) : -1;
     const seat = place >= 0 ? attendeeSeat(place) : null;
     const agent = agents.find((a) => a.id === desk.agentId);
@@ -48,10 +55,9 @@ export function characterModels(
       accent: runtimeStyle(agent?.runtimeLabel ?? '').accent,
       tag: task ? `${name} · ${task.issueKey}` : name,
       look: presenceLook(presence, { celebrating, reducedMotion }),
-      // Only a calm, idle agent wanders off; never one that is blocked, reviewing, or celebrating.
       meeting: meeting && seat ? { id: meeting.id, seat, route: meetingRoute(desk.slot, seat) } : null,
       pace: walkPace(desk.agentId),
-      errand: !reducedMotion && !seat && presence === 'idle' && !celebrating ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now, i) : null,
+      errand: wanders[i] ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now, i, callers[i]) : null,
       confetti: reducedMotion ? null : celebratedMerge(snapshot, desk.agentId),
     };
   });

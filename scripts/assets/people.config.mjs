@@ -53,6 +53,8 @@ export const CLIPS = [
   { name: 'walk', file: 'walk_neutral_01', variant: 'xy', inPlace: true },
   { name: 'talk', file: 'gestic_talk_neutral_01', to: 10 },
   { name: 'phone', file: 'cell_phone_textmessage', to: 15 },
+  // Rocketbox has no women's phone call: the women borrow the men's.
+  { name: 'call', file: 'cell_phone_talk_01', to: 15, borrow: { f: 'm' } },
   { name: 'drink', file: 'drink_drinking', to: 12 },
   { name: 'stretch', file: 'idle_stretch_arms_01' },
   { name: 'cheer', file: 'cheer_01', to: 6 },

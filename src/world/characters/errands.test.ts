@@ -72,7 +72,8 @@ describe('errand schedule', () => {
       for (const kind of ['coffee', 'chat', 'phone'] as ErrandKind[]) {
         const path = errandPath(kind, slot);
         expect(path[0]).toEqual(seat);
-        const length = pathLength(path);
+        // A call ends with a step from the booth's front into the booth, which is furniture.
+        const length = pathLength(kind === 'phone' ? path.slice(0, -1) : path);
         for (let d = 0; d <= length; d += 0.1) {
           const p = sampleAlong(path, d);
           expect(Math.abs(p.x)).toBeLessThan(FLOOR.width / 2);
@@ -118,24 +119,40 @@ function findPlan(kind: ErrandKind) {
 }
 
 describe('taking a call', () => {
-  it('stands at a north window, facing out, holding a phone', async () => {
-    const { PHONE_SPOTS } = await import('./errands.ts');
+  it('walks into a phone booth of its own, or to a window, and stands looking out with the phone at the ear', async () => {
+    const { PHONE_BOOTHS, PHONE_SPOTS, phoneBooth } = await import('./errands.ts');
     const { activityFor } = await import('../people/cast.ts');
     const { presenceLook } = await import('./presentation.ts');
-    for (const slot of DESK_SLOTS) {
-      const path = errandPath('phone', slot);
-      expect(PHONE_SPOTS).toContainEqual(path[path.length - 1]);
-    }
+    expect(PHONE_BOOTHS.length).toBeGreaterThan(1);
+    DESK_SLOTS.forEach((slot, i) => {
+      const call = phoneBooth(i);
+      const path = errandPath('phone', slot, i);
+      if (i >= PHONE_BOOTHS.length) {
+        // One caller per booth: the other desks call from a window.
+        expect(call).toBeNull();
+        expect(PHONE_SPOTS).toContainEqual(path[path.length - 1]);
+        return;
+      }
+      expect(call).not.toBeNull();
+      if (!call) return;
+      expect(path[path.length - 1]).toEqual(call.spot);
+      // The last step goes from the booth's front into it.
+      expect(path[path.length - 2]).toEqual(call.booth.approach);
+      // Standing inside, between the bench and the glass.
+      expect(Math.hypot(call.spot.x - call.booth.position.x, call.spot.z - call.booth.position.z)).toBeCloseTo(0.26, 5);
+    });
+    expect(phoneBooth(0)?.booth.id).not.toBe(phoneBooth(1)?.booth.id);
     const ids = Array.from({ length: 80 }, (_, i) => `agent-${String(i)}`);
     const plan = ids.map((id) => errandPlan(id, SLOT, CLOCK)).find((p) => p.kind === 'phone');
     expect(plan).toBeDefined();
     if (!plan) return;
-    // Facing out of the north window: yaw near 0.
-    expect(Math.abs(plan.facing)).toBeLessThan(0.5);
+    // Facing out through the glass, give or take a turn.
+    expect(Math.abs(plan.facing - (phoneBooth(0)?.booth.yaw ?? 0))).toBeLessThan(0.31);
+    expect(plan.lift).toBe(0);
     const there = errandAt(plan, plan.start + pathLength(plan.path) / WALK_SPEED + 1);
     expect(there?.stage).toBe('there');
     const look = presenceLook('idle', { celebrating: false, reducedMotion: false });
-    expect(activityFor(look, there).clip).toBe('phone');
+    expect(activityFor(look, there).clip).toBe('call');
   });
 });
 
