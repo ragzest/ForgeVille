@@ -2,8 +2,9 @@ import type { Portfolio } from '../office/portfolio.ts';
 import { chairParts, monitorBodyParts } from './props.ts';
 import { laptopParts, deskLampParts } from './decor.ts';
 import { FLOOR, WALL, lobbyColliders, type Footprint, type Point2 } from './layout.ts';
+import type { ColorRug } from './rugShapes.ts';
 import type { ModelPlacement } from './lounge.ts';
-import { surface, type ThemeMaterials } from './materials.ts';
+import { glow, surface, type ThemeMaterials } from './materials.ts';
 import type { Part, PlacedProp } from './instancing.ts';
 import type { Box2 } from './player/movement.ts';
 
@@ -53,13 +54,21 @@ export const BOARD_CHAIRS: readonly { readonly at: Point2; readonly rotationY: n
 /** Reception desk facing north into the lobby, the company name on the wall behind. */
 export const RECEPTION_DESK = { center: { x: 1.6, z: 5.6 }, width: 2.8, depth: 0.8, height: 1.08 } as const;
 export const BRAND_WALL = { x: 1.6, width: 3.6, height: 0.8, y: 1.9 } as const;
-/** Oak-slat feature wall behind reception, on the south wall; the name sits on it. */
+/** Walnut-slat feature wall behind reception, on the south wall; the name sits on it. */
 export const FEATURE_WALL = { x: 1.6, width: 5.6 } as const;
 /** Building directory beside the lifts. */
 export const DIRECTORY = { x: 10.3, width: 1.4, height: 1.9, bottom: 0.7 } as const;
 
 /** Visitor lounge: a sofa, two armchairs, a low table. */
 export const LOUNGE = { sofa: { x: -2.2, z: 6.9 }, table: { x: -2.2, z: 5.6 }, chairs: [{ x: -3.9, z: 5.6 }, { x: -0.5, z: 5.6 }] } as const;
+
+/** Lit shelving along the CEO office's east wall (width runs along z). */
+export const SHELVING = { center: { x: 11.78, z: -5.3 }, width: 3.4, height: 2.3, depth: 0.4 } as const;
+
+/** Indoor planting bed along the boardroom glass, beside the lounge. */
+export const PLANTING_BED = { center: { x: -4.55, z: 5.7 }, width: 0.6, depth: 3.4, height: 0.42 } as const;
+/** Plants in the bed, every 0.42 m. */
+export const BED_PLANTS: readonly Point2[] = Array.from({ length: 8 }, (_, i) => ({ x: PLANTING_BED.center.x + (i % 2 === 0 ? -0.08 : 0.08), z: PLANTING_BED.center.z - 1.47 + i * 0.42 }));
 
 export const PLANTS: readonly Point2[] = [
   { x: -11.4, z: -7.4 },
@@ -71,7 +80,6 @@ export const PLANTS: readonly Point2[] = [
   // More greenery: by the command desks, the CEO office and the boardroom glass.
   { x: -11.4, z: 2.4 },
   { x: -11.4, z: -5.4 },
-  { x: 11.4, z: -7.4 },
   { x: 6.4, z: -4.2 },
   { x: -5.4, z: 7.4 },
   { x: -4.4, z: -7.4 },
@@ -101,19 +109,28 @@ export function missionControlColliders(): Box2[] {
     box(LOUNGE.table, 1.1, 0.6),
     ...LOUNGE.chairs.map((c) => box(c, 0.8, 0.8)),
     ...PLANTS.map((p) => box(p, 0.5, 0.5)),
+    box(SHELVING.center, SHELVING.depth, SHELVING.width),
+    box(PLANTING_BED.center, PLANTING_BED.width, PLANTING_BED.depth),
   ];
 }
 
 // ---------------------------------------------------------------------------
 // Furniture as instanced parts.
 
-// Style guide: pale white oak, white stone, black powder-coat, oatmeal wool.
-const WALNUT = surface('#C8A57A', 'satin');
-const WHITE_OAK = surface('#D9BE98', 'satin');
-const STEEL = surface('#1E1F22', 'satin');
-const LEATHER = surface('#3A3B3E', 'fabric');
-const CHARCOAL = surface('#2E2F31', 'fabric');
-const STONE = surface('#E7E3DB', 'satin');
+// Style guide v4 (the user's executive-office photos): dark walnut, charcoal,
+// polished stone, black metal and hidden warm light; colour stays restrained.
+const WALNUT = surface('#4A3324', 'satin');
+const WHITE_OAK = surface('#6B4A33', 'satin');
+const STEEL = surface('#151619', 'satin');
+const LEATHER = surface('#2A3140', 'fabric');
+const CHARCOAL = surface('#2B2C2F', 'satin');
+const SLAT = surface('#6B4A33', 'satin');
+const STONE = surface('#8E8A85', 'satin');
+const BRASS = surface('#B8945A', 'metal');
+const PENDANT_SHADE = surface('#151619', 'satin');
+const PENDANT_LIGHT = glow('#FFE2B8');
+/** Hidden warm LED strip (3000 K). */
+const COVE = glow('#FFD9A8');
 
 /** A desk on two slab legs, facing -z, with a monitor pair or a laptop. */
 function deskParts(width: number, depth: number, top = WALNUT): Part[] {
@@ -135,6 +152,48 @@ const shift = (parts: readonly Part[], dx: number, dy: number, dz: number, ry = 
   });
 
 
+const SOIL = surface('#2A211A', 'matte');
+const BACKLIGHT = glow('#8A5F3B');
+const DECOR = [surface('#D8D2C8', 'satin'), surface('#B8945A', 'metal'), surface('#3A3B3E', 'satin'), surface('#8E8A85', 'satin')];
+
+/** A lit shelving unit, front facing +z: closed doors below, four by three lit cubbies above. */
+function shelvingParts(): Part[] {
+  const { width: w, height: h, depth: d } = SHELVING;
+  const base = 0.75;
+  const cols = 4;
+  const rows = 3;
+  const t = 0.03;
+  const cellW = (w - t) / cols;
+  const cellH = (h - base - t) / rows;
+  const parts: Part[] = [
+    { material: CHARCOAL, position: [0, base / 2, 0], scale: [w, base, d] },
+    { material: STEEL, position: [0, base / 2, d / 2 + 0.001], scale: [0.004, base - 0.04, 0.002], castShadow: false },
+    // Backlit walnut: the back panel glows warm, so the cubbies read as lit.
+    { material: BACKLIGHT, position: [0, base + (h - base) / 2, -d / 2 + 0.01], scale: [w, h - base, 0.02], castShadow: false },
+    { material: STEEL, position: [0, h - t / 2, 0], scale: [w, t, d] },
+    { material: COVE, position: [0, 0.02, d / 2 - 0.04], scale: [w - 0.1, 0.01, 0.01], castShadow: false },
+  ];
+  for (let c = 0; c <= cols; c++) parts.push({ material: STEEL, position: [-w / 2 + t / 2 + c * cellW, base + (h - base) / 2, 0], scale: [t, h - base, d], castShadow: false });
+  for (let r = 0; r < rows; r++) {
+    const y = base + r * cellH;
+    parts.push({ material: STEEL, position: [0, y + t / 2, 0], scale: [w, t, d], castShadow: false });
+    // Warm strip under the shelf above, near the front.
+    parts.push({ material: COVE, position: [0, y + cellH - 0.005, d / 2 - 0.06], scale: [w - 0.1, 0.008, 0.012], castShadow: false });
+    for (let c = 0; c < cols; c++) {
+      const k = r * cols + c;
+      if (k % 3 === 1) continue;
+      const x = -w / 2 + t + c * cellW + cellW / 2;
+      const m = DECOR[k % DECOR.length] ?? CHARCOAL;
+      parts.push(
+        k % 2 === 0
+          ? { geometry: 'cylinder', material: m, position: [x - 0.12, y + t + 0.11, 0], scale: [0.14, 0.22, 0.14], castShadow: false }
+          : { material: m, position: [x + 0.05, y + t + 0.12, 0], scale: [0.4, 0.24, 0.22], castShadow: false },
+      );
+    }
+  }
+  return parts;
+}
+
 /** Every piece of furniture on the ground floor. */
 export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
   const props: PlacedProp[] = [];
@@ -151,22 +210,45 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
       ],
     });
   }
-  // CEO: a wide walnut desk facing south, a leather chair behind it, two guest chairs.
+  // CEO: a sculpted dark-walnut desk facing south. A raked slab leg holds the
+  // west end, a charcoal pedestal with a return the east end, and a leather
+  // inlay runs down the top. A high-backed leather chair sits behind it.
+  const cw = CEO_DESK.width;
+  const cd = CEO_DESK.depth;
   props.push({
     placement: { position: [CEO_DESK.center.x, 0, CEO_DESK.center.z], rotationY: Math.PI },
     parts: [
-      ...deskParts(CEO_DESK.width, CEO_DESK.depth),
+      { geometry: 'rounded', material: WALNUT, position: [0, DESK_TOP.height - 0.03, 0], scale: [cw, 0.06, cd] },
+      { material: CHARCOAL, position: [0.1, DESK_TOP.height + 0.001, -0.05], scale: [cw * 0.6, 0.004, cd * 0.45], castShadow: false },
+      { material: WALNUT, position: [-cw / 2 + 0.28, (DESK_TOP.height - 0.06) / 2, 0], rotation: [0, 0, -0.38], scale: [0.07, DESK_TOP.height / Math.cos(0.38) - 0.08, cd - 0.15] },
+      { material: WALNUT, position: [-cw / 2 + 0.42, 0.02, 0], scale: [0.36, 0.04, cd - 0.15] },
+      { geometry: 'rounded', material: CHARCOAL, position: [cw / 2 - 0.35, (DESK_TOP.height - 0.06) / 2, 0.15], scale: [0.62, DESK_TOP.height - 0.06, cd + 0.3] },
+      { material: STEEL, position: [cw / 2 - 0.35, 0.03, 0.15], scale: [0.56, 0.06, cd + 0.24], castShadow: false },
       ...shift(monitor, 0.35, DESK_TOP.height, -0.25),
       ...shift(laptopParts(), -0.45, DESK_TOP.height, 0),
       ...shift(deskLampParts(), -0.85, DESK_TOP.height, -0.3),
-      { material: LEATHER, position: [0, 0.5, 0.85], scale: [0.62, 0.1, 0.58] },
-      { material: LEATHER, position: [0, 0.95, 1.12], scale: [0.6, 0.8, 0.1] },
-      { material: STEEL, position: [0, 0.25, 0.85], scale: [0.06, 0.44, 0.06] },
-      { material: STEEL, position: [0, 0.03, 0.85], scale: [0.55, 0.04, 0.55] },
+      // High-backed chair: five-star base, column, seat and a tall channelled back.
+      { geometry: 'cylinder', material: STEEL, position: [0, 0.04, 0.85], scale: [0.62, 0.04, 0.62] },
+      { geometry: 'cylinder', material: STEEL, position: [0, 0.26, 0.85], scale: [0.06, 0.4, 0.06] },
+      { geometry: 'rounded', material: LEATHER, position: [0, 0.5, 0.82], scale: [0.56, 0.1, 0.54] },
+      { geometry: 'rounded', material: LEATHER, position: [0, 1.0, 1.1], rotation: [0.12, 0, 0], scale: [0.54, 0.95, 0.09] },
+      ...[0.7, 0.9, 1.1, 1.3].map((y): Part => ({ material: STEEL, position: [0, y, 1.05 - (y - 1) * 0.12], rotation: [0.12, 0, 0], scale: [0.5, 0.008, 0.01], castShadow: false })),
+      { material: STEEL, position: [-0.3, 0.68, 0.85], scale: [0.04, 0.03, 0.4] },
+      { material: STEEL, position: [0.3, 0.68, 0.85], scale: [0.04, 0.03, 0.4] },
     ],
   });
-  // Credenza against the CEO office's north wall.
-  props.push({ placement: { position: [8.7, 0, -7.65] }, parts: [{ material: WALNUT, position: [0, 0.35, 0], scale: [2.4, 0.7, 0.45] }, { material: STONE, position: [0, 0.71, 0], scale: [2.42, 0.02, 0.47] }] });
+  // Lit shelving in a black frame along the CEO office's east wall: walnut-backed
+  // cubbies over closed charcoal doors, each shelf with a warm strip under it.
+  props.push({ placement: { position: [SHELVING.center.x, 0, SHELVING.center.z], rotationY: -Math.PI / 2 }, parts: shelvingParts() });
+  // Indoor planting bed by the lounge: a low black trough (the plants are models).
+  props.push({
+    placement: { position: [PLANTING_BED.center.x, 0, PLANTING_BED.center.z] },
+    parts: [
+      { material: STEEL, position: [0, PLANTING_BED.height / 2, 0], scale: [PLANTING_BED.width, PLANTING_BED.height, PLANTING_BED.depth] },
+      { material: SOIL, position: [0, PLANTING_BED.height + 0.002, 0], scale: [PLANTING_BED.width - 0.06, 0.004, PLANTING_BED.depth - 0.06], castShadow: false },
+      { material: COVE, position: [0, 0.03, 0], scale: [PLANTING_BED.width + 0.01, 0.01, PLANTING_BED.depth + 0.01], castShadow: false },
+    ],
+  });
   // Owner / chief of staff.
   props.push({
     placement: { position: [OWNER_DESK.center.x, 0, OWNER_DESK.center.z], rotationY: Math.PI },
@@ -191,14 +273,16 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
     placement: { position: [RECEPTION_DESK.center.x, 0, RECEPTION_DESK.center.z] },
     parts: [
       { material: STEEL, position: [0, 0.05, -0.22], scale: [rw - 0.12, 0.1, 0.3] },
-      { material: STONE, position: [0, 0.1 + (rh - 0.1) / 2, -0.24], scale: [rw, rh - 0.1, 0.34] },
+      { material: CHARCOAL, position: [0, 0.1 + (rh - 0.1) / 2, -0.24], scale: [rw, rh - 0.1, 0.34] },
+      { material: COVE, position: [0, 0.1, -0.43], scale: [rw - 0.1, 0.012, 0.012], castShadow: false },
       ...Array.from({ length: flutes }, (_, i): Part => ({
         geometry: 'cylinder',
-        material: WALNUT,
+        material: SLAT,
         position: [-rw / 2 + 0.035 + i * (rw / flutes), 0.12 + (rh - 0.32) / 2, -0.42],
         scale: [0.055, rh - 0.32, 0.03],
       })),
       { material: STONE, position: [0, rh + 0.02, -0.3], scale: [rw + 0.1, 0.04, 0.42] },
+      { material: BRASS, position: [0, rh - 0.005, -0.515], scale: [rw + 0.1, 0.012, 0.01], castShadow: false },
       { material: WALNUT, position: [0, DESK_TOP.height - 0.02, 0.15], scale: [rw - 0.1, 0.04, 0.6] },
       { material: STEEL, position: [-rw / 2 + 0.06, DESK_TOP.height / 2, 0.2], scale: [0.04, DESK_TOP.height, 0.5] },
       { material: STEEL, position: [rw / 2 - 0.06, DESK_TOP.height / 2, 0.2], scale: [0.04, DESK_TOP.height, 0.5] },
@@ -206,20 +290,35 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
       ...shift(chair, 0, 0, 0.85, Math.PI),
     ],
   });
-  // Feature wall behind reception: full-height white-oak slats on a charcoal backing.
-  const slats = Math.round(FEATURE_WALL.width / 0.12);
+  // Feature wall behind reception: walnut slats on a charcoal backing, with
+  // hidden warm strips at the top and the foot.
+  const slats = Math.round(FEATURE_WALL.width / 0.09);
   props.push({
     placement: { position: [FEATURE_WALL.x, 0, FLOOR.depth / 2] },
     parts: [
       { material: CHARCOAL, position: [0, WALL.height / 2, -0.015], scale: [FEATURE_WALL.width, WALL.height, 0.03], castShadow: false },
+      { material: COVE, position: [0, WALL.height - 0.03, -0.1], scale: [FEATURE_WALL.width, 0.015, 0.015], castShadow: false },
+      { material: COVE, position: [0, 0.03, -0.1], scale: [FEATURE_WALL.width, 0.015, 0.015], castShadow: false },
       ...Array.from({ length: slats }, (_, i): Part => ({
-        material: WALNUT,
+        material: SLAT,
         position: [-FEATURE_WALL.width / 2 + 0.06 + i * (FEATURE_WALL.width / slats), WALL.height / 2, -0.05],
-        scale: [0.05, WALL.height, 0.045],
+        scale: [0.045, WALL.height, 0.05],
         castShadow: false,
       })),
     ],
   });
+  // Slim black disc pendants with a warm diffuser over the lounge and reception.
+  for (const p of MISSION_PENDANTS) {
+    const drop = WALL.height - p.y;
+    props.push({
+      placement: { position: [p.x, 0, p.z] },
+      parts: [
+        { material: STEEL, position: [0, WALL.height - drop / 2, 0], scale: [0.008, drop, 0.008], castShadow: false },
+        { geometry: 'cylinder', material: PENDANT_SHADE, position: [0, p.y, 0], scale: [0.5, 0.035, 0.5], castShadow: false },
+        { geometry: 'cylinder', material: PENDANT_LIGHT, position: [0, p.y - 0.019, 0], scale: [0.44, 0.004, 0.44], castShadow: false },
+      ],
+    });
+  }
   return props;
 }
 
@@ -275,23 +374,45 @@ export function wallModel(portfolio: Portfolio): WallModel {
 // ---------------------------------------------------------------------------
 // Real furniture models (Poly Haven CC0, shared with the project floors' lounge).
 
-/** Height of the pendant lamp model; it hangs with its top on the ceiling. */
-const PENDANT_HEIGHT = 0.952;
+/** Height of a disc pendant's shade above the floor. */
+const PENDANT_Y = WALL.height - 0.85;
 
-/** The lounge rug and the boardroom rug: centre and size on the floor. */
-export const MISSION_RUGS: readonly { readonly x: number; readonly z: number; readonly width: number; readonly depth: number }[] = [
-  { x: LOUNGE.table.x, z: LOUNGE.table.z + 0.5, width: 4.2, depth: 2.8 },
-  { x: BOARD_TABLE.center.x, z: BOARD_TABLE.center.z, width: BOARD_TABLE.width + 1.8, depth: BOARD_TABLE.depth + 2.0 },
+/** Disc pendants over the lounge table and the reception desk. */
+export const MISSION_PENDANTS: readonly { readonly x: number; readonly y: number; readonly z: number }[] = [
+  { x: LOUNGE.table.x, y: PENDANT_Y, z: LOUNGE.table.z },
+  ...[-0.9, 0, 0.9].map((dx) => ({ x: RECEPTION_DESK.center.x + dx, y: PENDANT_Y, z: RECEPTION_DESK.center.z - 0.3 })),
 ];
 
-/** Sofa, armchairs, coffee table, CEO guest chairs and pendants, as model placements. */
+/** The floating loop pendant over the boardroom table: two thin rings, one tilted. */
+export const LOOP_PENDANT = { x: BOARD_TABLE.center.x, y: WALL.height - 0.95, z: BOARD_TABLE.center.z, radius: 0.85 } as const;
+
+/** Large, quiet rugs on the stone floor, with thin darker borders (style guide v4). */
+export const MISSION_RUGS: readonly ColorRug[] = [
+  // Lounge: navy, edged in teal.
+  { x: LOUNGE.table.x, z: LOUNGE.table.z + 0.5, width: 4.4, depth: 2.9, radius: 0.08, color: '#1F2C48', layer: 0, border: '#3F8C8A' },
+  // Boardroom: soft grey.
+  { x: BOARD_TABLE.center.x, z: BOARD_TABLE.center.z, width: BOARD_TABLE.width + 2.2, depth: BOARD_TABLE.depth + 2.4, radius: 0.06, color: '#6E7175', layer: 0, border: '#3E4044' },
+  // CEO office: a big greige rug under the desk and the guest chairs.
+  { x: CEO_DESK.center.x, z: -5.1, width: 4.2, depth: 3.6, radius: 0.06, color: '#9A938A', layer: 0, border: '#5E5953' },
+  // Command desks: charcoal, edged in grey.
+  { x: -7.3, z: -1.5, width: 2.9, depth: 7.0, radius: 0.06, color: '#3E4044', layer: 0, border: '#8B9096' },
+];
+
+/** New colours for the furniture models, by material name in the GLB. */
+export const MISSION_RECOLOR: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  sofa_02: { sofa_02: '#B59C82' },
+  modern_arm_chair_01: { modern_arm_chair_01_pillow: '#8FA0AC', modern_arm_chair_01_legs: '#151619' },
+  modern_coffee_table_01: { modern_coffee_table_01: '#4A3324' },
+};
+
+/** Plant pots on the ground floor: matte black. */
+export const MISSION_POT = '#2A2A2A';
+
+/** Sofa, armchairs, coffee table and CEO guest chairs, as model placements. */
 export const MISSION_MODELS: readonly ModelPlacement[] = [
   { model: 'sofa_02', x: LOUNGE.sofa.x, z: LOUNGE.sofa.z, rotationY: Math.PI },
   { model: 'modern_coffee_table_01', x: LOUNGE.table.x, z: LOUNGE.table.z, rotationY: 0 },
   { model: 'modern_arm_chair_01', x: LOUNGE.chairs[0].x, z: LOUNGE.chairs[0].z, rotationY: Math.PI / 2 },
   { model: 'modern_arm_chair_01', x: LOUNGE.chairs[1].x, z: LOUNGE.chairs[1].z, rotationY: -Math.PI / 2 },
-  { model: 'modern_ceiling_lamp_01', x: LOUNGE.table.x, y: WALL.height - PENDANT_HEIGHT, z: LOUNGE.table.z, rotationY: 0 },
-  ...[-0.9, 0, 0.9].map((dx) => ({ model: 'modern_ceiling_lamp_01', x: RECEPTION_DESK.center.x + dx, y: WALL.height - PENDANT_HEIGHT, z: RECEPTION_DESK.center.z - 0.3, rotationY: 0 })),
-  ...CEO_GUEST_CHAIRS.map((c) => ({ model: 'mid_century_lounge_chair', x: c.x, z: c.z, rotationY: Math.PI })),
-  ...[-0.9, 0.9].map((dx) => ({ model: 'modern_ceiling_lamp_01', x: BOARD_TABLE.center.x + dx, y: WALL.height - PENDANT_HEIGHT, z: BOARD_TABLE.center.z, rotationY: 0 })),
+  ...CEO_GUEST_CHAIRS.map((c) => ({ model: 'modern_arm_chair_01', x: c.x, z: c.z, rotationY: Math.PI })),
 ];

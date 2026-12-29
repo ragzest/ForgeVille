@@ -54,18 +54,19 @@ const steelGrain = brushedGrain();
 
 const LIFT_MATERIALS = {
   steel: new MeshStandardMaterial({ color: '#c8ccd1', metalness: 1, roughness: 0.3, roughnessMap: steelGrain }),
-  darkSteel: new MeshStandardMaterial({ color: '#5d6168', metalness: 1, roughness: 0.38 }),
-  stone: new MeshStandardMaterial({ color: '#2f3134', roughness: 0.32, metalness: 0 }),
-  lobbyFloor: new MeshStandardMaterial({ color: '#5e5b57', roughness: 0.3, metalness: 0 }),
-  carWall: new MeshStandardMaterial({ color: '#7a5a3f', roughness: 0.45, metalness: 0 }),
-  carFloor: new MeshStandardMaterial({ color: '#26272a', roughness: 0.5, metalness: 0 }),
+  darkSteel: new MeshStandardMaterial({ color: '#151619', metalness: 0.6, roughness: 0.45 }),
+  brass: new MeshStandardMaterial({ color: '#B8945A', metalness: 1, roughness: 0.32 }),
+  stone: new MeshStandardMaterial({ color: '#4A3324', roughness: 0.5, metalness: 0 }),
+  lobbyFloor: new MeshStandardMaterial({ color: '#8E8A85', roughness: 0.22, metalness: 0 }),
+  carWall: new MeshStandardMaterial({ color: '#6B4A33', roughness: 0.5, metalness: 0 }),
+  carFloor: new MeshStandardMaterial({ color: '#2B2C2F', roughness: 0.4, metalness: 0 }),
   carLight: glow('#fff4e0'),
   displayGlass: new MeshStandardMaterial({ color: '#0b0c0e', roughness: 0.08, metalness: 0.2 }),
   buttonIdle: new MeshStandardMaterial({ color: '#d9dce0', metalness: 0.9, roughness: 0.25 }),
   buttonLit: glow('#ffb347'),
   glass: new MeshPhysicalMaterial({ color: '#dfe9ee', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.14, depthWrite: false }),
   frosted: new MeshStandardMaterial({ color: '#f4f6f7', roughness: 0.9, metalness: 0, transparent: true, opacity: 0.55, depthWrite: false }),
-  frame: new MeshStandardMaterial({ color: '#3b3e43', metalness: 0.8, roughness: 0.4 }),
+  frame: new MeshStandardMaterial({ color: '#151619', metalness: 0.6, roughness: 0.45 }),
 } as const;
 
 const lanternCache = new Map<string, MeshBasicMaterial>();
@@ -142,9 +143,9 @@ function LiftCar({ x, index }: { x: number; index: number }) {
         </group>
       </group>
       {/* Stainless architrave around the opening. */}
-      <Solid material={LIFT_MATERIALS.steel} position={[x - W / 2 - 0.04, H / 2, WALL_Z - 0.04]} scale={[0.08, H, 0.08]} castShadow={false} />
-      <Solid material={LIFT_MATERIALS.steel} position={[x + W / 2 + 0.04, H / 2, WALL_Z - 0.04]} scale={[0.08, H, 0.08]} castShadow={false} />
-      <Solid material={LIFT_MATERIALS.steel} position={[x, H + 0.04, WALL_Z - 0.04]} scale={[W + 0.16, 0.08, 0.08]} castShadow={false} />
+      <Solid material={LIFT_MATERIALS.brass} position={[x - W / 2 - 0.04, H / 2, WALL_Z - 0.04]} scale={[0.08, H, 0.08]} castShadow={false} />
+      <Solid material={LIFT_MATERIALS.brass} position={[x + W / 2 + 0.04, H / 2, WALL_Z - 0.04]} scale={[0.08, H, 0.08]} castShadow={false} />
+      <Solid material={LIFT_MATERIALS.brass} position={[x, H + 0.04, WALL_Z - 0.04]} scale={[W + 0.16, 0.08, 0.08]} castShadow={false} />
       {/* Hall lantern: the floor number above the door. */}
       <Solid material={LIFT_MATERIALS.displayGlass} position={[x, H + 0.3, WALL_Z - 0.05]} scale={[0.46, 0.18, 0.02]} castShadow={false} />
       <mesh geometry={GEOMETRIES.plane} material={lanternMaterial(floorBadge(floor))} position={[x, H + 0.3, WALL_Z - 0.061]} rotation-y={Math.PI} scale={[0.42, 0.15, 1]} />

@@ -1,19 +1,19 @@
 import { Suspense, useMemo } from 'react';
-import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Texture } from 'three';
+import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, TorusGeometry, type Texture } from 'three';
 import { floorBadge, floorTitle, useBuilding } from './building.ts';
 import { useFloorScene } from './floorScene.ts';
 import { glowLayerWhen } from './glow.ts';
 import { InstancedBatch } from './InstancedProps.tsx';
 import { batchParts } from './instancing.ts';
 import { interactProps } from './interactable.ts';
-import { FLOOR } from './layout.ts';
-import { GEOMETRIES, surface } from './materials.ts';
+import { FLOOR, WALL } from './layout.ts';
+import { GEOMETRIES, glow, surface } from './materials.ts';
 import { PottedPlants } from './PottedPlants.tsx';
 import { assetUrl } from './assets.ts';
 import { InstancedModel } from './InstancedModel.tsx';
 import { byModel } from './lounge.ts';
-import { rugMaterial } from './materials.ts';
-import { BRAND_WALL, DIRECTORY, MISSION_MODELS, MISSION_RUGS, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
+import { ColorRugs } from './ColorRugs.tsx';
+import { BED_PLANTS, BRAND_WALL, DIRECTORY, LOOP_PENDANT, MISSION_MODELS, MISSION_POT, MISSION_RECOLOR, MISSION_RUGS, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { RoomShell } from './Shell.tsx';
 import { Solid } from './Solid.tsx';
@@ -185,6 +185,35 @@ function paintDirectory(lines: readonly [string, string][]): Texture | null {
 
 const screenMaterial = (map: Texture | null) => new MeshBasicMaterial({ map, color: map ? '#ffffff' : '#0d1522', toneMapped: false });
 
+const LOOP_METAL = surface('#151619', 'satin');
+const LOOP_GLOW = glow('#FFD9A8');
+const LOOP_RING = new TorusGeometry(1, 0.012, 6, 96);
+const LOOP_LIGHT = new TorusGeometry(1, 0.006, 4, 96);
+
+/** A floating loop pendant: two thin black rings with a warm glowing inner line, one tilted, on fine wires. */
+function LoopPendant() {
+  const { x, y, z, radius } = LOOP_PENDANT;
+  const rings: [number, number, number, number][] = [
+    [0, 0, 0, radius],
+    [0.12, 0.18, 0.1, radius * 0.72],
+  ];
+  return (
+    <group name="loop-pendant" position={[x, y, z]}>
+      {rings.map(([dy, tx, tz, r], i) => (
+        <group key={i} position={[0, dy, 0]} rotation={[Math.PI / 2 + tx, 0, tz]} scale={[r, r, r]}>
+          <mesh geometry={LOOP_RING} material={LOOP_METAL} />
+          <mesh geometry={LOOP_LIGHT} material={LOOP_GLOW} position={[0, 0, -0.012 / r]} />
+        </group>
+      ))}
+      {[0, 1, 2, 3].map((k) => {
+        const a = (k * Math.PI) / 2 + 0.4;
+        const len = WALL.height - y;
+        return <mesh key={k} geometry={GEOMETRIES.box} material={LOOP_METAL} position={[Math.cos(a) * radius * 0.9, len / 2, Math.sin(a) * radius * 0.9]} scale={[0.003, len, 0.003]} />;
+      })}
+    </group>
+  );
+}
+
 export interface MissionControlFloorProps {
   readonly wall: WallModel;
   /** Who works on each project floor, keyed by floor id. */
@@ -216,13 +245,13 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
   return (
     <group name="mission-control">
       <RoomShell zones={false} />
-      <PottedPlants spots={PLANTS} />
-      {MISSION_RUGS.map((r, i) => (
-        <mesh key={i} geometry={GEOMETRIES.plane} material={rugMaterial(floor.theme, r.width, r.depth)} rotation-x={-Math.PI / 2} position={[r.x, 0.012, r.z]} scale={[r.width, r.depth, 1]} receiveShadow />
-      ))}
+      <PottedPlants spots={PLANTS} potColor={MISSION_POT} />
+      <ColorRugs rugs={MISSION_RUGS} />
+      <PottedPlants spots={BED_PLANTS} potColor={MISSION_POT} lift={0.2} />
+      <LoopPendant />
       {models.map(([model, placements]) => (
         <Suspense key={model} fallback={null}>
-          <InstancedModel url={assetUrl('furniture', model)} placements={placements} />
+          <InstancedModel url={assetUrl('furniture', model)} placements={placements} recolor={MISSION_RECOLOR[model]} />
         </Suspense>
       ))}
       {batches.map((batch) => (
