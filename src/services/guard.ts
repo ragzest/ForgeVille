@@ -1,6 +1,8 @@
 /**
  * Milestone 0 performs no external engineering operations: no processes,
- * no network calls to GitHub or agent vendors, no terminal spawn.
+ * no network calls to GitHub or agent vendors, no terminal spawn. The one
+ * exception is the read-only GitHub reader (`services/github/client.ts`,
+ * PG-02), which only sends GET requests to api.github.com.
  * `findExternalEffects` reports source that would break that rule; a unit
  * test runs it over the domain, service, and store code.
  */

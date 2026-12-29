@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
 import { findExternalEffects } from './guard.ts';
 
-// Raw source of everything the workflow runs on, minus tests and this guard's own pattern list.
+// Raw source of everything the workflow runs on, minus tests, this guard's own pattern list, and the
+// read-only GitHub reader (PG-02), which the user asked for and which is checked on its own below.
 const sources = import.meta.glob<string>(
-  ['/src/domain/**/*.ts', '/src/services/**/*.ts', '/src/store/**/*.ts', '!**/*.test.ts', '!/src/services/guard.ts'],
+  [
+    '/src/domain/**/*.ts',
+    '/src/services/**/*.ts',
+    '/src/store/**/*.ts',
+    '/src/office/**/*.ts',
+    '!**/*.test.ts',
+    '!/src/services/guard.ts',
+    '!/src/services/github/client.ts',
+  ],
   { query: '?raw', import: 'default', eager: true },
 );
+const githubReader = import.meta.glob<string>('/src/services/github/client.ts', { query: '?raw', import: 'default', eager: true });
 
 describe('external-effect guard', () => {
   it('scans the mock service, domain, and store sources', () => {
@@ -18,6 +28,15 @@ describe('external-effect guard', () => {
 
   it.each(Object.entries(sources))('%s has no process, network, GitHub, or agent SDK access', (_file, source) => {
     expect(findExternalEffects(source)).toEqual([]);
+  });
+
+  it('the GitHub reader only reads: GET requests to api.github.com, no SDKs or processes', () => {
+    const source = Object.values(githubReader)[0] ?? '';
+    expect(source).not.toBe('');
+    expect(findExternalEffects(source).sort()).toEqual(['GitHub API URL', 'fetch call']);
+    expect(source).not.toMatch(/method\s*:/);
+    expect(source).not.toMatch(/\b(POST|PUT|PATCH|DELETE)\b/);
+    expect(source.match(/https?:\/\/[\w.-]+/g)?.every((u) => u === 'https://api.github.com' || u === 'https://github.com')).toBe(true);
   });
 
   it('scenario construction does not use Math.random', () => {
