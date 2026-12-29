@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { repoSyncStore, startRepoSync } from '../office/repoSync.ts';
 import { createMockWorkflowService } from '../services/mock/index.ts';
 import { WorkflowProvider } from '../store/WorkflowProvider.tsx';
 import { createWorkflowStore, type WorkflowStore } from '../store/workflowStore.ts';
@@ -21,6 +22,8 @@ export function App({ environment, store }: AppProps) {
         createMockWorkflowService(readScenarioQuery(environment?.search ?? window.location.search).id),
       ),
   );
+  // Keeps connected GitHub repositories in sync while the app is open.
+  useEffect(() => startRepoSync(repoSyncStore), []);
   return (
     <WorkflowProvider store={workflow}>
       {environment ? <AppShell environment={environment} /> : <AppShell />}

@@ -4,6 +4,7 @@ import { browserEnvironment, type ShellEnvironment } from './environment.ts';
 import { PreferencesContext, type ShellPreferences } from './preferences.ts';
 import { watchShips } from '../../features/board/score.ts';
 import { InteractionPanel } from '../../features/navigation/InteractionPanel.tsx';
+import { PROJECTS_TARGET } from '../../features/projects/projectsText.ts';
 import { ScenarioNotice } from '../../features/scenario/ScenarioNotice.tsx';
 import { ScenarioSwitcher } from '../../features/scenario/ScenarioSwitcher.tsx';
 import type { ScenarioId } from '../../domain/index.ts';
@@ -120,6 +121,15 @@ export function AppShell({ environment }: AppShellProps) {
             {floor.theme.name}
             <span className="floor-chip-occupant">{occupant ? `${occupant} team` : 'Vacant'}</span>
           </p>
+          <button
+            type="button"
+            className="btn projects-button"
+            onClick={() => {
+              interactionStore.getState().activate(PROJECTS_TARGET);
+            }}
+          >
+            Projects
+          </button>
           <ScenarioSwitcher onSwitch={changeScenario} />
           <p className="shell-tag">
             <span className="sim-tag">Simulated</span> Nothing here runs real agents.

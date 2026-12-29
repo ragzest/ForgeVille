@@ -1,0 +1,215 @@
+import { describe, expect, it } from 'vitest';
+import { SCENARIO_IDS, presenceOf } from '../domain/index.ts';
+import { buildScenario } from '../services/mock/index.ts';
+import {
+  buildOfficeState,
+  columnOfIssue,
+  columnOfPull,
+  DONE_LIMIT,
+  priorityFromLabels,
+  repoCards,
+  selectOfficeState,
+  type OfficeInputs,
+} from './officeState.ts';
+import type { UserProject } from './projects.ts';
+import { closingIssues, type RepoIssue, type RepoPull, type RepoSnapshot } from './repoData.ts';
+
+const issue = (n: number, over: Partial<RepoIssue> = {}): RepoIssue => ({
+  number: n,
+  title: `Issue ${String(n)}`,
+  state: 'open',
+  labels: [],
+  assignees: [],
+  author: 'alice',
+  url: `https://github.com/acme/portal/issues/${String(n)}`,
+  createdAt: '2026-12-01T00:00:00Z',
+  updatedAt: `2026-12-${String(10 + (n % 18)).padStart(2, '0')}T00:00:00Z`,
+  closedAt: null,
+  ...over,
+});
+
+const pull = (n: number, over: Partial<RepoPull> = {}): RepoPull => ({
+  number: n,
+  title: `PR ${String(n)}`,
+  state: 'open',
+  merged: false,
+  draft: false,
+  labels: [],
+  assignees: [],
+  author: 'bob',
+  requestedReviewers: [],
+  closesIssues: [],
+  headRef: `feature-${String(n)}`,
+  baseRef: 'main',
+  url: `https://github.com/acme/portal/pull/${String(n)}`,
+  createdAt: '2026-12-01T00:00:00Z',
+  updatedAt: '2026-12-20T00:00:00Z',
+  mergedAt: null,
+  ...over,
+});
+
+const userProject = (over: Partial<UserProject> = {}): UserProject => ({
+  id: 'p1',
+  name: 'Customer Portal',
+  description: 'Self-service portal',
+  repo: { owner: 'acme', name: 'portal' },
+  floor: 1,
+  createdAt: '2026-12-29T09:00:00.000Z',
+  ...over,
+});
+
+const data = (issues: RepoIssue[], pulls: RepoPull[] = []): RepoSnapshot => ({ issues, pulls, fetchedAt: '2026-12-29T10:00:00Z' });
+
+describe('demo mode', () => {
+  it.each(SCENARIO_IDS)('mirrors the simulated scenario %s', (id) => {
+    const simulated = buildScenario(id);
+    const office = buildOfficeState({ simulated, projects: [], repos: {} });
+    expect(office.mode).toBe('demo');
+    expect(office.projects).toHaveLength(simulated.projects.length);
+    expect(office.floors[0]).toMatchObject({ kind: 'mission-control', level: 0 });
+    expect(office.floors.at(-1)).toMatchObject({ kind: 'rooftop', level: simulated.projects.length + 1 });
+
+    for (const p of office.projects) {
+      expect(p.source).toBe('simulated');
+      expect(p.sync).toEqual({ status: 'simulated' });
+      // Every task shows up once and every agent has a desk.
+      expect(p.cards.length).toBe(simulated.tasks.filter((t) => t.projectId === p.id).length);
+      expect(p.desks.map((d) => d.agentId).sort()).toEqual(simulated.agents.filter((a) => a.projectId === p.id).map((a) => a.id).sort());
+      for (const desk of p.desks) {
+        // Tablets agree with the presence the rest of the app shows.
+        expect(desk.behaviour).toBe(presenceOf(simulated, desk.agentId));
+        expect(desk.tablet.source).toBe('simulated');
+        expect(desk.tablet.project).toBe(p.name);
+      }
+    }
+  });
+
+  it('maps QA into In Review and merged into Done', () => {
+    for (const id of SCENARIO_IDS) {
+      const simulated = buildScenario(id);
+      const cards = new Map(buildOfficeState({ simulated, projects: [], repos: {} }).projects.flatMap((p) => p.cards).map((c) => [c.id, c]));
+      for (const task of simulated.tasks) {
+        const card = cards.get(task.id);
+        if (task.column === 'qa') expect(card).toMatchObject({ column: 'in_review', detail: 'QA' });
+        else if (task.column === 'merged') expect(card).toMatchObject({ column: 'done', detail: 'Merged' });
+        else if (card) expect(card.column).toBe(task.column);
+      }
+    }
+  });
+
+  it('shows an idle agent with no task as available with no assignment', () => {
+    const simulated = buildScenario('feature-in-progress');
+    const office = buildOfficeState({ simulated, projects: [], repos: {} });
+    for (const desk of office.projects.flatMap((p) => p.desks)) {
+      if (desk.tablet.task === null) {
+        expect(desk.tablet.activity).toBe(desk.behaviour === 'idle' ? 'No current assignment' : desk.tablet.activity);
+        expect(desk.tablet.stage).toBeNull();
+      }
+    }
+  });
+});
+
+describe('live mode', () => {
+  const simulated = buildScenario('feature-in-progress');
+
+  it('shows only the user projects, never simulated data', () => {
+    const office = buildOfficeState({ simulated, projects: [userProject()], repos: {} });
+    expect(office.mode).toBe('live');
+    expect(office.projects.map((p) => p.name)).toEqual(['Customer Portal']);
+    expect(office.projects[0]).toMatchObject({ source: 'github', desks: [], cards: [], sync: { status: 'loading' } });
+    expect(office.projects[0]?.repo).toMatchObject({ slug: 'acme/portal', url: 'https://github.com/acme/portal' });
+  });
+
+  it('is neutral without a repo', () => {
+    const office = buildOfficeState({ simulated, projects: [userProject({ repo: null })], repos: {} });
+    expect(office.projects[0]).toMatchObject({ sync: { status: 'no-repo' }, cards: [], people: [] });
+  });
+
+  it('keeps vacant floors where projects were removed', () => {
+    const office = buildOfficeState({
+      simulated,
+      projects: [userProject({ id: 'a', name: 'A', floor: 3 }), userProject({ id: 'b', name: 'B', floor: 1, repo: null })],
+      repos: {},
+    });
+    expect(office.floors.map((f) => f.label)).toEqual([
+      'Ground · Mission control',
+      'Floor 1 · B',
+      'Floor 2 · Vacant',
+      'Floor 3 · A',
+      'Rooftop',
+    ]);
+    expect(office.floors.at(-1)?.level).toBe(4);
+  });
+
+  it('reads cards from the synced repository, and keeps them through an error', () => {
+    const synced = data([issue(1)]);
+    const ok = buildOfficeState({ simulated, projects: [userProject()], repos: { 'acme/portal': { status: 'ok', data: synced } } });
+    expect(ok.projects[0]?.sync).toEqual({ status: 'ok', fetchedAt: synced.fetchedAt });
+    expect(ok.projects[0]?.cards.map((c) => c.key)).toEqual(['#1']);
+
+    const failed = buildOfficeState({
+      simulated,
+      projects: [userProject()],
+      repos: { 'acme/portal': { status: 'error', data: synced, message: 'Rate limited' } },
+    });
+    expect(failed.projects[0]?.sync).toEqual({ status: 'error', message: 'Rate limited', fetchedAt: synced.fetchedAt });
+    expect(failed.projects[0]?.cards).toHaveLength(1);
+  });
+
+  it('is cached while the inputs are the same objects', () => {
+    const inputs: OfficeInputs = { simulated, projects: [userProject()], repos: {} };
+    expect(selectOfficeState(inputs)).toBe(selectOfficeState({ ...inputs }));
+    expect(selectOfficeState(inputs)).not.toBe(selectOfficeState({ ...inputs, repos: {} }));
+  });
+});
+
+describe('GitHub board rules', () => {
+  it('places issues by state, labels, linked PR and assignee', () => {
+    expect(columnOfIssue(issue(1, { state: 'closed' }), null)).toBe('done');
+    expect(columnOfIssue(issue(1, { labels: ['blocked'] }), pull(2, { closesIssues: [1] }))).toBe('blocked');
+    expect(columnOfIssue(issue(1), pull(2, { closesIssues: [1] }))).toBe('in_review');
+    expect(columnOfIssue(issue(1), pull(2, { draft: true }))).toBe('in_progress');
+    expect(columnOfIssue(issue(1, { labels: ['status: in progress'] }), null)).toBe('in_progress');
+    expect(columnOfIssue(issue(1, { labels: ['Ready'] }), null)).toBe('ready');
+    expect(columnOfIssue(issue(1, { assignees: ['carol'] }), null)).toBe('ready');
+    expect(columnOfIssue(issue(1), null)).toBe('backlog');
+  });
+
+  it('places stand-alone pull requests and drops abandoned ones', () => {
+    expect(columnOfPull(pull(1, { merged: true, state: 'closed' }))).toBe('done');
+    expect(columnOfPull(pull(1, { state: 'closed' }))).toBeNull();
+    expect(columnOfPull(pull(1, { draft: true }))).toBe('in_progress');
+    expect(columnOfPull(pull(1))).toBe('in_review');
+    expect(columnOfPull(pull(1, { labels: ['blocked'] }))).toBe('blocked');
+  });
+
+  it('reads priority only from labels', () => {
+    expect(priorityFromLabels(['bug', 'priority: high'])).toBe('high');
+    expect(priorityFromLabels(['P0'])).toBe('urgent');
+    expect(priorityFromLabels(['prio/low'])).toBe('low');
+    expect(priorityFromLabels(['bug'])).toBeNull();
+  });
+
+  it('links a PR to the issue it closes instead of showing it twice', () => {
+    const board = repoCards(data([issue(1, { assignees: ['carol'] }), issue(2)], [pull(10, { closesIssues: [1] }), pull(11)]));
+    expect(board.cards.map((c) => [c.key, c.column, c.pullRequest?.number ?? null])).toEqual([
+      ['#2', 'backlog', null],
+      ['#11', 'in_review', 11],
+      ['#1', 'in_review', 10],
+    ]);
+    expect(board.people.map((p) => p.id).sort()).toEqual(['bob', 'carol']);
+    expect(board.cards.every((c) => c.source === 'github' && c.url?.startsWith('https://github.com/'))).toBe(true);
+  });
+
+  it('keeps only the newest Done cards', () => {
+    const closed = Array.from({ length: DONE_LIMIT + 5 }, (_, i) => issue(i + 1, { state: 'closed' }));
+    const board = repoCards(data(closed));
+    expect(board.cards).toHaveLength(DONE_LIMIT);
+    expect(board.hiddenDone).toBe(5);
+  });
+
+  it('finds closing keywords in PR bodies', () => {
+    expect(closingIssues('Closes #12 and fixes: #3. Refs #4. resolved #12')).toEqual([12, 3]);
+    expect(closingIssues(null)).toEqual([]);
+  });
+});

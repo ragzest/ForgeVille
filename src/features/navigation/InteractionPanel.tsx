@@ -11,6 +11,8 @@ import { DeskPanel } from '../desks/DeskPanel.tsx';
 import { MissionControlPanel } from '../mission-control/MissionControlPanel.tsx';
 import { STATUS_TARGET } from '../mission-control/missionControl.ts';
 import { agentIdFromDesk } from '../desks/deskDetails.ts';
+import { ProjectsPanel } from '../projects/ProjectsPanel.tsx';
+import { PROJECTS_TARGET } from '../projects/projectsText.ts';
 
 const COMING_IN: Readonly<Record<string, string>> = {
   reception: 'Project overview arrives with the vertical slice (E09).',
@@ -64,6 +66,7 @@ export function InteractionPanel() {
     );
   }
   if (open.id === STATUS_TARGET.id) return <MissionControlPanel />;
+  if (open.id === PROJECTS_TARGET.id) return <ProjectsPanel />;
   const kind = open.id;
 
   return (
