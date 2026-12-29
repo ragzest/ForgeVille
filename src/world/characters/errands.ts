@@ -119,6 +119,8 @@ export const PHONE_SPOTS: readonly Point2[] = [
 ];
 /** Behind the south row's chairs, for getting along to a gap. */
 const SOUTH_ROW_BACK_Z = 1.7;
+/** East–west lane north of the back desks and south of the window lounge, for getting along to a phone spot. */
+const NORTH_LANE_Z = -3.8;
 
 const nearest = (xs: readonly number[], x: number) => xs.reduce((best, v) => (Math.abs(v - x) < Math.abs(best - x) ? v : best));
 
@@ -136,7 +138,8 @@ export function phonePath(slot: Point2): Point2[] {
   const last = toAisle[toAisle.length - 1] ?? seat;
   const through = nearest(NORTH_GAPS_X, last.x);
   const spot = PHONE_SPOTS.reduce((best, p) => (Math.abs(p.x - through) < Math.abs(best.x - through) ? p : best));
-  return dedupe([...toAisle, { x: through, z: MID_AISLE_Z }, { x: through, z: spot.z }, spot]);
+  // North through the gap only as far as the lane, so nobody walks through the lounge by the windows.
+  return dedupe([...toAisle, { x: through, z: MID_AISLE_Z }, { x: through, z: NORTH_LANE_Z }, { x: spot.x, z: NORTH_LANE_Z }, spot]);
 }
 
 /** Chair to the spot for an errand, keeping to the aisles. */
