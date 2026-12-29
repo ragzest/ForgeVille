@@ -53,10 +53,10 @@ export interface CeilingMaterials {
 }
 
 /** The ceiling's fixtures (not the lit diffusers) as parts, ready to merge. None casts a shadow. */
-export function ceilingParts(m: CeilingMaterials, lamps: readonly Point2[] = CEILING_LAMPS): Part[] {
+export function ceilingParts(m: CeilingMaterials, lamps: readonly Point2[] = CEILING_LAMPS, panels: readonly Point2[] = lamps): Part[] {
   const y = WALL.height;
   const fixtures: Part[] = [];
-  for (const l of lamps) {
+  for (const l of panels) {
     // A frame of four slim bars round the diffuser.
     const w = LAMP_PANEL.width + BEZEL * 2;
     const d = LAMP_PANEL.depth;
@@ -73,4 +73,35 @@ export function ceilingParts(m: CeilingMaterials, lamps: readonly Point2[] = CEI
     fixtures.push({ geometry: 'box', material: m.grille, position: [g.x, y - 0.008, g.z], scale: [GRILLE, 0.016, GRILLE], castShadow: false });
   }
   return fixtures;
+}
+
+/** A linear pendant over each desk: a slim black bar on two cables, lit underneath. */
+export const PENDANT = { length: 1.4, width: 0.05, height: 0.06, drop: 0.75 } as const;
+
+/** Recessed panels that would sit right above a pendant give way to it. */
+export function recessedLamps(desks: readonly Point2[], lamps: readonly Point2[] = CEILING_LAMPS): Point2[] {
+  return lamps.filter((l) => !desks.some((d) => Math.abs(d.x - l.x) < 1 && Math.abs(d.z - l.z) < 0.8));
+}
+
+export interface PendantMaterials {
+  readonly body: Material;
+  readonly cable: Material;
+  readonly diffuser: Material;
+}
+
+/** Pendant parts over desks at `desks` (desk-top centres). */
+export function pendantParts(m: PendantMaterials, desks: readonly Point2[]): Part[] {
+  const y = WALL.height - PENDANT.drop;
+  const cableLength = PENDANT.drop - PENDANT.height / 2;
+  return desks.flatMap((d): Part[] => [
+    { material: m.body, position: [d.x, y, d.z], scale: [PENDANT.length, PENDANT.height, PENDANT.width], castShadow: false },
+    { geometry: 'plane', material: m.diffuser, position: [d.x, y - PENDANT.height / 2 - 0.001, d.z], rotation: [Math.PI / 2, 0, 0], scale: [PENDANT.length - 0.04, PENDANT.width - 0.016, 1], castShadow: false },
+    ...[-1, 1].map((side): Part => ({
+      geometry: 'cylinder',
+      material: m.cable,
+      position: [d.x + side * (PENDANT.length / 2 - 0.15), y + PENDANT.height / 2 + cableLength / 2, d.z],
+      scale: [0.008, cableLength, 0.008],
+      castShadow: false,
+    })),
+  ]);
 }
