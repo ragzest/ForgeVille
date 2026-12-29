@@ -20,6 +20,8 @@ async function ready(page: Page, url: string) {
 const canvasQuality = (page: Page) => page.getByTestId('office-canvas').locator('[data-quality]');
 
 test('quality is Medium by default, and a choice applies at once and survives a reload', async ({ page }) => {
+  // Two full loads of the 3D office and a floor ride under CI's software WebGL.
+  test.setTimeout(120_000);
   const errors = collectErrors(page);
   await ready(page, '/');
   const settings = toolbar(page).getByRole('button', { name: 'Graphics: Medium' });
