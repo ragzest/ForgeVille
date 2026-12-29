@@ -46,7 +46,8 @@ describe('office layout', () => {
 
   it('fits windows on their walls', () => {
     expect(WINDOW_SILL + WINDOW_HEIGHT).toBeLessThan(WALL.height);
-    expect(new Set(WINDOWS.map((w) => w.wall))).toEqual(new Set(['north', 'south', 'east', 'west']));
+    // The south wall is solid: lifts, the status wall, and the meeting room's slat wall.
+    expect(new Set(WINDOWS.map((w) => w.wall))).toEqual(new Set(['north', 'east', 'west']));
     for (const w of WINDOWS) {
       const half = (w.wall === 'north' || w.wall === 'south' ? FLOOR.width : FLOOR.depth) / 2;
       expect(Math.abs(w.offset) + w.width / 2).toBeLessThanOrEqual(half);
