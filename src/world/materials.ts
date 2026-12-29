@@ -24,6 +24,7 @@ import { COLORS } from '../ui/tokens.ts';
 import type { FloorTheme, FloorThemeId } from '../ui/themes.ts';
 import { FLOOR } from './layout.ts';
 import { workstationGeometries } from './workstationGeometry.ts';
+import { upholsteryGeometries } from './upholsteryGeometry.ts';
 import { SURFACE_SETS, surfaceMaps, tint, type SurfaceSet } from './textures.ts';
 
 /**
@@ -398,9 +399,101 @@ export function ceilingFixtureMaterials(theme: FloorTheme) {
   };
 }
 
+const fabricCache = new Map<string, MeshStandardMaterial>();
+
+/**
+ * A photographic surface tinted to `color`, its texture repeated `repeat`
+ * times across a part's UVs: bouclé wool upholstery by default, or a rug's
+ * pile ('carpet') or oak veneer. Fabric stays matte, never glossy.
+ */
+export function tintedSurface(color: string, set: 'boucle' | 'carpet' | 'oakVeneer' = 'boucle', repeat = 3): MeshStandardMaterial {
+  const key = `${color}|${set}|${repeat.toFixed(2)}`;
+  let material = fabricCache.get(key);
+  if (!material) {
+    const size = SURFACE_SETS[set].size;
+    material = textured(color, SURFACE_SETS[set], repeat * size, repeat * size, set === 'oakVeneer' ? 0.5 : 1);
+    fabricCache.set(key, material);
+  }
+  return material;
+}
+
 const rugCache = new Map<string, MeshStandardMaterial>();
 
 /** Carpet for one rug size on one floor, so the pile keeps its scale on every rug. */
+let herringbone: CanvasTexture | null | undefined;
+
+/** Herringbone plank width in metres; a texture repeat is eight plank widths square. */
+export const HERRINGBONE_PLANK = 0.09;
+
+/**
+ * Oak herringbone parquet (style guide v4, photo 2): planks four times as long
+ * as they are wide, each a touch different in tone, with fine grain and a dark
+ * joint. Painted in full colour.
+ */
+function herringboneTexture(): CanvasTexture | null {
+  if (herringbone !== undefined) return herringbone;
+  const W = 32;
+  const L = W * 4;
+  const size = W * 8;
+  const made = canvas2d(size, size);
+  if (!made) return (herringbone = null);
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#5a3f28';
+  ctx.fillRect(0, 0, size, size);
+  const tones = ['#b07f52', '#a5764b', '#ba895a', '#9c6e45', '#c08f5f'];
+  let n = 0;
+  const plank = (x: number, y: number, w: number, h: number) => {
+    n += 1;
+    // Draw each plank at every wrapped position so the tile repeats cleanly.
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        ctx.fillStyle = tones[Math.floor(hash(n * 3 + 1) * tones.length)] ?? '#b07f52';
+        ctx.fillRect(x + ox + 0.5, y + oy + 0.5, w - 1, h - 1);
+        ctx.fillStyle = 'rgba(70,45,25,0.18)';
+        const along = w > h;
+        for (let g = 0; g < 5; g++) {
+          const t = 3 + hash(n * 11 + g) * ((along ? h : w) - 6);
+          if (along) ctx.fillRect(x + ox + 2, y + oy + t, w - 4, 1);
+          else ctx.fillRect(x + ox + t, y + oy + 2, 1, h - 4);
+        }
+      }
+    }
+  };
+  for (let s = -3; s <= 3; s++) {
+    for (let k = -10; k <= 10; k++) {
+      const x = k * W + s * L;
+      const y = k * W - s * L;
+      if (x > size + L || y > size + L || x < -2 * L || y < -2 * L) continue;
+      plank(x, y, L, W);
+      plank(x, y + W, W, L);
+    }
+  }
+  herringbone = new CanvasTexture(canvas);
+  herringbone.colorSpace = SRGBColorSpace;
+  herringbone.wrapS = RepeatWrapping;
+  herringbone.wrapT = RepeatWrapping;
+  herringbone.anisotropy = 8;
+  return herringbone;
+}
+
+const herringboneCache = new Map<string, MeshStandardMaterial>();
+
+/** Herringbone oak for a floor patch this size, metres. Reusable for any room. */
+export function herringboneFloor(width: number, depth: number): MeshStandardMaterial {
+  const key = `${width.toFixed(2)}|${depth.toFixed(2)}`;
+  let material = herringboneCache.get(key);
+  if (!material) {
+    const base = herringboneTexture();
+    const map = base?.clone() ?? null;
+    const tile = HERRINGBONE_PLANK * 8;
+    map?.repeat.set(width / tile, depth / tile);
+    material = new MeshStandardMaterial({ color: '#ffffff', map, roughness: 0.42, metalness: 0 });
+    if (!map) material.color.set('#a5764b');
+    herringboneCache.set(key, material);
+  }
+  return material;
+}
+
 export function rugMaterial(
   theme: FloorTheme,
   width: number,
@@ -581,6 +674,8 @@ export const GEOMETRIES = {
   plane: new PlaneGeometry(1, 1),
   /** Unit-height cylinder, radius 0.5. */
   cylinder: new CylinderGeometry(0.5, 0.5, 1, 16),
+  /** Smooth cylinder, radius 0.5, height 1, for big round tops and rugs seen up close. */
+  disc: new CylinderGeometry(0.5, 0.5, 1, 48),
   /** 1×1×1 box with softened edges, for cushions, tops, and casings. */
   rounded: new RoundedBoxGeometry(1, 1, 1, 1, 0.12),
   /** Irregular rounded lump, radius 0.5: hedges, tree crowns, soil. */
@@ -591,6 +686,7 @@ export const GEOMETRIES = {
   /** Low-poly sphere, radius 0.5, for small round parts seen from afar (casters, knobs). */
   pebble: new SphereGeometry(0.5, 8, 5),
   ...workstationGeometries(),
+  ...upholsteryGeometries(),
   /** Unit-height cone, radius 0.5. */
   cone: new ConeGeometry(0.5, 1, 12),
   /** Capsule, radius 0.5, total height 2 (a 1-unit body plus two rounded caps). */

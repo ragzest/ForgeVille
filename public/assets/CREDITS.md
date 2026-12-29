@@ -6,7 +6,7 @@ Every file here is redistributable in this public repository. Sizes are as commi
 
 Built from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) by
 `scripts/assets/build-people.mjs` (see `scripts/assets/people.config.mjs` for the exact source files).
-Licence: MIT, © Microsoft Corporation (full text in `people/LICENSE-Rocketbox.md`). Meshes kept as shipped; textures resized to 1024 px WebP, roughness
+Licence: MIT, © Microsoft Corporation (full text in `people/LICENSE-Rocketbox.md`). Meshes kept as shipped; faces at 1024 px and clothes at 768 px WebP, six dated outfits repainted (rules in the config), roughness
 derived from the specular maps; motion clips trimmed, held in place, and resampled.
 
 | File | Source |
@@ -48,6 +48,8 @@ Poly Haven glTF models, simplified with meshoptimizer (about 10k and 6k triangle
 | `potted_plant_01.glb` | [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) by Rico Cilliers, Poly Haven | CC0 |
 | `potted_plant_02.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) by Rico Cilliers, Poly Haven | CC0 |
 | `potted_plant_04.glb` | [Potted Plant 04](https://polyhaven.com/a/potted_plant_04) by James Ray Cock, Poly Haven (small succulent on tables) | CC0 |
+| `money_tree.glb` | One plant from [Pachira Aquatica 01](https://polyhaven.com/a/pachira_aquatica_01) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |
+| `calathea.glb` | One plant from [Calathea Orbifolia 01](https://polyhaven.com/a/calathea_orbifolia_01) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |
 
 ## Ground: `ground/`
 

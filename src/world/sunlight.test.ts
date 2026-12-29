@@ -26,10 +26,10 @@ describe('sunlight patches', () => {
   });
 
   it('only lights windows the sun shines into', () => {
-    // A sun due south, high up: light heads north, so only the south window lets it in.
-    const patches = sunPatches([0, 10, 10]);
+    // A sun due west, high up: light heads east, so only the west window lets it in.
+    const patches = sunPatches([-10, 10, 0]);
     expect(patches).toHaveLength(1);
-    for (const p of patches[0] ?? []) expect(p.z).toBeGreaterThan(0);
+    for (const p of patches[0] ?? []) expect(p.x).toBeLessThan(0);
   });
 
   it('casts nothing when the sun is on the horizon', () => {

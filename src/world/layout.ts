@@ -117,7 +117,6 @@ export const WINDOWS: readonly WallWindow[] = [
   { wall: 'north', offset: 3, width: 3.6 },
   { wall: 'east', offset: -4.5, width: 3.6 },
   { wall: 'west', offset: 5.5, width: 2.6 },
-  { wall: 'south', offset: -8, width: 3 },
 ];
 
 /** Window glass spans this height band on the wall: a low upstand to just under the ceiling. */
@@ -368,10 +367,36 @@ export const QA_STATIONS: readonly Point2[] = [
 ];
 export const QA_STATION = { width: 1.8, depth: 0.8, height: 0.75 } as const;
 
-export const MEETING_TABLE = { center: { x: -8, z: 5.5 }, radius: 1.1, height: 0.74, chairs: 6 } as const;
+/**
+ * The meeting room's long boardroom table (`meeting.ts`): an oak top along x,
+ * tapering towards its ends, with three chairs down each side and one at each end.
+ */
+export const MEETING_TABLE = { center: { x: -8.6, z: 5.65 }, length: 3.4, width: 1.24, height: 0.74, chairs: 8 } as const;
 
-/** The meeting room's 75-inch display: on the solid stretch of south wall west of the window. */
-export const MEETING_DISPLAY = { x: -10.7, y: 1.45, width: 1.66, height: 0.94 } as const;
+export interface MeetingChair extends Point2 {
+  /** Yaw of the sitter (0 faces north, -z), towards the table. */
+  readonly yaw: number;
+  /** Where to stand before sitting: just behind the chair, clear of the table's collider. */
+  readonly approach: Point2;
+}
+
+/** The meeting chairs: north side west to east, south side west to east, then the west and east ends. */
+export const MEETING_CHAIRS: readonly MeetingChair[] = (() => {
+  const { center: c, length, width } = MEETING_TABLE;
+  const side = width / 2 + 0.33;
+  const end = length / 2 + 0.42;
+  const chair = (x: number, z: number, yaw: number, ax: number, az: number): MeetingChair => ({ x, z, yaw, approach: { x: x + ax, z: z + az } });
+  return [
+    ...[-1.05, 0, 1.05].map((dx) => chair(c.x + dx, c.z - side, Math.PI, 0, -0.75)),
+    ...[-1.05, 0, 1.05].map((dx) => chair(c.x + dx, c.z + side, 0, 0, 0.75)),
+    // The ends are reached along the west wall and the east glass.
+    chair(c.x - end, c.z, -Math.PI / 2, -0.3, 0),
+    chair(c.x + end, c.z, Math.PI / 2, 0.6, 0),
+  ];
+})();
+
+/** The meeting room's 75-inch display: centred on the table, in a recess in the slatted south wall. */
+export const MEETING_DISPLAY = { x: -8.6, y: 1.45, width: 1.66, height: 0.94 } as const;
 
 /**
  * A mobile whiteboard in the meeting room, by the east glass, turned to face
@@ -397,7 +422,6 @@ export const PLANTS: readonly Point2[] = [
   { x: -3.75, z: -6.9 },
   { x: 0.75, z: -6.9 },
   { x: 4.85, z: -6.9 },
-  { x: -11.4, z: 7.4 },
   { x: 11.4, z: 7.4 },
   { x: 11.4, z: 1.8 },
   { x: -11.4, z: -7.4 },
@@ -428,6 +452,9 @@ export const DECOR_FOOTPRINTS = {
   /** Two phone booths against the west wall (`booths.ts`). */
   boothNorth: { center: { x: -11.35, z: 1.3 }, width: 1.1, depth: 1.1 },
   boothSouth: { center: { x: -11.35, z: 2.55 }, width: 1.1, depth: 1.1 },
+  /** A walnut credenza on the meeting room's west wall, and a planted money tree outside its east glass (`meeting.ts`). */
+  meetingCredenza: { center: { x: -11.67, z: 5.65 }, width: 0.46, depth: 2.2 },
+  lockerTree: { center: { x: -4.35, z: 4.15 }, width: 0.6, depth: 0.6 },
   /** Sofa, armchairs and coffee table by the north windows (`lounge.ts`). */
   lounge: { center: { x: -5.1, z: -5.4 }, width: 3.5, depth: 1.95 },
   readingChair: { center: { x: -10.7, z: -5.0 }, width: 0.9, depth: 0.9 },
@@ -465,12 +492,12 @@ export function playerColliders(): Box2[] {
     boxOf({ center: { x: c.x, z: c.z + 0.35 }, width: QA_STATION.width, depth: QA_STATION.depth + 0.7 }),
   );
   const landmarks = LANDMARKS.map((l) => boxOf(l.footprint));
-  const table = MEETING_TABLE.radius + 0.7; // table plus chairs
+  // The table and the chairs down its sides; the end chairs stay walkable, so a way stays open round the table.
   const meeting: Box2 = {
-    minX: MEETING_TABLE.center.x - table,
-    maxX: MEETING_TABLE.center.x + table,
-    minZ: MEETING_TABLE.center.z - table,
-    maxZ: MEETING_TABLE.center.z + table,
+    minX: MEETING_TABLE.center.x - MEETING_TABLE.length / 2 - 0.35,
+    maxX: MEETING_TABLE.center.x + MEETING_TABLE.length / 2 + 0.35,
+    minZ: MEETING_TABLE.center.z - MEETING_TABLE.width / 2 - 0.6,
+    maxZ: MEETING_TABLE.center.z + MEETING_TABLE.width / 2 + 0.6,
   };
   const plants = PLANTS.map((p) => boxOf({ center: p, width: PLANT_SIZE, depth: PLANT_SIZE }));
   const coffee = boxOf(COFFEE_CART);

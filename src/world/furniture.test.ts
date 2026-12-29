@@ -38,8 +38,8 @@ const stationBounds = QA_STATIONS.map((c) => bounds({ center: { x: c.x, z: c.z +
 const landmarkBounds = LANDMARKS.map((l) => bounds(l.footprint));
 const tableBounds = bounds({
   center: MEETING_TABLE.center,
-  width: (MEETING_TABLE.radius + 0.75) * 2,
-  depth: (MEETING_TABLE.radius + 0.75) * 2,
+  width: MEETING_TABLE.length + 0.9,
+  depth: MEETING_TABLE.width + 1.3,
 });
 const furniture = [...deskBounds, ...stationBounds, ...landmarkBounds, tableBounds];
 

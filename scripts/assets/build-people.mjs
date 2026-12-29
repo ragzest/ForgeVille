@@ -32,7 +32,9 @@ const OUT = join(ROOT, 'public', 'assets', 'people');
 const ROCKETBOX = process.env.ROCKETBOX;
 if (!ROCKETBOX) throw new Error('Set ROCKETBOX to a Microsoft-Rocketbox checkout.');
 const FBX2GLTF = createRequire(import.meta.url).resolve(`fbx2gltf/bin/${process.platform === 'darwin' ? 'Darwin' : 'Linux'}/FBX2glTF`);
-const TEXTURE_SIZE = 768;
+const TEXTURE_SIZE = Number(process.env.TEXTURE_SIZE || 768);
+/** Faces get more pixels than clothes: they are what a close look lands on. */
+const HEAD_SIZE = Number(process.env.HEAD_SIZE || 1024);
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 await MeshoptEncoder.ready;
@@ -93,6 +95,136 @@ function texture(doc, name, buffer) {
   return doc.createTexture(name).setImage(buffer).setMimeType('image/webp');
 }
 
+/**
+ * The body's UV islands: groups of triangles joined by shared corners. Each
+ * garment is painted as its own islands, so an island is a garment (or a
+ * piece of one, plus any skin that shares it).
+ */
+function uvIslands(doc, part) {
+  const islands = [];
+  for (const mesh of doc.getRoot().listMeshes()) {
+    for (const prim of mesh.listPrimitives()) {
+      if (!prim.getMaterial()?.getName().endsWith(`_${part}`)) continue;
+      const uvs = prim.getAttribute('TEXCOORD_0');
+      const index = prim.getIndices().getArray();
+      const parent = Array.from({ length: uvs.getCount() }, (_, i) => i);
+      const find = (i) => {
+        while (parent[i] !== i) i = parent[i] = parent[parent[i]];
+        return i;
+      };
+      for (let t = 0; t < index.length; t += 3) {
+        parent[find(index[t + 1])] = find(index[t]);
+        parent[find(index[t + 2])] = find(index[t]);
+      }
+      const groups = new Map();
+      for (let t = 0; t < index.length; t += 3) {
+        const root = find(index[t]);
+        if (!groups.has(root)) groups.set(root, []);
+        groups.get(root).push([0, 1, 2].map((k) => uvs.getElement(index[t + k], [0, 0])));
+      }
+      islands.push(...groups.values());
+    }
+  }
+  return islands;
+}
+
+const inside = ([x, y], [a, b, c]) => {
+  const e = (p, q) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+  const d0 = e(a, b);
+  const d1 = e(b, c);
+  const d2 = e(c, a);
+  return (d0 >= 0 && d1 >= 0 && d2 >= 0) || (d0 <= 0 && d1 <= 0 && d2 <= 0);
+};
+
+/** Marks the texture pixels of the islands under the given UV points, or of every island. */
+function islandMask(islands, points, size) {
+  const mask = new Uint8Array(size * size);
+  for (const island of islands) {
+    if (points !== 'all' && !points.some((pt) => island.some((tri) => inside(pt, tri)))) continue;
+    for (const tri of island) fillTriangle(mask, size, tri.map(([u, v]) => [u * size, v * size]));
+  }
+  return mask;
+}
+
+/** Fills a triangle given in pixels, grown by about a pixel so islands keep no unpainted seam. */
+function fillTriangle(mask, size, [a, b, c]) {
+  const minX = Math.max(0, Math.floor(Math.min(a[0], b[0], c[0])) - 1);
+  const maxX = Math.min(size - 1, Math.ceil(Math.max(a[0], b[0], c[0])) + 1);
+  const minY = Math.max(0, Math.floor(Math.min(a[1], b[1], c[1])) - 1);
+  const maxY = Math.min(size - 1, Math.ceil(Math.max(a[1], b[1], c[1])) + 1);
+  const edge = (p, q, x, y) => (q[0] - p[0]) * (y - p[1]) - (q[1] - p[1]) * (x - p[0]);
+  const area = edge(a, b, c[0], c[1]);
+  if (area === 0) return;
+  // Signed distance (in pixels) a point may sit outside each edge.
+  const grow = [[b, c], [c, a], [a, b]].map(([p, q]) => (1.5 * Math.hypot(q[0] - p[0], q[1] - p[1])) / Math.abs(area));
+  for (let y = minY; y <= maxY; y++) {
+    for (let x = minX; x <= maxX; x++) {
+      const w0 = edge(b, c, x + 0.5, y + 0.5) / area;
+      const w1 = edge(c, a, x + 0.5, y + 0.5) / area;
+      const w2 = edge(a, b, x + 0.5, y + 0.5) / area;
+      if (w0 >= -grow[0] && w1 >= -grow[1] && w2 >= -grow[2]) mask[y * size + x] = 1;
+    }
+  }
+}
+
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
+const smooth = (a, b, x) => {
+  const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
+  return t * t * (3 - 2 * t);
+};
+
+/**
+ * Repaints garments in fresh colours, in rule order: a pixel an earlier rule
+ * took is left alone by later ones. A rule names the garment by UV points on
+ * its islands (`at`); within them, only pixels near the garment's own colour
+ * change, so skin, undershirts, prints' highlights, buttons and belts keep
+ * theirs. Each pixel keeps its shading (folds, weave, seams) as brightness.
+ */
+async function recolor(doc, part, image, rules) {
+  const { data, info } = await image.raw().toBuffer({ resolveWithObject: true });
+  const size = info.width;
+  const ch = info.channels;
+  const islands = uvIslands(doc, part);
+  const lum = (r, g, b) => 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const src = Buffer.from(data);
+  const pixel = (p) => [src[p * ch] / 255, src[p * ch + 1] / 255, src[p * ch + 2] / 255];
+  const taken = new Float32Array(size * size);
+  for (const rule of rules) {
+    const area = islandMask(islands, rule.all ? 'all' : rule.at, size);
+    // The garment's colour: the median of the pixels right around its first point.
+    const [u, v] = rule.at[0];
+    const near = [[], [], []];
+    const r0 = Math.round(size * 0.02);
+    for (let y = -r0; y <= r0; y++) {
+      for (let x = -r0; x <= r0; x++) {
+        const px = Math.min(size - 1, Math.max(0, Math.round(u * size) + x));
+        const py = Math.min(size - 1, Math.max(0, Math.round(v * size) + y));
+        pixel(py * size + px).forEach((c, k) => near[k].push(c));
+      }
+    }
+    const from = near.map((c) => c.sort((x, y) => x - y)[Math.floor(c.length / 2)]);
+    const tol = rule.tol ?? 0.35;
+    const picked = [];
+    for (let p = 0; p < size * size; p++) {
+      if (!area[p]) continue;
+      const px = pixel(p);
+      const l = lum(...px);
+      const w = (1 - smooth(tol * 0.6, tol, Math.hypot(...px.map((c, k) => c - from[k])))) * (1 - taken[p]);
+      if (w > 0) picked.push([p, l, w]);
+    }
+    const sorted = picked.map(([, l]) => l).sort((x, y) => x - y);
+    const median = Math.max(0.02, sorted[Math.floor(sorted.length / 2)] ?? 0.5);
+    const target = hex(rule.to);
+    const contrast = rule.contrast ?? 1;
+    for (const [p, l, w] of picked) {
+      taken[p] += w;
+      const k = Math.max(0, 1 + (l / median - 1) * contrast);
+      for (let c = 0; c < 3; c++) data[p * ch + c] = Math.round(data[p * ch + c] * (1 - w) + 255 * Math.min(1, target[c] * k) * w);
+    }
+  }
+  return sharp(data, { raw: { width: size, height: size, channels: ch } });
+}
+
 async function buildPerson(person) {
   const base = join(ROCKETBOX, 'Assets', 'Avatars', person.folder);
   const name = person.folder.split('/').pop();
@@ -112,13 +244,25 @@ async function buildPerson(person) {
     }
     if (part === 'glasses') {
       // Lenses and frames in one see-through map.
-      material.setBaseColorTexture(texture(doc, `${person.id}-glasses`, await webp(readTga(tex('glasses_opacity_color')), { size: 256, alpha: true })));
+      material.setBaseColorTexture(
+        texture(
+          doc,
+          `${person.id}-glasses`,
+          await webp(readTga(tex('glasses_opacity_color')), {
+            size: 256,
+            alpha: true,
+          }),
+        ),
+      );
       material.setAlphaMode('BLEND').setRoughnessFactor(0.15);
       continue;
     }
-    material.setBaseColorTexture(texture(doc, `${person.id}-${part}`, await webp(readTga(tex(`${part}_color`)))));
+    const size = part === 'head' ? HEAD_SIZE : TEXTURE_SIZE;
+    let color = readTga(tex(`${part}_color`));
+    if (part === 'body' && person.recolor) color = await recolor(doc, part, color, person.recolor);
+    material.setBaseColorTexture(texture(doc, `${person.id}-${part}`, await webp(color, { size, quality: part === 'head' ? 80 : 75 })));
     if (existsSync(tex(`${part}_normal`))) {
-      material.setNormalTexture(texture(doc, `${person.id}-${part}-normal`, await webp(readTga(tex(`${part}_normal`)), { quality: 85 })));
+      material.setNormalTexture(texture(doc, `${person.id}-${part}-normal`, await webp(readTga(tex(`${part}_normal`)), { size, quality: 85 })));
     }
     if (existsSync(tex(`${part}_specular`))) {
       material.setMetallicRoughnessTexture(texture(doc, `${person.id}-${part}-rough`, await roughnessFromSpecular(tex(`${part}_specular`))));

@@ -1,7 +1,7 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { AnimationMixer, Bone, LoopRepeat, Mesh, type AnimationAction, type Object3D } from 'three';
+import { AnimationMixer, Bone, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction, type Material, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { clipsUrl, personUrl, type Activity, type Clip, type PersonAsset } from './cast.ts';
 import { typingPose, TYPING_BONES } from './typing.ts';
@@ -17,6 +17,21 @@ interface PersonProps {
   phase: number;
   /** Reduced motion: hold the clip's first frame. */
   still: boolean;
+}
+
+/**
+ * Hair and lashes are cut-out cards. With the canvas's multisampling, alpha to
+ * coverage gives their edges soft, strand-like falloff instead of a hard cut,
+ * and fully rough, dimmer reflections stop the cards reading as shiny plates.
+ */
+function softenHair(material: Material | Material[]) {
+  for (const m of Array.isArray(material) ? material : [material]) {
+    if (!(m instanceof MeshStandardMaterial) || m.alphaTest === 0) continue;
+    m.alphaToCoverage = true;
+    m.alphaTest = 0.2;
+    m.roughness = 1;
+    m.envMapIntensity = 0.4;
+  }
 }
 
 /**
@@ -37,6 +52,7 @@ export function Person({ person, activity, phase, still }: PersonProps) {
         o.receiveShadow = true;
         // Skinned bounds come from the T-pose; the posed body can leave them.
         o.frustumCulled = false;
+        softenHair(o.material as Material | Material[]);
       }
       if (o instanceof Bone) bones.set(o.name, o as Bone);
     });

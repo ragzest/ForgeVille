@@ -11,7 +11,6 @@ import {
   DESK,
   FLOOR,
   LANDMARKS,
-  MEETING_TABLE,
   QA_STATION,
   QA_STATIONS,
   type LandmarkId,
@@ -390,22 +389,6 @@ function Reception({ plaque }: { plaque: string }) {
   );
 }
 
-function MeetingArea() {
-  const { materials } = useFloorScene();
-  // Its chairs are instanced with the others (`props.ts`).
-  const { center, radius, height } = MEETING_TABLE;
-  return (
-    <group name="meeting-table" position={[center.x, 0, center.z]}>
-      <Solid geometry="cylinder" material={materials.deskTop} position={[0, height - 0.015, 0]} scale={[radius * 2, 0.03, radius * 2]} />
-      <Solid geometry="cylinder" material={MATERIALS.metal} position={[0, (height - 0.03) / 2, 0]} scale={[0.1, height - 0.03, 0.1]} />
-      <Solid geometry="cylinder" material={MATERIALS.metal} position={[0, 0.012, 0]} scale={[0.75, 0.024, 0.75]} />
-      {/* A glass vase with a sprig of green. */}
-      <Solid geometry="cylinder" material={materials.window} position={[0, height + 0.1, 0]} scale={[0.1, 0.2, 0.1]} castShadow={false} />
-      <Solid geometry="foliage" material={materials.leaf} position={[0, height + 0.12, 0]} scale={[0.3, 0.28, 0.3]} />
-    </group>
-  );
-}
-
 /** Greenhouse floors: planters hung from the ceiling. Above head height, so nothing to walk around. */
 const HANGING_PLANTERS: readonly Point2[] = [
   { x: -7.4, z: -5.4 },
@@ -554,7 +537,6 @@ export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) 
       <QaLab qa={qa.display} qaKey={qa.key} />
       <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} {...(status.source ? { source: status.source } : {})} />
       <Reception plaque={plaque} />
-      <MeetingArea />
       <WallGraphics />
       <InstancedProps desks={desks} />
       {floor.theme.lush && HANGING_PLANTERS.map((p) => <HangingPlanter key={`${String(p.x)}:${String(p.z)}`} at={p} />)}

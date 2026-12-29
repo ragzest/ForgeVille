@@ -11,6 +11,9 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Transform the app and the 3D office as soon as the server starts, so the
+    // first page load (often an e2e test on a cold CI runner) doesn't wait for it.
+    warmup: { clientFiles: ['./src/main.tsx', './src/world/OfficeCanvas.tsx'] },
   },
   test: {
     environment: 'jsdom',

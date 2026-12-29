@@ -57,8 +57,8 @@ export function seatOf(slot: Point2): Point2 {
 
 /** Where agents stand for a coffee: in front of the cart, facing it. */
 export const COFFEE_SPOT: Point2 = { x: COFFEE_CART.center.x, z: COFFEE_CART.center.z - 0.75 };
-/** Where agents stand for a chat: at the east side of the meeting table. */
-export const CHAT_SPOT: Point2 = { x: MEETING_TABLE.center.x + 2.4, z: MEETING_TABLE.center.z - 0.9 };
+/** Where agents stand for a chat: past the east end of the meeting table, by the glass. */
+export const CHAT_SPOT: Point2 = { x: MEETING_TABLE.center.x + MEETING_TABLE.length / 2 + 1.25, z: MEETING_TABLE.center.z - 0.9 };
 
 
 /** Yaw that faces along (dx, dz). The character's front is -z. */
