@@ -104,6 +104,8 @@ export function activityFor(look: PresenceLook, errand: ErrandFrame | null): Act
         return { clip: 'stretch', typing: false };
       case 'chat':
         return { clip: 'talk', typing: false };
+      case 'phone':
+        return { clip: 'phone', typing: false };
     }
   }
   switch (look.pose) {

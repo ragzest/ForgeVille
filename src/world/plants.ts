@@ -23,10 +23,6 @@ export const PLANT_MODELS: readonly PlantModel[] = [
   { id: 'potted_plant_02', height: 0.84, planted: [0.95, 1.15] },
 ];
 
-export function plantUrl(model: PlantModel, base = '/'): string {
-  return `${base}assets/plants/${model.id}.glb`;
-}
-
 const hash = (n: number) => {
   const x = Math.sin(n * 57.31 + 11.7) * 43758.5453;
   return x - Math.floor(x);

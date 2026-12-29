@@ -57,3 +57,21 @@ Poly Haven diffuse maps at 1K, resized to 512 px WebP (the grass shifted greener
 | `grass.webp` | [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni, Poly Haven | CC0 |
 | `asphalt.webp` | [Clean Asphalt](https://polyhaven.com/a/clean_asphalt) by Dimitrios Savva, Poly Haven | CC0 |
 | `pavement.webp` | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) by Charlotte Baglioni, Poly Haven | CC0 |
+
+## Furniture: `furniture/`
+
+Poly Haven glTF models, lightly simplified with meshoptimizer, textures resized to 512 px WebP (256 px for the lamp), saved as meshopt GLBs by `scripts/assets/build-model.mjs`.
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `sofa_02.glb` | [Sofa 02](https://polyhaven.com/a/sofa_02) by Kirill Sannikov, Poly Haven | CC0 |
+| `modern_arm_chair_01.glb` | [Modern Arm Chair 01](https://polyhaven.com/a/modern_arm_chair_01) by Vibrant Nordic, Poly Haven | CC0 |
+| `modern_coffee_table_01.glb` | [Modern Coffee Table 01](https://polyhaven.com/a/modern_coffee_table_01) by Amin, Poly Haven | CC0 |
+| `mid_century_lounge_chair.glb` | [Mid Century Lounge Chair](https://polyhaven.com/a/mid_century_lounge_chair) by Kuutti Siitonen, Poly Haven | CC0 |
+| `modern_ceiling_lamp_01.glb` | [Modern Ceiling Lamp 01](https://polyhaven.com/a/modern_ceiling_lamp_01) by James Ray Cock, Poly Haven | CC0 |
+
+## Decor: `decor/`
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `wall_clock.glb` | [Wall Clock](https://polyhaven.com/a/wall_clock) by PierreB3D, Poly Haven | CC0 |
