@@ -35,6 +35,10 @@ export function roundedRect(width: number, depth: number, radius: number): Shape
     s.lineTo(-w, -d + r);
     s.absarc(-w + r, -d + r, r, Math.PI, Math.PI * 1.5, false);
     geometry = new ShapeGeometry(s, 24);
+    // Shape UVs are in metres; map them to 0..1 across the rug so tiled textures fit its size.
+    const uv = geometry.getAttribute('uv');
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (uv.getX(i) + w) / width, (uv.getY(i) + d) / depth);
+    uv.needsUpdate = true;
     geometryCache.set(key, geometry);
   }
   return geometry;

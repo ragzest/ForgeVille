@@ -3,6 +3,8 @@ import { expect, test, type Page } from '@playwright/test';
 const toolbar = (page: Page) => page.getByRole('navigation', { name: 'Office navigation' });
 
 test('riding to another floor re-themes the office without errors', async ({ page }) => {
+  // Two rides and two switches into the 2D view: on CI's software renderer this runs 40-60 s, at the edge of the 60 s budget.
+  test.slow();
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => {
@@ -39,6 +41,8 @@ test('riding to another floor re-themes the office without errors', async ({ pag
 });
 
 test('floor 2 has its own team in the 2D roster, and the elevator summarises both teams', async ({ page }) => {
+  // Two rides and two switches into the 2D view: on CI's software renderer this runs 40-60 s, at the edge of the 60 s budget.
+  test.slow();
   await page.goto('/');
   await expect(page.locator('[data-shell-status="ready"]')).toBeVisible({ timeout: 30_000 });
 

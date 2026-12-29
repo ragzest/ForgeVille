@@ -4,6 +4,7 @@ import { laptopParts, deskLampParts } from './decor.ts';
 import { FLOOR, WALL, lobbyColliders, type Footprint, type Point2 } from './layout.ts';
 import type { ColorRug } from './rugShapes.ts';
 import type { ModelPlacement } from './lounge.ts';
+import { AdditiveBlending, CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Material } from 'three';
 import { glow, surface, type ThemeMaterials } from './materials.ts';
 import type { Part, PlacedProp } from './instancing.ts';
 import type { Box2 } from './player/movement.ts';
@@ -62,8 +63,8 @@ export const DIRECTORY = { x: 10.3, width: 1.4, height: 1.9, bottom: 0.7 } as co
 /** Visitor lounge: a sofa, two armchairs, a low table. */
 export const LOUNGE = { sofa: { x: -2.2, z: 6.9 }, table: { x: -2.2, z: 5.6 }, chairs: [{ x: -3.9, z: 5.6 }, { x: -0.5, z: 5.6 }] } as const;
 
-/** Lit shelving along the CEO office's east wall (width runs along z). */
-export const SHELVING = { center: { x: 11.78, z: -5.3 }, width: 3.4, height: 2.3, depth: 0.4 } as const;
+/** Lit shelving on the CEO office's solid north wall, behind the desk. */
+export const SHELVING = { center: { x: 8.6, z: -7.76 }, width: 3.6, height: 2.3, depth: 0.4 } as const;
 
 /** Indoor planting bed along the boardroom glass, beside the lounge. */
 export const PLANTING_BED = { center: { x: -4.55, z: 5.7 }, width: 0.6, depth: 3.4, height: 0.42 } as const;
@@ -109,7 +110,7 @@ export function missionControlColliders(): Box2[] {
     box(LOUNGE.table, 1.1, 0.6),
     ...LOUNGE.chairs.map((c) => box(c, 0.8, 0.8)),
     ...PLANTS.map((p) => box(p, 0.5, 0.5)),
-    box(SHELVING.center, SHELVING.depth, SHELVING.width),
+    box(SHELVING.center, SHELVING.width, SHELVING.depth),
     box(PLANTING_BED.center, PLANTING_BED.width, PLANTING_BED.depth),
   ];
 }
@@ -153,8 +154,71 @@ const shift = (parts: readonly Part[], dx: number, dy: number, dz: number, ry = 
 
 
 const SOIL = surface('#2A211A', 'matte');
-const BACKLIGHT = glow('#8A5F3B');
-const DECOR = [surface('#D8D2C8', 'satin'), surface('#B8945A', 'metal'), surface('#3A3B3E', 'satin'), surface('#8E8A85', 'satin')];
+
+let washMaterial: Material | null = null;
+/** A soft warm wash fading down from the top of a cubby: additive, so it only brightens. */
+function cubbyWash(): Material {
+  if (washMaterial) return washMaterial;
+  let map: CanvasTexture | null = null;
+  const canvas = typeof document === 'undefined' ? null : document.createElement('canvas');
+  const ctx = canvas?.getContext('2d') ?? null;
+  if (canvas && ctx) {
+    canvas.width = 8;
+    canvas.height = 64;
+    const g = ctx.createLinearGradient(0, 0, 0, 64);
+    g.addColorStop(0, 'rgba(255,214,160,0.9)');
+    g.addColorStop(0.45, 'rgba(255,200,140,0.25)');
+    g.addColorStop(1, 'rgba(255,190,130,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, 8, 64);
+    map = new CanvasTexture(canvas);
+    map.colorSpace = SRGBColorSpace;
+  }
+  washMaterial = new MeshBasicMaterial({ color: '#ffffff', map, transparent: true, opacity: map ? 0.55 : 0.08, blending: AdditiveBlending, depthWrite: false, toneMapped: false });
+  return washMaterial;
+}
+const BOOKS = ['#2A3140', '#6E6253', '#8E8A85', '#3A3B3E', '#A79C8F', '#4A3324'].map((c) => surface(c, 'matte'));
+const CERAMIC = surface('#D8D2C8', 'satin');
+const CERAMIC_DARK = surface('#2B2C2F', 'satin');
+
+/** A few considered objects for one cubby, `width` wide, standing on `floor`. */
+function cubbyObjects(kind: number, x: number, floor: number, width: number): Part[] {
+  const books = (n: number, x0: number, lean = 0): Part[] =>
+    Array.from({ length: n }, (_, i): Part => {
+      const h = 0.2 + ((i * 37) % 7) * 0.012;
+      return { material: BOOKS[(i + kind) % BOOKS.length] ?? CERAMIC, position: [x0 + i * 0.032, floor + h / 2, -0.04], rotation: [0, 0, i === n - 1 ? lean : 0], scale: [0.026, h, 0.17], castShadow: false };
+    });
+  switch (kind) {
+    case 0:
+      // Upright books and a white vase.
+      return [...books(6, x - width / 2 + 0.08), { geometry: 'cylinder', material: CERAMIC, position: [x + 0.18, floor + 0.13, 0], scale: [0.11, 0.26, 0.11], castShadow: false }];
+    case 1:
+      // A stack of books lying flat, a brass ball on top.
+      return [
+        ...[0, 1, 2].map((i): Part => ({ material: BOOKS[i + 1] ?? CERAMIC, position: [x - 0.05, floor + 0.02 + i * 0.04, -0.02], scale: [0.3 - i * 0.03, 0.036, 0.21], castShadow: false })),
+        { geometry: 'blob', material: BRASS, position: [x - 0.05, floor + 0.17, -0.02], scale: [0.08, 0.08, 0.08], castShadow: false },
+      ];
+    case 2:
+      // Two dark ceramic vessels, tall and short.
+      return [
+        { geometry: 'cylinder', material: CERAMIC_DARK, position: [x - 0.1, floor + 0.16, -0.03], scale: [0.09, 0.32, 0.09], castShadow: false },
+        { geometry: 'cylinder', material: CERAMIC, position: [x + 0.08, floor + 0.07, 0], scale: [0.16, 0.14, 0.16], castShadow: false },
+      ];
+    case 3:
+      // Left empty: lit space is part of the display.
+      return [];
+    case 4:
+      // A framed print leaning on the back, with a small bowl.
+      return [
+        { material: STEEL, position: [x - 0.04, floor + 0.16, -0.12], rotation: [-0.12, 0, 0], scale: [0.3, 0.32, 0.02], castShadow: false },
+        { material: CERAMIC, position: [x - 0.04, floor + 0.16, -0.108], rotation: [-0.12, 0, 0], scale: [0.24, 0.26, 0.004], castShadow: false },
+        { geometry: 'cylinder', material: BRASS, position: [x + 0.2, floor + 0.025, 0.03], scale: [0.14, 0.05, 0.14], castShadow: false },
+      ];
+    default:
+      // Books leaning against a bookend.
+      return [...books(4, x - 0.1, 0.25), { material: CERAMIC_DARK, position: [x + 0.06, floor + 0.08, -0.04], scale: [0.04, 0.16, 0.16], castShadow: false }];
+  }
+}
 
 /** A lit shelving unit, front facing +z: closed doors below, four by three lit cubbies above. */
 function shelvingParts(): Part[] {
@@ -168,8 +232,7 @@ function shelvingParts(): Part[] {
   const parts: Part[] = [
     { material: CHARCOAL, position: [0, base / 2, 0], scale: [w, base, d] },
     { material: STEEL, position: [0, base / 2, d / 2 + 0.001], scale: [0.004, base - 0.04, 0.002], castShadow: false },
-    // Backlit walnut: the back panel glows warm, so the cubbies read as lit.
-    { material: BACKLIGHT, position: [0, base + (h - base) / 2, -d / 2 + 0.01], scale: [w, h - base, 0.02], castShadow: false },
+    { material: WALNUT, position: [0, base + (h - base) / 2, -d / 2 + 0.01], scale: [w, h - base, 0.02], castShadow: false },
     { material: STEEL, position: [0, h - t / 2, 0], scale: [w, t, d] },
     { material: COVE, position: [0, 0.02, d / 2 - 0.04], scale: [w - 0.1, 0.01, 0.01], castShadow: false },
   ];
@@ -180,18 +243,45 @@ function shelvingParts(): Part[] {
     // Warm strip under the shelf above, near the front.
     parts.push({ material: COVE, position: [0, y + cellH - 0.005, d / 2 - 0.06], scale: [w - 0.1, 0.008, 0.012], castShadow: false });
     for (let c = 0; c < cols; c++) {
-      const k = r * cols + c;
-      if (k % 3 === 1) continue;
       const x = -w / 2 + t + c * cellW + cellW / 2;
-      const m = DECOR[k % DECOR.length] ?? CHARCOAL;
-      parts.push(
-        k % 2 === 0
-          ? { geometry: 'cylinder', material: m, position: [x - 0.12, y + t + 0.11, 0], scale: [0.14, 0.22, 0.14], castShadow: false }
-          : { material: m, position: [x + 0.05, y + t + 0.12, 0], scale: [0.4, 0.24, 0.22], castShadow: false },
-      );
+      const floor = y + t;
+      parts.push({ geometry: 'plane', material: cubbyWash(), position: [x, floor + (cellH - t) / 2, -d / 2 + 0.025], scale: [cellW - t - 0.01, cellH - t - 0.01, 1], castShadow: false });
+      parts.push(...cubbyObjects((r * cols + c) % 6, x, floor, cellW - t));
     }
   }
   return parts;
+}
+
+/**
+ * A low lounge chair facing +z, 0.78 wide: a deep rounded seat on a recessed
+ * black plinth, and a curved back that wraps into low arms, all upholstered.
+ */
+function loungeChairParts(fabric: Material): Part[] {
+  const w = 0.78;
+  const d = 0.76;
+  return [
+    { material: STEEL, position: [0, 0.03, 0], scale: [w - 0.14, 0.06, d - 0.14], castShadow: false },
+    { geometry: 'rounded', material: fabric, position: [0, 0.22, 0.02], scale: [w - 0.08, 0.3, d - 0.06] },
+    { geometry: 'rounded', material: fabric, position: [0, 0.42, 0.06], scale: [w - 0.24, 0.1, d - 0.26] },
+    // The wrap: a back and two arms, each a soft rounded block.
+    { geometry: 'rounded', material: fabric, position: [0, 0.5, -d / 2 + 0.1], rotation: [-0.12, 0, 0], scale: [w, 0.5, 0.2] },
+    { geometry: 'rounded', material: fabric, position: [-w / 2 + 0.08, 0.42, 0.02], rotation: [0, 0.12, 0], scale: [0.16, 0.34, d - 0.12] },
+    { geometry: 'rounded', material: fabric, position: [w / 2 - 0.08, 0.42, 0.02], rotation: [0, -0.12, 0], scale: [0.16, 0.34, d - 0.12] },
+  ];
+}
+
+/** A low, deep three-seat sofa facing +z, 2.1 wide, on a recessed black plinth. */
+function sofaParts(fabric: Material): Part[] {
+  const w = 2.1;
+  const d = 0.9;
+  return [
+    { material: STEEL, position: [0, 0.03, 0], scale: [w - 0.16, 0.06, d - 0.16], castShadow: false },
+    { geometry: 'rounded', material: fabric, position: [0, 0.2, 0.02], scale: [w, 0.28, d] },
+    ...[-0.64, 0, 0.64].map((x): Part => ({ geometry: 'rounded', material: fabric, position: [x, 0.39, 0.08], scale: [0.62, 0.12, d - 0.3] })),
+    { geometry: 'rounded', material: fabric, position: [0, 0.55, -d / 2 + 0.12], rotation: [-0.1, 0, 0], scale: [w - 0.04, 0.48, 0.24] },
+    { geometry: 'rounded', material: fabric, position: [-w / 2 + 0.09, 0.4, 0.02], scale: [0.18, 0.3, d - 0.04] },
+    { geometry: 'rounded', material: fabric, position: [w / 2 - 0.09, 0.4, 0.02], scale: [0.18, 0.3, d - 0.04] },
+  ];
 }
 
 /** Every piece of furniture on the ground floor. */
@@ -218,13 +308,17 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
   props.push({
     placement: { position: [CEO_DESK.center.x, 0, CEO_DESK.center.z], rotationY: Math.PI },
     parts: [
-      { geometry: 'rounded', material: WALNUT, position: [0, DESK_TOP.height - 0.03, 0], scale: [cw, 0.06, cd] },
-      { material: CHARCOAL, position: [0.1, DESK_TOP.height + 0.001, -0.05], scale: [cw * 0.6, 0.004, cd * 0.45], castShadow: false },
-      { material: WALNUT, position: [-cw / 2 + 0.28, (DESK_TOP.height - 0.06) / 2, 0], rotation: [0, 0, -0.38], scale: [0.07, DESK_TOP.height / Math.cos(0.38) - 0.08, cd - 0.15] },
-      { material: WALNUT, position: [-cw / 2 + 0.42, 0.02, 0], scale: [0.36, 0.04, cd - 0.15] },
-      { geometry: 'rounded', material: CHARCOAL, position: [cw / 2 - 0.35, (DESK_TOP.height - 0.06) / 2, 0.15], scale: [0.62, DESK_TOP.height - 0.06, cd + 0.3] },
-      { material: STEEL, position: [cw / 2 - 0.35, 0.03, 0.15], scale: [0.56, 0.06, cd + 0.24], castShadow: false },
-      ...shift(monitor, 0.35, DESK_TOP.height, -0.25),
+      // A thin top that tapers under its edge: a 3 cm slab over a darker inset bevel.
+      { material: WALNUT, position: [0, DESK_TOP.height - 0.015, 0], scale: [cw, 0.03, cd] },
+      { material: CHARCOAL, position: [0, DESK_TOP.height - 0.04, 0.02], scale: [cw - 0.12, 0.02, cd - 0.14], castShadow: false },
+      { material: LEATHER, position: [0.15, DESK_TOP.height + 0.001, -0.08], scale: [cw * 0.5, 0.003, cd * 0.42], castShadow: false },
+      // An angled blade leg at the west end, raked inwards, on a slim foot.
+      { material: WALNUT, position: [-cw / 2 + 0.24, (DESK_TOP.height - 0.05) / 2, 0], rotation: [0, 0, -0.42], scale: [0.045, (DESK_TOP.height - 0.05) / Math.cos(0.42), cd - 0.25] },
+      { material: STEEL, position: [-cw / 2 + 0.39, 0.008, 0], scale: [0.22, 0.016, cd - 0.25], castShadow: false },
+      // A floating drawer pedestal at the east end, set back on a shadow plinth.
+      { material: CHARCOAL, position: [cw / 2 - 0.32, 0.1 + (DESK_TOP.height - 0.16) / 2, 0.08], scale: [0.5, DESK_TOP.height - 0.16, cd - 0.12] },
+      { material: STEEL, position: [cw / 2 - 0.32, 0.05, 0.08], scale: [0.42, 0.1, cd - 0.2], castShadow: false },
+      { material: STEEL, position: [cw / 2 - 0.32, 0.42, -cd / 2 + 0.019], scale: [0.46, 0.004, 0.002], castShadow: false },
       ...shift(laptopParts(), -0.45, DESK_TOP.height, 0),
       ...shift(deskLampParts(), -0.85, DESK_TOP.height, -0.3),
       // High-backed chair: five-star base, column, seat and a tall channelled back.
@@ -237,9 +331,9 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
       { material: STEEL, position: [0.3, 0.68, 0.85], scale: [0.04, 0.03, 0.4] },
     ],
   });
-  // Lit shelving in a black frame along the CEO office's east wall: walnut-backed
-  // cubbies over closed charcoal doors, each shelf with a warm strip under it.
-  props.push({ placement: { position: [SHELVING.center.x, 0, SHELVING.center.z], rotationY: -Math.PI / 2 }, parts: shelvingParts() });
+  // Lit shelving in a black frame on the north wall behind the desk: dark walnut
+  // cubbies over closed charcoal doors, each lit softly from a strip under the shelf above.
+  props.push({ placement: { position: [SHELVING.center.x, 0, SHELVING.center.z] }, parts: shelvingParts() });
   // Indoor planting bed by the lounge: a low black trough (the plants are models).
   props.push({
     placement: { position: [PLANTING_BED.center.x, 0, PLANTING_BED.center.z] },
@@ -307,6 +401,16 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
       })),
     ],
   });
+  // Low, soft modern seats (photo 3): blue-grey lounge chairs, a taupe sofa.
+  const chairFabric = surface('#71818D', 'fabric');
+  for (const [at, rotationY] of [
+    [LOUNGE.chairs[0], Math.PI / 2],
+    [LOUNGE.chairs[1], -Math.PI / 2],
+    ...CEO_GUEST_CHAIRS.map((c) => [c, Math.PI] as const),
+  ] as const) {
+    props.push({ placement: { position: [at.x, 0, at.z], rotationY }, parts: loungeChairParts(chairFabric) });
+  }
+  props.push({ placement: { position: [LOUNGE.sofa.x, 0, LOUNGE.sofa.z], rotationY: Math.PI }, parts: sofaParts(surface('#9C8670', 'fabric')) });
   // Slim black disc pendants with a warm diffuser over the lounge and reception.
   for (const p of MISSION_PENDANTS) {
     const drop = WALL.height - p.y;
@@ -400,19 +504,13 @@ export const MISSION_RUGS: readonly ColorRug[] = [
 
 /** New colours for the furniture models, by material name in the GLB. */
 export const MISSION_RECOLOR: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  sofa_02: { sofa_02: '#B59C82' },
-  modern_arm_chair_01: { modern_arm_chair_01_pillow: '#8FA0AC', modern_arm_chair_01_legs: '#151619' },
   modern_coffee_table_01: { modern_coffee_table_01: '#4A3324' },
 };
 
 /** Plant pots on the ground floor: matte black. */
 export const MISSION_POT = '#2A2A2A';
 
-/** Sofa, armchairs, coffee table and CEO guest chairs, as model placements. */
+/** The lounge's coffee table, as a model placement. The seats are built below. */
 export const MISSION_MODELS: readonly ModelPlacement[] = [
-  { model: 'sofa_02', x: LOUNGE.sofa.x, z: LOUNGE.sofa.z, rotationY: Math.PI },
   { model: 'modern_coffee_table_01', x: LOUNGE.table.x, z: LOUNGE.table.z, rotationY: 0 },
-  { model: 'modern_arm_chair_01', x: LOUNGE.chairs[0].x, z: LOUNGE.chairs[0].z, rotationY: Math.PI / 2 },
-  { model: 'modern_arm_chair_01', x: LOUNGE.chairs[1].x, z: LOUNGE.chairs[1].z, rotationY: -Math.PI / 2 },
-  ...CEO_GUEST_CHAIRS.map((c) => ({ model: 'modern_arm_chair_01', x: c.x, z: c.z, rotationY: Math.PI })),
 ];
