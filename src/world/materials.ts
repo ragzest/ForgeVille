@@ -420,6 +420,80 @@ export function tintedSurface(color: string, set: 'boucle' | 'carpet' | 'oakVene
 const rugCache = new Map<string, MeshStandardMaterial>();
 
 /** Carpet for one rug size on one floor, so the pile keeps its scale on every rug. */
+let herringbone: CanvasTexture | null | undefined;
+
+/** Herringbone plank width in metres; a texture repeat is eight plank widths square. */
+export const HERRINGBONE_PLANK = 0.09;
+
+/**
+ * Oak herringbone parquet (style guide v4, photo 2): planks four times as long
+ * as they are wide, each a touch different in tone, with fine grain and a dark
+ * joint. Painted in full colour.
+ */
+function herringboneTexture(): CanvasTexture | null {
+  if (herringbone !== undefined) return herringbone;
+  const W = 32;
+  const L = W * 4;
+  const size = W * 8;
+  const made = canvas2d(size, size);
+  if (!made) return (herringbone = null);
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#5a3f28';
+  ctx.fillRect(0, 0, size, size);
+  const tones = ['#b07f52', '#a5764b', '#ba895a', '#9c6e45', '#c08f5f'];
+  let n = 0;
+  const plank = (x: number, y: number, w: number, h: number) => {
+    n += 1;
+    // Draw each plank at every wrapped position so the tile repeats cleanly.
+    for (const ox of [-size, 0, size]) {
+      for (const oy of [-size, 0, size]) {
+        ctx.fillStyle = tones[Math.floor(hash(n * 3 + 1) * tones.length)] ?? '#b07f52';
+        ctx.fillRect(x + ox + 0.5, y + oy + 0.5, w - 1, h - 1);
+        ctx.fillStyle = 'rgba(70,45,25,0.18)';
+        const along = w > h;
+        for (let g = 0; g < 5; g++) {
+          const t = 3 + hash(n * 11 + g) * ((along ? h : w) - 6);
+          if (along) ctx.fillRect(x + ox + 2, y + oy + t, w - 4, 1);
+          else ctx.fillRect(x + ox + t, y + oy + 2, 1, h - 4);
+        }
+      }
+    }
+  };
+  for (let s = -3; s <= 3; s++) {
+    for (let k = -10; k <= 10; k++) {
+      const x = k * W + s * L;
+      const y = k * W - s * L;
+      if (x > size + L || y > size + L || x < -2 * L || y < -2 * L) continue;
+      plank(x, y, L, W);
+      plank(x, y + W, W, L);
+    }
+  }
+  herringbone = new CanvasTexture(canvas);
+  herringbone.colorSpace = SRGBColorSpace;
+  herringbone.wrapS = RepeatWrapping;
+  herringbone.wrapT = RepeatWrapping;
+  herringbone.anisotropy = 8;
+  return herringbone;
+}
+
+const herringboneCache = new Map<string, MeshStandardMaterial>();
+
+/** Herringbone oak for a floor patch this size, metres. Reusable for any room. */
+export function herringboneFloor(width: number, depth: number): MeshStandardMaterial {
+  const key = `${width.toFixed(2)}|${depth.toFixed(2)}`;
+  let material = herringboneCache.get(key);
+  if (!material) {
+    const base = herringboneTexture();
+    const map = base?.clone() ?? null;
+    const tile = HERRINGBONE_PLANK * 8;
+    map?.repeat.set(width / tile, depth / tile);
+    material = new MeshStandardMaterial({ color: '#ffffff', map, roughness: 0.42, metalness: 0 });
+    if (!map) material.color.set('#a5764b');
+    herringboneCache.set(key, material);
+  }
+  return material;
+}
+
 export function rugMaterial(
   theme: FloorTheme,
   width: number,
