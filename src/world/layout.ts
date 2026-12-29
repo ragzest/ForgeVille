@@ -334,6 +334,16 @@ export const PLANTS: readonly Point2[] = [
   { x: 5.3, z: 7.3 },
 ];
 
+/**
+ * Floor-standing decor (`decor.ts`): a bookshelf against the west wall, and a
+ * water cooler and recycling bins along the south wall beside the coffee cart.
+ */
+export const DECOR_FOOTPRINTS = {
+  bookshelf: { center: { x: -11.82, z: -5.8 }, width: 0.36, depth: 1.2 },
+  waterCooler: { center: { x: 1.35, z: 7.8 }, width: 0.34, depth: 0.34 },
+  bins: { center: { x: 2.25, z: 7.82 }, width: 0.74, depth: 0.3 },
+} as const satisfies Record<string, Footprint>;
+
 // ---------------------------------------------------------------------------
 // Player colliders: simple boxes in plan view. Perfect physics is not needed;
 // these keep the player out of walls and large furniture.
@@ -375,7 +385,8 @@ export function playerColliders(): Box2[] {
   };
   const plants = PLANTS.map((p) => boxOf({ center: p, width: PLANT_SIZE, depth: PLANT_SIZE }));
   const coffee = boxOf(COFFEE_CART);
-  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants];
+  const decor = Object.values(DECOR_FOOTPRINTS).map(boxOf);
+  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...decor];
 }
 
 /** Zones offered for travel, in toolbar order. Greenery is decoration only. */
