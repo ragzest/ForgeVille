@@ -56,7 +56,7 @@ export const CHAT_SPOT: Point2 = { x: MEETING_TABLE.center.x + 2.4, z: MEETING_T
 
 /** East–west aisle between the two desk rows, and the one south of the back row. */
 const MID_AISLE_Z = -0.85;
-const SOUTH_AISLE_Z = 2.3;
+export const SOUTH_AISLE_Z = 2.3;
 /** North–south gaps between back-row desks, for front-row agents to get through. */
 const ROW_GAPS_X: readonly number[] = [-5.9, -2.875, 0, 3.05];
 /** Front-row seats sit north of the middle aisle. */
@@ -89,17 +89,16 @@ export function seededRandom(seed: number): () => number {
   };
 }
 
-function dedupe(points: readonly Point2[]): Point2[] {
+export function dedupe(points: readonly Point2[]): Point2[] {
   return points.filter((p, i) => {
     const prev = points[i - 1];
     return !prev || Math.hypot(p.x - prev.x, p.z - prev.z) > 1e-3;
   });
 }
 
-/** Chair to the spot for an errand, keeping to the aisles. */
-export function errandPath(kind: ErrandKind, slot: Point2): Point2[] {
+/** Chair out to the aisle south of the desks, through the gaps between desks. Ends on `SOUTH_AISLE_Z`. */
+export function seatToSouthAisle(slot: Point2): Point2[] {
   const seat = seatOf(slot);
-  if (kind === 'stretch') return [seat, { x: seat.x, z: seat.z + 0.4 }];
   const toAisle: Point2[] = [seat];
   if (seat.z < FRONT_ROW_SEAT_Z) {
     // Front row: into the middle aisle, along to the nearest gap, then south.
@@ -108,6 +107,14 @@ export function errandPath(kind: ErrandKind, slot: Point2): Point2[] {
   } else {
     toAisle.push({ x: seat.x, z: SOUTH_AISLE_Z });
   }
+  return toAisle;
+}
+
+/** Chair to the spot for an errand, keeping to the aisles. */
+export function errandPath(kind: ErrandKind, slot: Point2): Point2[] {
+  const seat = seatOf(slot);
+  if (kind === 'stretch') return [seat, { x: seat.x, z: seat.z + 0.4 }];
+  const toAisle = seatToSouthAisle(slot);
   const spot = kind === 'coffee' ? COFFEE_SPOT : CHAT_SPOT;
   return dedupe([...toAisle, { x: spot.x, z: SOUTH_AISLE_Z }, spot]);
 }
@@ -190,4 +197,26 @@ export function errandAt(plan: ErrandPlan, t: number): ErrandFrame | null {
   const reversed = [...plan.path].reverse();
   const { position, yaw } = alongPath(reversed, back * length);
   return { kind: plan.kind, stage: 'back', position, yaw, progress: back };
+}
+
+/**
+ * Picks up a route from wherever the person is now: straight to the route
+ * point nearest them, then on along the route. For changes of plan mid-walk.
+ */
+export function rejoin(route: readonly Point2[], from: Point2): Point2[] {
+  let nearest = 0;
+  let best = Infinity;
+  route.forEach((p, i) => {
+    const d = Math.hypot(p.x - from.x, p.z - from.z);
+    if (d < best) {
+      best = d;
+      nearest = i;
+    }
+  });
+  return dedupe([from, ...route.slice(nearest)]);
+}
+
+/** Each person's own walking pace, metres per second: some stroll, some hurry. */
+export function walkPace(agentId: string): number {
+  return WALK_SPEED * (0.86 + (hashString(`pace|${agentId}`) % 1000) / 1000 * 0.3);
 }
