@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// This spec tests the graphics defaults, so it starts with nothing stored (the config seeds Low for the rest).
+test.use({ storageState: { cookies: [], origins: [] } });
+
 const toolbar = (page: Page) => page.getByRole('navigation', { name: 'Office navigation' });
 
 function collectErrors(page: Page): string[] {
