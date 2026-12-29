@@ -1,14 +1,15 @@
 import { useFrame, useThree } from '@react-three/fiber';
 import { useEffect, useMemo, useRef } from 'react';
-import { PerspectiveCamera, Vector3, type Mesh, type Quaternion } from 'three';
+import { PerspectiveCamera, Vector3, type Quaternion } from 'three';
 import { interactionStore } from '../../store/interaction.ts';
 import { navigationStore } from '../../store/navigation.ts';
 import { nearestTarget, type InteractionTarget } from '../interaction.ts';
 import { useFloorScene } from '../floorScene.ts';
 import { LIFT_ARRIVAL, PLAYER_SPAWN, playerColliders, zoneById } from '../layout.ts';
-import { GEOMETRIES, MATERIALS } from '../materials.ts';
 import { NO_INPUT, isKeyCaptureTarget, trackMovementKeys, type KeyTracker } from './input.ts';
-import { EASE, defaultOrbit, dragOrbit, easeFactor, eyeShot, glideLift, overviewShot, zoomOrbit, type Orbit, type Shot } from './camera.ts';
+import { EASE, defaultOrbit, dragOrbit, easeFactor, eyeShot, glideLift, overviewShot, thirdPersonShot, zoomOrbit, type Orbit, type Shot } from './camera.ts';
+import { Visitor } from './Visitor.tsx';
+import { visitorBody } from './visitorBody.ts';
 import { frameBesidePanel, type InspectShot } from './inspect.ts';
 import { EYE_HEIGHT, look, stepPlayer, yawToward, type Box2, type PlayerPose } from './movement.ts';
 
@@ -62,13 +63,12 @@ export function PlayerRig({ targets, colliders: given }: { targets: readonly Int
   const office = useMemo(() => playerColliders(), []);
   const colliders = given ?? office;
   const pose = useRef<PlayerPose>(persisted.pose);
-  const marker = useRef<Mesh>(null);
   const keys = useRef<KeyTracker | null>(null);
   const reported = useRef('');
   const { reducedMotion } = useFloorScene();
   /** Seconds left of slow, cinematic easing after a jump or view change. */
   const glide = useRef(0);
-  const lastView = useRef(navigationStore.getState().view);
+  const lastView = useRef('');
   const dragging = useRef<{ x: number; y: number } | null>(null);
   const placed = useRef(false);
   /** The close-up being shown while an object's panel is open, and which panel it was for. */
@@ -191,8 +191,10 @@ export function PlayerRig({ targets, colliders: given }: { targets: readonly Int
     persisted.pose = next;
 
     const { camera, gl, size } = state;
-    if (nav.view !== lastView.current) {
-      lastView.current = nav.view;
+    const thirdPerson = nav.thirdPerson && !overview;
+    const mode = `${nav.view}|${thirdPerson ? 'third' : 'first'}`;
+    if (mode !== lastView.current) {
+      lastView.current = mode;
       glide.current = EASE.glideSeconds;
     }
     const fov = camera instanceof PerspectiveCamera ? camera.fov : 72;
@@ -204,6 +206,8 @@ export function PlayerRig({ targets, colliders: given }: { targets: readonly Int
     } else if (overview) {
       persisted.orbit ??= defaultOrbit(aspect);
       shot = overviewShot(persisted.orbit, fov, aspect);
+    } else if (thirdPerson) {
+      shot = thirdPersonShot(next);
     } else {
       shot = eyeShot(next, EYE_HEIGHT);
     }
@@ -212,18 +216,18 @@ export function PlayerRig({ targets, colliders: given }: { targets: readonly Int
       snap: reducedMotion || !placed.current,
       timeConstant: glide.current > 0 ? EASE.glide : overview ? EASE.orbit : EASE.walk,
       // Rise over desks while gliding to a far-away zone at eye level.
-      lift: !overview && !closeUp && glide.current > 0,
+      lift: !overview && !closeUp && !thirdPerson && glide.current > 0,
     });
     placed.current = true;
     glide.current = Math.max(0, glide.current - dt);
 
-    // "You are here" marker, only visible from above.
-    const m = marker.current;
-    if (m) {
-      m.visible = overview;
-      m.position.set(next.x, 0.6, next.z);
-      m.rotation.set(-Math.PI / 2, 0, next.yaw, 'YXZ'); // the cone's tip points the way the player faces
-    }
+    // The visitor's own body: seen from the shoulder camera and from above, never from inside it.
+    const moved = Math.hypot(next.x - visitorBody.x, next.z - visitorBody.z) > 0.0005;
+    visitorBody.moving = moved && !overview;
+    visitorBody.x = next.x;
+    visitorBody.z = next.z;
+    visitorBody.yaw = next.yaw;
+    visitorBody.visible = overview || thirdPerson;
 
     // The store ignores repeats, so this only notifies when the focus changes.
     interactionStore.getState().setFocused(overview ? null : nearestTarget(next, targets));
@@ -236,9 +240,7 @@ export function PlayerRig({ targets, colliders: given }: { targets: readonly Int
     }
   });
 
-  return (
-    <mesh ref={marker} geometry={GEOMETRIES.cone} material={MATERIALS.markSuccess} scale={[0.7, 1.1, 0.7]} visible={false} />
-  );
+  return <Visitor still={reducedMotion} />;
 }
 
 /**

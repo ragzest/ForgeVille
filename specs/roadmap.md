@@ -66,6 +66,7 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | 12.2 | S12-02 | CC0 textures for floors, rugs, desks, and ceilings | done |
 | 12.3 | S12-04 | Realistic rigged people and photographed office light | done |
 | 12.4 | S12-03 | Realistic furniture, contact shadows, and dark glass signage | done |
+| 12.5 | S12-08 | Ambient occlusion and window-only sunlight | done |
 
 ## Milestone 0.7 — projects and GitHub
 
@@ -88,7 +89,7 @@ Presentation only. Makes the office explorable like a premium simulation: realis
 | 14.1 | CAM-01 | Realistic interface: full-window office, glass HUD, Inter | done |
 | 14.2 | CAM-02 | Smooth camera, gliding travel, cinematic overview | done |
 | 14.3 | CAM-03 | Click agents, desks, tablets and tasks to inspect them | done |
-| 14.4 | CAM-04 | Third-person camera | todo |
+| 14.4 | CAM-04 | Third-person camera | done |
 
 ## Milestone 1 — not started
 

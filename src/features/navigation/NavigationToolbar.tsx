@@ -32,6 +32,8 @@ export function NavigationToolbar({ webgl }: Props) {
   const rideTo = useNavigation((s) => s.rideTo);
   const followClock = useNavigation((s) => s.followClock);
   const setFollowClock = useNavigation((s) => s.setFollowClock);
+  const thirdPerson = useNavigation((s) => s.thirdPerson);
+  const setThirdPerson = useNavigation((s) => s.setThirdPerson);
 
   return (
     <nav className="nav-toolbar" aria-label="Office navigation">
@@ -71,6 +73,20 @@ export function NavigationToolbar({ webgl }: Props) {
       )}
       {/* Floors and settings stay together at the right end, even when the toolbar wraps. */}
       <div className="nav-cluster">
+        {webgl && view === 'walk' && (
+          <div className="nav-group" role="group" aria-label="Camera">
+            <button
+              type="button"
+              aria-pressed={thirdPerson}
+              title="Walk with the camera over your shoulder (V)"
+              onClick={() => {
+                setThirdPerson(!thirdPerson);
+              }}
+            >
+              Third person
+            </button>
+          </div>
+        )}
       <div className="nav-group nav-floors" role="group" aria-label="Floor">
         {BUILDING.map((f) => (
           <button

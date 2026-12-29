@@ -29,6 +29,8 @@ export interface NavigationState {
   readonly arrivalSeq: number;
   /** True while something on screen can play lift rides (the 3D office, motion allowed). */
   readonly liftAnimated: boolean;
+  /** Walking with a shoulder camera behind a visible visitor instead of first person. Off by default. */
+  readonly thirdPerson: boolean;
   readonly setView: (view: OfficeView) => void;
   /** Highlights a zone without moving the player (the 2D list). */
   readonly selectZone: (zone: ZoneId) => void;
@@ -47,6 +49,7 @@ export interface NavigationState {
   readonly finishRide: () => void;
   readonly setLiftAnimated: (on: boolean) => void;
   readonly setFollowClock: (on: boolean) => void;
+  readonly setThirdPerson: (on: boolean) => void;
 }
 
 export const INITIAL_NAVIGATION = {
@@ -59,6 +62,7 @@ export const INITIAL_NAVIGATION = {
   ride: null,
   arrivalSeq: 0,
   liftAnimated: false,
+  thirdPerson: false,
 } as const;
 
 /** Dev only: `?floor=roof` (any floor id) starts on that floor, for screenshots. */
@@ -111,6 +115,9 @@ export function createNavigationStore() {
     },
     setFollowClock: (on) => {
       if (get().followClock !== on) set({ followClock: on });
+    },
+    setThirdPerson: (on) => {
+      if (get().thirdPerson !== on) set({ thirdPerson: on });
     },
   }));
 }

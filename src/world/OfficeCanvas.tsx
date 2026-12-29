@@ -12,11 +12,14 @@ import { portfolio } from '../office/portfolio.ts';
 import { STATUS_TARGET } from '../features/mission-control/missionControl.ts';
 import { floorSky } from './dayCycle.ts';
 import { Characters } from './characters/Characters.tsx';
+import { MeetingRoom } from './meeting/MeetingRoom.tsx';
+import { meetingRoomModel } from './meeting/meetingRoom.ts';
 import { characterModels } from './characters/models.ts';
 import { floorDesks } from './deskViews.ts';
 import { Furniture } from './Furniture.tsx';
 import { GameProps } from './games/GameProps.tsx';
 import { gameTargets, isGameId } from '../games/catalog.ts';
+import { AmbientOcclusion } from './AmbientOcclusion.tsx';
 import { GlowPass } from './GlowPass.tsx';
 import { interactionTargets } from './interaction.ts';
 import { lockPointer } from './interactable.ts';
@@ -28,7 +31,7 @@ import { Lights, Outside } from './Outside.tsx';
 import { EYE_HEIGHT } from './player/movement.ts';
 import { PlayerRig } from './player/PlayerRig.tsx';
 import { PerfProbe } from './PerfProbe.tsx';
-import { TIER_RULES, effectiveDpr, isSoftwareRenderer } from './quality.ts';
+import { TIER_RULES, effectiveDpr, forcesAmbientOcclusion, isSoftwareRenderer } from './quality.ts';
 import { QualityContext } from './qualityContext.ts';
 import { boardForLevel, boardKey } from './board/officeBoard.ts';
 import { useOfficeState } from '../office/useOfficeState.ts';
@@ -82,6 +85,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     return {
       desks,
       characters: vacant ? [] : characterModels(here, reducedMotion),
+      meetingRoom: vacant || floor.kind !== 'project' ? null : meetingRoomModel(here),
       targets:
         floor.kind === 'mission-control'
           ? [...interactionTargets([], VACANT_FLOOR_LANDMARKS), { id: STATUS_TARGET.id, label: 'Mission control wall', footprint: VIDEO_WALL_FOOTPRINT }]
@@ -144,8 +148,9 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
       onCreated={(state) => {
         canvasRef.current = state.gl.domElement;
         const ctx = state.gl.getContext();
+        // Recent Chrome reports the real renderer as RENDERER; older browsers need the debug extension.
         const info = ctx.getExtension('WEBGL_debug_renderer_info');
-        const renderer = info ? String(ctx.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+        const renderer = `${String(ctx.getParameter(ctx.RENDERER))} ${info ? String(ctx.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''}`;
         setSoftware(isSoftwareRenderer(renderer));
         onReady();
       }}
@@ -175,12 +180,15 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
               <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
               <Decor desks={scene.desks} />
               <GameProps />
+              {scene.meetingRoom ? <MeetingRoom model={scene.meetingRoom} /> : null}
               <Characters characters={scene.characters} />
             </>
           )}
           <PlayerRig targets={scene.targets} colliders={colliders} />
           <SceneAudit />
           <PerfProbe auto={auto} tier={tier} />
+          {/* Software rendering (no GPU) would pay double for a subtle effect: skip it there, unless `?debug=ao`. */}
+      {rules.ao && (!software || forcesAmbientOcclusion(window.location.search)) && <AmbientOcclusion glow={rules.glow} />}
           {rules.glow && <GlowPass />}
         </LiveSkyProvider>
       </FloorSceneProvider>
