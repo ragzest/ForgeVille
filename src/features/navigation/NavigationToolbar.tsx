@@ -3,7 +3,7 @@ import { openBoard } from '../board/openBoard.ts';
 import { openQa } from '../qa/openQa.ts';
 import { openMissionControl } from '../mission-control/missionControl.ts';
 import { useNavigation, type OfficeView } from '../../store/navigation.ts';
-import { BUILDING, floorBadge, floorById, floorTitle } from '../../world/building.ts';
+import { floorBadge, floorById, floorTitle, useBuilding } from '../../world/building.ts';
 import { TRAVEL_ZONES, zoneById } from '../../world/layout.ts';
 import { QualityMenu } from '../quality/QualityMenu.tsx';
 
@@ -34,6 +34,7 @@ export function NavigationToolbar({ webgl }: Props) {
   const setFollowClock = useNavigation((s) => s.setFollowClock);
   const thirdPerson = useNavigation((s) => s.thirdPerson);
   const setThirdPerson = useNavigation((s) => s.setThirdPerson);
+  const building = useBuilding();
 
   return (
     <nav className="nav-toolbar" aria-label="Office navigation">
@@ -88,7 +89,7 @@ export function NavigationToolbar({ webgl }: Props) {
           </div>
         )}
       <div className="nav-group nav-floors" role="group" aria-label="Floor">
-        {BUILDING.map((f) => (
+        {building.map((f) => (
           <button
             key={f.id}
             type="button"

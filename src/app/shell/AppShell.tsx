@@ -15,7 +15,10 @@ import { useWorkflow, useWorkflowStore } from '../../store/context.ts';
 import { readScenarioQuery } from '../scenarioQuery.ts';
 import { switchScenario } from '../switchScenario.ts';
 import { themeCssVars } from '../../ui/themes.ts';
-import { floorAudience, floorBadge, floorById, floorTitle, occupantOf } from '../../world/building.ts';
+import { useBuildingSync } from '../../features/building/useBuildingSync.ts';
+import { useOfficeState } from '../../office/useOfficeState.ts';
+import { projectOnFloor } from '../../office/officeState.ts';
+import { useBuilding, floorAudience, floorBadge, floorById, floorTitle, occupantOf } from '../../world/building.ts';
 import { skyPhase } from '../../world/dayCycle.ts';
 import { ErrorView, FallbackView, LoadingView, OfficeView } from './ShellViews.tsx';
 
@@ -41,6 +44,8 @@ export function AppShell({ environment }: AppShellProps) {
   // The query string as last written, so a switch keeps the other parameters.
   const search = useRef(env.search);
   const workflow = useWorkflowStore();
+  // One floor per project when the user has their own projects.
+  useBuildingSync();
   // The Kanban board game scores merges wherever they happen.
   useEffect(() => watchShips(workflow), [workflow]);
   const changeScenario = useCallback(
@@ -91,8 +96,11 @@ export function AppShell({ environment }: AppShellProps) {
   }, []);
 
   // The page chrome takes the current floor's accent.
+  useBuilding();
   const floor = floorById(useNavigation((s) => s.floor));
-  const occupant = useWorkflow((s) => occupantOf(s.snapshot, floor.id)?.name ?? null);
+  const office = useOfficeState();
+  const simulatedOccupant = useWorkflow((s) => occupantOf(s.snapshot, floor.id)?.name ?? null);
+  const occupant = office.mode === 'live' ? (floor.kind === 'project' ? (projectOnFloor(office, floor.level)?.name ?? null) : null) : simulatedOccupant;
   // Once the user has projects, the header says what is real.
   const liveProjects = useProjects((s) => s.projects.length);
   // With "Follow the clock" on, the page says which part of the day the sky shows.
@@ -137,7 +145,7 @@ export function AppShell({ environment }: AppShellProps) {
           <p className="shell-tag">
             {liveProjects > 0 ? (
               <>
-                <span className="live-tag">Live</span> {liveProjects === 1 ? '1 project' : `${String(liveProjects)} projects`} from GitHub. The 3D floors still show the simulated demo.
+                <span className="live-tag">Live</span> {liveProjects === 1 ? '1 project' : `${String(liveProjects)} projects`} from GitHub, one floor each.
               </>
             ) : (
               <>

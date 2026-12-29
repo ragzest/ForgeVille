@@ -1,7 +1,9 @@
 import { useInteraction } from '../../store/interaction.ts';
 import { useNavigation } from '../../store/navigation.ts';
 import { useWorkflow } from '../../store/context.ts';
-import { GROUND_FLOOR, ROOFTOP, buildingDirectory, floorAudience, floorBadge, floorSummary, floorSummaryText, floorTitle } from '../../world/building.ts';
+import { projectOnFloor } from '../../office/officeState.ts';
+import { useOfficeState } from '../../office/useOfficeState.ts';
+import { GROUND_FLOOR, buildingDirectory, floorAudience, floorBadge, floorSummary, floorSummaryText, floorTitle, useBuilding } from '../../world/building.ts';
 
 /**
  * The elevator: every floor, its theme, who works there, and a live summary
@@ -14,7 +16,18 @@ export function ElevatorPanel({ title }: { title: string }) {
   const rideTo = useNavigation((s) => s.rideTo);
   const close = useInteraction((s) => s.close);
   // Top floor first, like a real elevator panel.
-  const floors = [{ floor: ROOFTOP, project: null }, ...[...buildingDirectory(snapshot)].reverse(), { floor: GROUND_FLOOR, project: null }];
+  const office = useOfficeState();
+  const building = useBuilding();
+  const roof = building[building.length - 1] ?? GROUND_FLOOR;
+  // Live buildings name the user's projects; the demo names the simulated teams.
+  const floors = [
+    { floor: roof, project: null },
+    ...[...buildingDirectory(snapshot)].reverse().map(({ floor, project }) => ({
+      floor,
+      project: office.mode === 'live' ? (projectOnFloor(office, floor.level) ?? null) : project,
+    })),
+    { floor: GROUND_FLOOR, project: null },
+  ];
 
   return (
     <section className="panel elevator-panel" role="dialog" aria-modal="false" aria-labelledby="interaction-panel-title">

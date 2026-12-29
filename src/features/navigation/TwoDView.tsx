@@ -11,6 +11,7 @@ import { STATUS_TARGET, openMissionControl } from '../mission-control/missionCon
 import { statusTiles } from '../../world/screens/displays.ts';
 import { CHECK_STATUS, qaDisplay } from '../../world/screens/qa.ts';
 import { useOfficeState } from '../../office/useOfficeState.ts';
+import { projectOnFloor } from '../../office/officeState.ts';
 import { OFFICE_EMPTY_COPY, PRIORITY_WORDS, assigneeLine, boardForLevel } from '../../world/board/officeBoard.ts';
 import { deskId } from '../desks/deskDetails.ts';
 import { floorById, floorSnapshot, floorTitle, occupantOf } from '../../world/building.ts';
@@ -45,6 +46,9 @@ export function TwoDView() {
   const here = floorSnapshot(snapshot, listed.id);
   const office = useOfficeState();
   const board = boardForLevel(office, floorById(floorId).level, floorById(floorId).theme.name, true);
+  // A live building lists the people GitHub shows on this floor's project, never the simulated team.
+  const liveProject = office.mode === 'live' ? projectOnFloor(office, floorById(floorId).level) : null;
+  const liveDesks = office.mode === 'live' ? (liveProject?.desks ?? []) : null;
   const qa = qaDisplay(here);
   const tiles = statusTiles(here);
 
@@ -98,8 +102,34 @@ export function TwoDView() {
             {home.name} team · {floorTitle(listed)}
           </p>
         )}
+        {liveDesks && (
+          <p className="two-d-muted">
+            {liveProject ? `${liveProject.name} · people GitHub shows on open work` : 'Nobody works on this floor yet.'}
+          </p>
+        )}
         <ul className="two-d-list">
-          {here.agents.map((agent) => {
+          {liveDesks?.map((desk) => {
+            const label = deskLabel(desk.tablet.name);
+            return (
+              <li key={desk.id} className={selectedZone === 'desks' ? 'two-d-agent is-highlighted' : 'two-d-agent'}>
+                <span>
+                  <strong>{desk.tablet.name}</strong> <span className="two-d-muted">{desk.tablet.statusLabel}</span>
+                </span>
+                <button
+                  type="button"
+                  className="zone-button"
+                  aria-pressed={openId === desk.id}
+                  aria-label={`Open ${label}`}
+                  onClick={() => {
+                    interactionStore.getState().activate({ id: desk.id, label });
+                  }}
+                >
+                  Open desk
+                </button>
+              </li>
+            );
+          })}
+          {!liveDesks && here.agents.map((agent) => {
             const id = deskId(agent.id);
             const label = deskLabel(agent.name);
             return (

@@ -44,6 +44,16 @@ export function statusTilesFrom(m: MissionControlMetrics): StatusTile[] {
   ];
 }
 
+/** A live project's four numbers, from its GitHub board (`portfolio()`), never from the simulation. */
+export function liveStatusTiles(row: { readonly counts: { readonly in_progress: number; readonly in_review: number; readonly blocked: number }; readonly openPullRequests: number }): StatusTile[] {
+  return [
+    { label: 'In progress', value: String(row.counts.in_progress), tone: 'success' },
+    { label: 'In review', value: String(row.counts.in_review), tone: 'review' },
+    { label: 'Blocked', value: String(row.counts.blocked), tone: row.counts.blocked > 0 ? 'danger' : 'neutral' },
+    { label: 'Open PRs', value: String(row.openPullRequests), tone: 'neutral' },
+  ];
+}
+
 export function statusTiles(snapshot: WorkflowSnapshot): StatusTile[] {
   return statusTilesFrom(missionControlMetrics(snapshot));
 }
@@ -144,7 +154,7 @@ const TILE_TONE: Readonly<Record<StatusTile['tone'], string>> = {
 };
 
 /** Project status display: the project name and four big numbers. */
-export function paintStatus(title: string, tiles: readonly StatusTile[]): CanvasTexture | null {
+export function paintStatus(title: string, tiles: readonly StatusTile[], source = 'Simulated metrics'): CanvasTexture | null {
   const made = surface(1040, 380);
   if (!made) return null;
   const [canvas, ctx] = made;
@@ -156,7 +166,7 @@ export function paintStatus(title: string, tiles: readonly StatusTile[]): Canvas
   ctx.fillStyle = '#8a8aa8';
   ctx.font = `500 22px ${UI_FONT}`;
   ctx.textAlign = 'right';
-  ctx.fillText('Simulated metrics', canvas.width - 32, 50);
+  ctx.fillText(source, canvas.width - 32, 50);
   ctx.textAlign = 'left';
   const w = (canvas.width - 64 - 3 * 16) / 4;
   tiles.forEach((tile, i) => {

@@ -9,6 +9,7 @@ import { OtherFloorPanel } from '../building/OtherFloorPanel.tsx';
 import { useNavigation } from '../../store/navigation.ts';
 import { floorOfAgent } from '../../world/building.ts';
 import { DeskPanel } from '../desks/DeskPanel.tsx';
+import { LiveDeskPanel } from '../desks/LiveDeskPanel.tsx';
 import { MissionControlPanel } from '../mission-control/MissionControlPanel.tsx';
 import { STATUS_TARGET } from '../mission-control/missionControl.ts';
 import { agentIdFromDesk } from '../desks/deskDetails.ts';
@@ -53,6 +54,7 @@ export function InteractionPanel() {
   const close = useInteraction((s) => s.close);
   if (!open) return null;
   const agentId = agentIdFromDesk(open.id);
+  if (agentId?.startsWith('gh:')) return <LiveDeskPanel key={open.id} deskId={open.id} title={open.label} />;
   if (agentId !== null) return <DeskRoute agentId={agentId} title={open.label} />;
   if (isGameId(open.id)) {
     return (

@@ -1,5 +1,7 @@
 import { missionControlMetrics, projectSnapshot, type Agent, type Project, type Task, type WorkflowSnapshot } from '../domain/index.ts';
-import { FLOOR_THEMES, type FloorTheme, type FloorThemeId } from '../ui/themes.ts';
+import { useStore } from 'zustand';
+import { createStore } from 'zustand/vanilla';
+import { FLOOR_THEMES, FLOOR_THEME_IDS, type FloorTheme, type FloorThemeId } from '../ui/themes.ts';
 
 /**
  * The ForgeVille building: a stack of floors that share one floor plan
@@ -11,7 +13,8 @@ import { FLOOR_THEMES, type FloorTheme, type FloorThemeId } from '../ui/themes.t
  * in the snapshot.
  */
 
-export type FloorId = FloorThemeId | 'ground' | 'roof';
+/** Levels 1-4 keep their theme names; higher project floors are `floor-5`, `floor-6`, ... */
+export type FloorId = FloorThemeId | 'ground' | 'roof' | `floor-${number}`;
 
 /** Mission control on the ground floor, project floors above it, and a rooftop terrace on top. */
 export type FloorKind = 'mission-control' | 'project' | 'rooftop';
@@ -24,13 +27,19 @@ export interface Floor {
   readonly theme: FloorTheme;
 }
 
-/** The project floors, bottom to top. */
-export const FLOORS: readonly Floor[] = (['workshop', 'greenhouse', 'night-studio', 'ember-forge'] as const).map((id, i) => ({
-  id,
-  kind: 'project',
-  level: i + 1,
-  theme: FLOOR_THEMES[id],
-}));
+/** The demo building's project floor count; live buildings have one per project level. */
+export const DEFAULT_PROJECT_FLOORS = 4;
+
+/** Project floor at a level: the four themes repeat going up. */
+export function projectFloor(level: number): Floor {
+  const themeId = FLOOR_THEME_IDS[(level - 1) % FLOOR_THEME_IDS.length] ?? 'workshop';
+  return { id: level <= FLOOR_THEME_IDS.length ? themeId : (`floor-${String(level)}` as FloorId), kind: 'project', level, theme: FLOOR_THEMES[themeId] };
+}
+
+const projectFloorsOf = (count: number): Floor[] => Array.from({ length: Math.max(1, count) }, (_, i) => projectFloor(i + 1));
+
+/** The demo building's project floors, bottom to top. */
+export const FLOORS: readonly Floor[] = projectFloorsOf(DEFAULT_PROJECT_FLOORS);
 
 /**
  * The ground floor: mission control for the CEO and the owner. It shares the
@@ -67,6 +76,47 @@ export const ROOFTOP: Floor = {
   },
 };
 
+function rooftopAt(level: number): Floor {
+  return level === ROOFTOP.level ? ROOFTOP : { ...ROOFTOP, level };
+}
+
+/**
+ * How many project floors the building has, and whether it shows live
+ * projects. Set from OfficeState (`BuildingSync`): the demo keeps four
+ * floors; a live building has one floor per project level, and no
+ * simulated team works in it.
+ */
+export interface BuildingShape {
+  readonly projectFloors: number;
+  readonly live: boolean;
+}
+
+export const buildingStore = createStore<BuildingShape>(() => ({ projectFloors: DEFAULT_PROJECT_FLOORS, live: false }));
+
+export function setBuildingShape(shape: BuildingShape): void {
+  const now = buildingStore.getState();
+  const projectFloors = Math.max(1, Math.round(shape.projectFloors));
+  if (now.projectFloors !== projectFloors || now.live !== shape.live) buildingStore.setState({ projectFloors, live: shape.live });
+}
+
+const cache = new Map<number, readonly Floor[]>();
+
+/** Every floor the lift serves now, bottom to top. */
+export function buildingFloors(projectFloors: number = buildingStore.getState().projectFloors): readonly Floor[] {
+  let floors = cache.get(projectFloors);
+  if (!floors) {
+    const ups = projectFloors === DEFAULT_PROJECT_FLOORS ? FLOORS : projectFloorsOf(projectFloors);
+    floors = [GROUND_FLOOR, ...ups, rooftopAt(ups.length + 1)];
+    cache.set(projectFloors, floors);
+  }
+  return floors;
+}
+
+/** The current building, re-rendering when its shape changes. */
+export function useBuilding(): readonly Floor[] {
+  return buildingFloors(useStore(buildingStore, (s) => s.projectFloors));
+}
+
 /** Who a floor is for, when no project team works there. */
 export function floorAudience(floor: Floor): string | null {
   if (floor.kind === 'mission-control') return 'CEO and owner';
@@ -74,19 +124,21 @@ export function floorAudience(floor: Floor): string | null {
   return null;
 }
 
-/** Every floor the lift serves, bottom to top. */
+/** The demo building, bottom to top. */
 export const BUILDING: readonly Floor[] = [GROUND_FLOOR, ...FLOORS, ROOFTOP];
 
-/** "G", "1"…"4", "R": the lift button for a level. */
-export function levelBadge(level: number): string {
+/** "G", "1"…"N", "R": the lift button for a level. */
+export function levelBadge(level: number, projectFloors: number = buildingStore.getState().projectFloors): string {
   if (level <= 0) return 'G';
-  if (level >= FLOORS.length + 1) return 'R';
+  if (level >= projectFloors + 1) return 'R';
   return String(level);
 }
 
 /** The lift button for a floor. */
 export function floorBadge(floor: Floor): string {
-  return levelBadge(floor.level);
+  if (floor.kind === 'rooftop') return 'R';
+  if (floor.kind === 'mission-control') return 'G';
+  return String(floor.level);
 }
 
 export const DEFAULT_FLOOR: FloorId = 'workshop';
@@ -97,7 +149,7 @@ export const STOREY_HEIGHT = 3.6;
 const FIRST_FLOOR: Floor = { id: 'workshop', kind: 'project', level: 1, theme: FLOOR_THEMES.workshop };
 
 export function floorById(id: FloorId): Floor {
-  return BUILDING.find((f) => f.id === id) ?? FIRST_FLOOR;
+  return buildingFloors().find((f) => f.id === id) ?? FIRST_FLOOR;
 }
 
 export interface FloorOccupancy {
@@ -108,7 +160,11 @@ export interface FloorOccupancy {
 
 /** Every floor with the project that occupies it. Projects beyond the top floor get none. */
 export function buildingDirectory(snapshot: Pick<WorkflowSnapshot, 'projects'>): FloorOccupancy[] {
-  return FLOORS.map((floor, i) => ({ floor, project: snapshot.projects[i] ?? null }));
+  // A live building shows the user's projects only: no simulated team moves in.
+  const live = buildingStore.getState().live;
+  return buildingFloors()
+    .filter((f) => f.kind === 'project')
+    .map((floor, i) => ({ floor, project: live ? null : (snapshot.projects[i] ?? null) }));
 }
 
 export function occupantOf(snapshot: Pick<WorkflowSnapshot, 'projects'>, floorId: FloorId): Project | null {

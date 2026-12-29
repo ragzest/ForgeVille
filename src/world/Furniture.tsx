@@ -171,11 +171,11 @@ function QaStation({ at, index }: { at: Point2; index: number }) {
   );
 }
 
-function StatusDisplay({ title, tiles, statusKey }: { title: string; tiles: readonly StatusTile[]; statusKey: string }) {
+function StatusDisplay({ title, tiles, statusKey, source }: { title: string; tiles: readonly StatusTile[]; statusKey: string; source?: string }) {
   const { footprint } = landmark('status-display');
   const { materials } = useFloorScene();
   const handlers = useInteract(landmark('status-display'));
-  const texture = usePaintedTexture(statusKey, () => paintStatus(title, tiles));
+  const texture = usePaintedTexture(statusKey, () => paintStatus(title, tiles, source));
   return (
     <group name="status-display" userData={{ interactiveId: 'status-display' }} {...handlers} position={[footprint.center.x, 0, footprint.center.z]}>
       <Solid material={materials.trim} position={[0, 0.04, 0]} scale={[footprint.width * 0.5, 0.08, footprint.depth]} />
@@ -284,7 +284,7 @@ export interface FurnitureProps {
   /** `selected` is the task outlined on the wall; `key` changes whenever the painted board would. */
   board: { board: OfficeBoard; selected: string | null; key: string };
   qa: { display: QaDisplay; key: string };
-  status: { title: string; tiles: readonly StatusTile[]; key: string };
+  status: { title: string; tiles: readonly StatusTile[]; key: string; source?: string };
 }
 
 export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) {
@@ -296,7 +296,7 @@ export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) 
       ))}
       <KanbanWall board={board.board} selected={board.selected} boardKey={board.key} />
       <QaLab qa={qa.display} qaKey={qa.key} />
-      <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} />
+      <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} {...(status.source ? { source: status.source } : {})} />
       <Reception plaque={plaque} />
       <MeetingArea />
       <Posters />
