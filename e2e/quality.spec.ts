@@ -20,8 +20,8 @@ async function ready(page: Page, url: string) {
 const canvasQuality = (page: Page) => page.getByTestId('office-canvas').locator('[data-quality]');
 
 test('quality is Medium by default, and a choice applies at once and survives a reload', async ({ page }) => {
-  // Two full loads and a floor ride on software WebGL: slow on CI runners.
-  test.slow();
+  // Two full loads of the 3D office and a floor ride under CI's software WebGL.
+  test.setTimeout(120_000);
   const errors = collectErrors(page);
   await ready(page, '/');
   const settings = toolbar(page).getByRole('button', { name: 'Graphics: Medium' });
@@ -58,8 +58,6 @@ test('Auto steps down when the frame rate stays low, and says so', async ({ page
 });
 
 test('?debug=perf shows a frame-time readout', async ({ page }) => {
-  // Two full loads on software WebGL.
-  test.slow();
   await ready(page, '/?debug=perf');
   await expect(page.getByTestId('perf-readout')).toContainText(/\d+(\.\d)? ms · \d+ fps · \d+ calls/, { timeout: 10_000 });
   await ready(page, '/');

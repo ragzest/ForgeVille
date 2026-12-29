@@ -47,3 +47,13 @@ Poly Haven glTF models, simplified with meshoptimizer (about 10k and 6k triangle
 | --- | --- | --- |
 | `potted_plant_01.glb` | [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) by Rico Cilliers, Poly Haven | CC0 |
 | `potted_plant_02.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) by Rico Cilliers, Poly Haven | CC0 |
+
+## Ground: `ground/`
+
+Poly Haven diffuse maps at 1K, resized to 512 px WebP (the grass shifted greener and the paving desaturated a little).
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `grass.webp` | [Leafy Grass](https://polyhaven.com/a/leafy_grass) by Charlotte Baglioni, Poly Haven | CC0 |
+| `asphalt.webp` | [Clean Asphalt](https://polyhaven.com/a/clean_asphalt) by Dimitrios Savva, Poly Haven | CC0 |
+| `pavement.webp` | [Concrete Pavement](https://polyhaven.com/a/concrete_pavement) by Charlotte Baglioni, Poly Haven | CC0 |
