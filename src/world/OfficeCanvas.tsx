@@ -31,7 +31,10 @@ import { Lights, Outside } from './Outside.tsx';
 import { EYE_HEIGHT } from './player/movement.ts';
 import { PlayerRig } from './player/PlayerRig.tsx';
 import { PerfProbe } from './PerfProbe.tsx';
-import { TIER_RULES, effectiveDpr, forcesAmbientOcclusion, isSoftwareRenderer } from './quality.ts';
+import { TIER_RULES, effectiveDpr, forcesAmbientOcclusion, isPhone, isSoftwareRenderer } from './quality.ts';
+
+const PHONE =
+  typeof window !== 'undefined' && typeof window.matchMedia === 'function' && isPhone(window.matchMedia('(pointer: coarse)').matches, window.screen.width, window.screen.height);
 import { QualityContext } from './qualityContext.ts';
 import { boardForLevel, boardKey } from './board/officeBoard.ts';
 import { useOfficeState } from '../office/useOfficeState.ts';
@@ -142,7 +145,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     <Canvas
       frameloop={playing ? 'never' : 'always'}
       shadows={{ type: PCFShadowMap }}
-      dpr={effectiveDpr(rules.dpr, software)}
+      dpr={effectiveDpr(rules.dpr, software, PHONE)}
       gl={{ toneMapping: ACESFilmicToneMapping, antialias: true }}
       camera={{ position: [PLAYER_SPAWN.x, EYE_HEIGHT, PLAYER_SPAWN.z], fov: 72, near: 0.05, far: 900 }}
       onCreated={(state) => {
