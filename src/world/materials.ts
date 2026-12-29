@@ -24,6 +24,7 @@ import { COLORS } from '../ui/tokens.ts';
 import type { FloorTheme, FloorThemeId } from '../ui/themes.ts';
 import { FLOOR } from './layout.ts';
 import { workstationGeometries } from './workstationGeometry.ts';
+import { upholsteryGeometries } from './upholsteryGeometry.ts';
 import { SURFACE_SETS, surfaceMaps, tint, type SurfaceSet } from './textures.ts';
 
 /**
@@ -398,6 +399,24 @@ export function ceilingFixtureMaterials(theme: FloorTheme) {
   };
 }
 
+const fabricCache = new Map<string, MeshStandardMaterial>();
+
+/**
+ * A photographic surface tinted to `color`, its texture repeated `repeat`
+ * times across a part's UVs: bouclé wool upholstery by default, or a rug's
+ * pile ('carpet') or oak veneer. Fabric stays matte, never glossy.
+ */
+export function tintedSurface(color: string, set: 'boucle' | 'carpet' | 'oakVeneer' = 'boucle', repeat = 3): MeshStandardMaterial {
+  const key = `${color}|${set}|${repeat.toFixed(2)}`;
+  let material = fabricCache.get(key);
+  if (!material) {
+    const size = SURFACE_SETS[set].size;
+    material = textured(color, SURFACE_SETS[set], repeat * size, repeat * size, set === 'oakVeneer' ? 0.5 : 1);
+    fabricCache.set(key, material);
+  }
+  return material;
+}
+
 const rugCache = new Map<string, MeshStandardMaterial>();
 
 /** Carpet for one rug size on one floor, so the pile keeps its scale on every rug. */
@@ -581,6 +600,8 @@ export const GEOMETRIES = {
   plane: new PlaneGeometry(1, 1),
   /** Unit-height cylinder, radius 0.5. */
   cylinder: new CylinderGeometry(0.5, 0.5, 1, 16),
+  /** Smooth cylinder, radius 0.5, height 1, for big round tops and rugs seen up close. */
+  disc: new CylinderGeometry(0.5, 0.5, 1, 48),
   /** 1×1×1 box with softened edges, for cushions, tops, and casings. */
   rounded: new RoundedBoxGeometry(1, 1, 1, 1, 0.12),
   /** Irregular rounded lump, radius 0.5: hedges, tree crowns, soil. */
@@ -591,6 +612,7 @@ export const GEOMETRIES = {
   /** Low-poly sphere, radius 0.5, for small round parts seen from afar (casters, knobs). */
   pebble: new SphereGeometry(0.5, 8, 5),
   ...workstationGeometries(),
+  ...upholsteryGeometries(),
   /** Unit-height cone, radius 0.5. */
   cone: new ConeGeometry(0.5, 1, 12),
   /** Capsule, radius 0.5, total height 2 (a 1-unit body plus two rounded caps). */

@@ -1,6 +1,6 @@
 import type { AgentId, Task, WorkflowEvent, WorkflowSnapshot } from '../../domain/index.ts';
-import { GLASS_PARTITIONS, MEETING_TABLE, type Point2 } from '../layout.ts';
-import { dedupe, seatOf, yawToward } from './errands.ts';
+import { GLASS_PARTITIONS, MEETING_CHAIRS, MEETING_TABLE, type Point2 } from '../layout.ts';
+import { dedupe, seatOf } from './errands.ts';
 import { findRoute } from './routes.ts';
 
 /**
@@ -88,37 +88,37 @@ export function roomMeeting(snapshot: WorkflowSnapshot, team: readonly AgentId[]
 // ---------------------------------------------------------------------------
 // Where attendees sit and how they get there.
 
-/** Chairs in the order they fill: the far side first, so people face the door and each other. */
-export const CHAIR_ORDER: readonly number[] = [4, 1, 5, 2, 3, 0];
+/**
+ * Chairs (`MEETING_CHAIRS`) in the order they fill: the south side first, so
+ * people face the door and each other, then the north side, then the ends.
+ */
+export const CHAIR_ORDER: readonly number[] = [4, 1, 3, 0, 5, 2, 6, 7];
 
-/** Distance from the table centre to a seated person (the chair sits a little further out). */
-const SEATED_R = MEETING_TABLE.radius + 0.32;
-/** A walkway round the outside of the chairs. */
-const RING_R = MEETING_TABLE.radius + 0.88;
-
-function onCircle(angle: number, r: number): Point2 {
-  return { x: MEETING_TABLE.center.x + Math.sin(angle) * r, z: MEETING_TABLE.center.z + Math.cos(angle) * r };
-}
+/** How far a seated person sits forward of the chair's centre, towards the table. */
+const SIT_FORWARD = 0.12;
 
 /** The meeting room's doorway: the gap in its north glass wall. */
 export function meetingDoor(): Point2 {
   const north = GLASS_PARTITIONS.find((p) => p.id === 'meeting-north');
   const east = GLASS_PARTITIONS.find((p) => p.id === 'meeting-east');
-  if (!north || !east) return { x: MEETING_TABLE.center.x + 2.4, z: MEETING_TABLE.center.z - 2.1 };
+  if (!north || !east) return { x: MEETING_TABLE.center.x + 3, z: MEETING_TABLE.center.z - 2.25 };
   return { x: (north.to.x + east.from.x) / 2, z: north.to.z };
 }
 
 export interface MeetingSeat {
   readonly chair: number;
   readonly position: Point2;
-  /** Faces the table centre. */
+  /** Faces the table. */
   readonly yaw: number;
+  /** Where they stand before sitting down. */
+  readonly approach: Point2;
 }
 
 export function meetingSeat(chair: number): MeetingSeat {
-  const angle = (chair / MEETING_TABLE.chairs) * Math.PI * 2;
-  const position = onCircle(angle, SEATED_R);
-  return { chair, position, yaw: yawToward(MEETING_TABLE.center.x - position.x, MEETING_TABLE.center.z - position.z) };
+  const c = MEETING_CHAIRS[chair] ?? MEETING_CHAIRS[0];
+  if (!c) throw new Error('No meeting chairs');
+  const position = { x: c.x - Math.sin(c.yaw) * SIT_FORWARD, z: c.z - Math.cos(c.yaw) * SIT_FORWARD };
+  return { chair, position, yaw: c.yaw, approach: c.approach };
 }
 
 /** The seat for the `index`th attendee. */
@@ -128,21 +128,14 @@ export function attendeeSeat(index: number): MeetingSeat {
 
 /**
  * Desk chair to a meeting chair: across the office to the room's doorway,
- * in, round the outside of the chairs, and into the seat.
+ * in, round the table to just behind the chair, and into the seat.
  */
 export function meetingRoute(slot: Point2, seat: MeetingSeat): Point2[] {
   const door = meetingDoor();
   const inside = { x: door.x, z: door.z + 0.7 };
-  const { center } = MEETING_TABLE;
-  const enter = Math.atan2(inside.x - center.x, inside.z - center.z);
-  const target = Math.atan2(seat.position.x - center.x, seat.position.z - center.z);
-  let turn = target - enter;
-  while (turn > Math.PI) turn -= Math.PI * 2;
-  while (turn < -Math.PI) turn += Math.PI * 2;
-  const steps = Math.max(1, Math.ceil(Math.abs(turn) / (Math.PI / 6)));
-  const ring = Array.from({ length: steps + 1 }, (_, i) => onCircle(enter + (turn * i) / steps, RING_R));
-  // Through the open office the way is found round the furniture; inside the room, round the chairs.
+  // Through the open office and inside the room the way is found round the furniture.
   const outside = { x: door.x, z: door.z - 0.5 };
   const toDoor = findRoute(seatOf(slot), outside) ?? [seatOf(slot), outside];
-  return dedupe([...toDoor, inside, ...ring, seat.position]);
+  const toChair = findRoute(inside, seat.approach) ?? [inside, seat.approach];
+  return dedupe([...toDoor, ...toChair, seat.approach, seat.position]);
 }
