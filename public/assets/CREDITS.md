@@ -1,0 +1,30 @@
+# Third-party assets
+
+Every file here is redistributable in this public repository. Sizes are as committed.
+
+## People: `people/`
+
+Built from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) by
+`scripts/assets/build-people.mjs` (see `scripts/assets/people.config.mjs` for the exact source files).
+Licence: MIT, © Microsoft Corporation (full text in `people/LICENSE-Rocketbox.md`). Meshes kept as shipped; textures resized to 1024 px WebP, roughness
+derived from the specular maps; motion clips trimmed, held in place, and resampled.
+
+| File | Source |
+| --- | --- |
+| `m-shirt.glb` | `Assets/Avatars/Adults/Male_Adult_08` |
+| `f-cardigan.glb` | `Assets/Avatars/Adults/Female_Adult_09` |
+| `m-denim.glb` | `Assets/Avatars/Adults/Male_Adult_12` |
+| `f-pink.glb` | `Assets/Avatars/Adults/Female_Adult_01` |
+| `m-sweater.glb` | `Assets/Avatars/Adults/Male_Adult_02` |
+| `f-blouse.glb` | `Assets/Avatars/Adults/Female_Adult_05` |
+| `m-argyle.glb` | `Assets/Avatars/Adults/Male_Adult_13` |
+| `f-hoodie.glb` | `Assets/Avatars/Adults/Female_Adult_12` |
+| `m-tee.glb` | `Assets/Avatars/Adults/Male_Adult_16` |
+| `f-blazer.glb` | `Assets/Avatars/Adults/Female_Adult_14` |
+| `clips-m.glb`, `clips-f.glb` | `Assets/Animations/all_animations_max_motextr_static` and `_xy` (walks): sit at a table (neutral, thoughtful, scratch head), sit relaxed, stand, walk, talk, text on a phone, drink, stretch, cheer |
+
+## Light: `env/`
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `office.hdr` | [Unfinished Office](https://polyhaven.com/a/unfinished_office) by Sergej Majboroda, Poly Haven; 1K HDR averaged down to 512 × 256 | CC0 |
