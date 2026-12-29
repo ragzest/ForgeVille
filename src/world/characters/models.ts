@@ -37,6 +37,7 @@ export function characterModels(
   );
   // The first idle agents get a phone booth each; the rest call from a window.
   const callers = desks.map((_, i) => wanders.slice(0, i).filter(Boolean).length);
+  const table = meeting ? meeting.attendees.map((_, k) => attendeeSeat(k).position) : [];
   return desks.map((desk, i) => {
     const place = meeting ? meeting.attendees.indexOf(desk.agentId) : -1;
     const seat = place >= 0 ? attendeeSeat(place) : null;
@@ -55,7 +56,7 @@ export function characterModels(
       accent: runtimeStyle(agent?.runtimeLabel ?? '').accent,
       tag: task ? `${name} · ${task.issueKey}` : name,
       look: presenceLook(presence, { celebrating, reducedMotion }),
-      meeting: meeting && seat ? { id: meeting.id, seat, route: meetingRoute(desk.slot, seat) } : null,
+      meeting: meeting && seat ? { id: meeting.id, seat, route: meetingRoute(desk.slot, seat), place, table } : null,
       pace: walkPace(desk.agentId),
       errand: wanders[i] ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now, i, callers[i]) : null,
       confetti: reducedMotion ? null : celebratedMerge(snapshot, desk.agentId),

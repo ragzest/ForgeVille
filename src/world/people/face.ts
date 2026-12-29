@@ -55,6 +55,12 @@ export const EYE_LIMIT = { yaw: 0.35, pitch: 0.2 } as const;
 export const NOTICE_RANGE = 2.8;
 const NOTICE_ARC = 1.9;
 
+interface Vec {
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+}
+
 export interface Gaze {
   readonly yaw: number;
   readonly pitch: number;
@@ -75,9 +81,15 @@ export const GLANCE = { for: 2.6, every: 7 } as const;
  * person's own frame (+z forward, +x to their left, +y up). Out of range or
  * behind them, they drift around instead, slowly and a little at a time.
  * `busy` people (typing) only glance at the player now and then, and keep
- * their eyes on the screen otherwise.
+ * their eyes on the screen otherwise. A `focus` (someone talking to them in a
+ * meeting, in the same frame) wins over everything else.
  */
-export function gazeTarget(toPlayer: { x: number; y: number; z: number } | null, t: number, seed: number, busy = false): Gaze {
+export function gazeTarget(toPlayer: Vec | null, t: number, seed: number, busy = false, focus: Vec | null = null): Gaze {
+  if (focus) {
+    const flat = Math.hypot(focus.x, focus.z);
+    const yaw = clamp(Math.atan2(focus.x, focus.z), -HEAD_LIMIT.yaw - EYE_LIMIT.yaw, HEAD_LIMIT.yaw + EYE_LIMIT.yaw);
+    return { yaw, pitch: clamp(Math.atan2(focus.y, flat) + LIFT, -0.45, 0.6) };
+  }
   const glancing = !busy || (t + hash(2, seed) * GLANCE.every) % GLANCE.every < GLANCE.for;
   if (toPlayer && glancing) {
     const flat = Math.hypot(toPlayer.x, toPlayer.z);

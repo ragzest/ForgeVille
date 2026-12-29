@@ -21,8 +21,18 @@ export interface CharacterProps {
   errand: ErrandPlan | null;
   /** Id of the merge this agent is celebrating; each one plays one confetti burst at the desk. */
   confetti: string | null;
-  /** The meeting this agent is in: where they sit and how they walk there from their desk. Null at the desk. */
-  meeting: { readonly id: string; readonly seat: MeetingSeat; readonly route: readonly Point2[] } | null;
+  /**
+   * The meeting this agent is in: where they sit, how they walk there from
+   * their desk, their place among the attendees and where everyone sits (so
+   * they can look at whoever is talking). Null at the desk.
+   */
+  meeting: {
+    readonly id: string;
+    readonly seat: MeetingSeat;
+    readonly route: readonly Point2[];
+    readonly place: number;
+    readonly table: readonly Point2[];
+  } | null;
   /** Walking pace, metres per second. */
   pace: number;
   /** Offsets the motion loop so neighbours don't move in step. */

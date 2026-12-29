@@ -102,6 +102,18 @@ describe('ambient life', () => {
     }
   });
 
+  it('tells each meeting attendee their place and where everyone sits', () => {
+    const inRoom = characterModels(buildScenario('agent-blocked'), false).filter((m) => m.meeting);
+    expect(inRoom.length).toBeGreaterThanOrEqual(2);
+    for (const m of inRoom) {
+      const meeting = m.meeting;
+      if (!meeting) continue;
+      expect(meeting.table).toHaveLength(inRoom.length);
+      expect(meeting.table[meeting.place]).toEqual(meeting.seat.position);
+    }
+    expect(new Set(inRoom.map((m) => m.meeting?.place)).size).toBe(inRoom.length);
+  });
+
   it('makes blocked agents sigh and working agents type', () => {
     const blocked = byName(characterModels(buildScenario('agent-blocked'), false));
     expect(blocked.Chen?.motion).toBe('sigh');

@@ -59,6 +59,11 @@ describe('gaze', () => {
     expect(gazeTarget(null, 3, 1.2, true)).toEqual({ yaw: 0, pitch: 0 });
   });
 
+  it('looks at whoever is talking to them, even with the player close by', () => {
+    const g = gazeTarget({ x: 0.5, y: 0.3, z: 1 }, 0, 0.5, false, { x: -1.5, y: 0, z: 1.5 });
+    expect(g.yaw).toBeLessThan(-0.5);
+  });
+
   it('turns the head only so far and lets the eyes do the rest', () => {
     const { head, eyes } = splitGaze({ yaw: 1.1, pitch: 0.5 });
     expect(Math.abs(head.yaw)).toBeLessThanOrEqual(HEAD_LIMIT.yaw);
