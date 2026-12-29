@@ -5,7 +5,7 @@ import { AnimationMixer, Bone, LoopRepeat, Mesh, MeshStandardMaterial, Quaternio
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { clipsUrl, personUrl, type Activity, type Clip, type PersonAsset } from './cast.ts';
 import { blinkAt, ease, EYE_BONES, eyesFor, gazeTarget, HEAD_BONE, LID_BONES, LID_TRAVEL, NECK_BONE, splitGaze, type Gaze } from './face.ts';
-import { typingPose, TYPING_BONES } from './typing.ts';
+import { KEYBOARD_POSE, KEYBOARD_REACH, typingPose, TYPING_BONES } from './typing.ts';
 
 /** Seconds to blend from one clip to the next. */
 const BLEND = 0.45;
@@ -99,6 +99,8 @@ export function Person({ person, activity, phase, still, lookAt }: PersonProps) 
   }, [model.scene]);
   /** Where they are looking now, eased toward where they want to look. */
   const gaze = useRef({ yaw: 0, pitch: 0 });
+  /** How far the hands are onto the keyboard (0 at rest, 1 typing). */
+  const onKeys = useRef(0);
 
   const mixer = useMemo(() => new AnimationMixer(root), [root]);
   const actions = useMemo(() => {
@@ -128,6 +130,11 @@ export function Person({ person, activity, phase, still, lookAt }: PersonProps) 
     // Walking plays at the person's own pace, so feet keep pace with the ground.
     if (current.current) current.current.timeScale = activity.current.rate ?? 1;
     mixer.update(still ? 0 : Math.min(delta, 0.1));
+    // Hands move onto the keyboard while typing, and back to rest after.
+    onKeys.current = still ? (typing ? 1 : 0) : ease(onKeys.current, typing ? 1 : 0, Math.min(delta, 0.1), KEYBOARD_REACH / 3);
+    if (onKeys.current > 0.01) {
+      for (const { bone, x, y } of KEYBOARD_POSE) bones.get(bone)?.rotateY(y * onKeys.current).rotateX(x * onKeys.current);
+    }
     if (typing && !still) {
       const t = clock.elapsedTime + phase;
       for (const name of TYPING_BONES) {
