@@ -15,7 +15,7 @@ import { useWorkflow, useWorkflowStore } from '../../store/context.ts';
 import { readScenarioQuery } from '../scenarioQuery.ts';
 import { switchScenario } from '../switchScenario.ts';
 import { themeCssVars } from '../../ui/themes.ts';
-import { floorById, floorTitle, occupantOf } from '../../world/building.ts';
+import { floorAudience, floorBadge, floorById, floorTitle, occupantOf } from '../../world/building.ts';
 import { skyPhase } from '../../world/dayCycle.ts';
 import { ErrorView, FallbackView, LoadingView, OfficeView } from './ShellViews.tsx';
 
@@ -120,9 +120,9 @@ export function AppShell({ environment }: AppShellProps) {
             ForgeVille
           </h1>
           <p className="floor-chip" aria-label={`You are on ${floorTitle(floor)}`}>
-            <span className="floor-chip-level">{floor.level}</span>
+            <span className="floor-chip-level">{floorBadge(floor)}</span>
             {floor.theme.name}
-            <span className="floor-chip-occupant">{occupant ? `${occupant} team` : 'Vacant'}</span>
+            <span className="floor-chip-occupant">{occupant ? `${occupant} team` : (floorAudience(floor) ?? 'Vacant')}</span>
           </p>
           <button
             type="button"

@@ -1,9 +1,6 @@
 import { useMemo } from 'react';
 import { glowLayerWhen } from './glow.ts';
-import { floorLabel, type LabelColors } from './labels.ts';
 
-/** Zone names on the floor: faint print, no plate. */
-const FLOOR_PRINT: LabelColors = { background: 'rgba(0, 0, 0, 0)', text: 'rgba(30, 34, 40, 0.38)' };
 import { GlassPartitions, LiftBank } from './Architecture.tsx';
 import { CEILING_LAMPS, FLOOR, LIFT_BANK, WALL, WINDOW_HEIGHT, WINDOW_SILL, WINDOWS, ZONES, wallLength, wallPieces, type WallSide, type Zone } from './layout.ts';
 import { GEOMETRIES, rugMaterial } from './materials.ts';
@@ -11,6 +8,7 @@ import { useFloorScene } from './floorScene.ts';
 import { Solid, type Vec3 } from './Solid.tsx';
 import { LAMP_PANEL, PANEL_Y, ceilingParts } from './ceiling.ts';
 import { Merged } from './Merged.tsx';
+import { FINISH_DEPTH, SKIRTING, WALL_FINISH, finishParts, type WallBox } from './wallFinish.ts';
 
 /**
  * The room itself: a wood or concrete floor, walls with real window openings, an accent
@@ -58,22 +56,25 @@ function trimSpans(side: WallSide, start: number, end: number): [number, number]
 function Wall({ side }: { side: WallSide }) {
   const { materials } = useFloorScene();
   const { length } = SIDES[side];
-  // Trim sits just proud of the inner face.
-  const inner = T / 2 + 0.015;
-  // Trim runs along the solid piers only: it stops at glazing and the lift bank.
-  const spans = trimSpans(side, -length / 2 + T, length / 2 - T);
+  // Skirting sits just proud of the finishes.
+  const inner = T / 2 + FINISH_DEPTH / 2 + 0.006;
+  // Finishes and skirting run along the solid piers only: they stop at glazing and the lift bank.
+  const spans = useMemo(() => trimSpans(side, -length / 2 + T, length / 2 - T), [side, length]);
+  const finish = useMemo(() => {
+    const box: WallBox = (along, y, out, [a, h, o]) => boxFor(side, along - a / 2, along + a / 2, y - h / 2, y + h / 2, o, T / 2 + out);
+    return finishParts(side, spans, materials.finish, box);
+  }, [side, materials, spans]);
+  const paint = WALL_FINISH[side] === 'accent' ? materials.accentWall : materials.wall;
   return (
     <group name={`wall:${side}`}>
       {wallPieces(side).map((p) => {
         const { position, scale } = boxFor(side, p.from, p.to, p.bottom, p.top, T, 0);
-        return <Solid key={`${String(p.from)}:${String(p.bottom)}`} material={materials.wall} position={position} scale={scale} />;
+        return <Solid key={`${String(p.from)}:${String(p.bottom)}`} material={paint} position={position} scale={scale} />;
       })}
       {spans.map(([from, to]) => (
-        <group key={from}>
-          <Solid material={materials.wallStripe} {...boxFor(side, from, to, 0.6, 0.7, 0.03, inner)} castShadow={false} />
-          <Solid material={materials.skirting} {...boxFor(side, from, to, 0, 0.12, 0.03, inner)} castShadow={false} />
-        </group>
+        <Solid key={from} material={materials.skirting} {...boxFor(side, from, to, 0, SKIRTING, FINISH_DEPTH + 0.012, inner)} castShadow={false} />
       ))}
+      <Merged parts={finish} />
     </group>
   );
 }
@@ -131,12 +132,10 @@ function Ceiling() {
   );
 }
 
-/** A low rug with a contrasting edge, and the zone's name lightly printed on the floor at its approach spot. */
+/** A low rug with a contrasting edge. Zones carry no printed names: signs and the overview say where things are. */
 function ZoneRug({ zone }: { zone: Zone }) {
   const { materials, floor } = useFloorScene();
   const { width, depth } = zone.size;
-  const label = floorLabel(zone.label.toUpperCase(), FLOOR_PRINT);
-  const labelHeight = Math.min(0.32, (width - 0.3) / label.aspect);
   const rug = zone.id !== 'greenery';
   return (
     <group name={`zone:${zone.id}`} position={[zone.center.x, 0, zone.center.z]}>
@@ -146,18 +145,12 @@ function ZoneRug({ zone }: { zone: Zone }) {
           <mesh geometry={GEOMETRIES.plane} material={rugMaterial(floor.theme, width - 0.24, depth - 0.24)} rotation-x={-Math.PI / 2} position-y={0.01} scale={[width - 0.24, depth - 0.24, 1]} receiveShadow />
         </>
       )}
-      <mesh
-        geometry={GEOMETRIES.plane}
-        material={label.material}
-        rotation-x={-Math.PI / 2}
-        position={[zone.anchor.x - zone.center.x, 0.015, zone.anchor.z - zone.center.z]}
-        scale={[labelHeight * label.aspect, labelHeight, 1]}
-      />
     </group>
   );
 }
 
-export function RoomShell() {
+/** `zones`: the office's zone rugs and floor labels; off on the ground floor, which has its own plan. */
+export function RoomShell({ zones = true }: { zones?: boolean }) {
   return (
     <group name="room">
       <Floor />
@@ -170,9 +163,10 @@ export function RoomShell() {
       <Ceiling />
       <LiftBank />
       <GlassPartitions />
-      {ZONES.map((zone) => (
-        <ZoneRug key={zone.id} zone={zone} />
-      ))}
+      {zones &&
+        ZONES.map((zone) => (
+          <ZoneRug key={zone.id} zone={zone} />
+        ))}
     </group>
   );
 }

@@ -1,0 +1,244 @@
+import { Suspense, useMemo } from 'react';
+import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Texture } from 'three';
+import { BUILDING, floorBadge, floorTitle } from './building.ts';
+import { useFloorScene } from './floorScene.ts';
+import { glowLayerWhen } from './glow.ts';
+import { InstancedBatch } from './InstancedProps.tsx';
+import { batchParts } from './instancing.ts';
+import { interactProps } from './interactable.ts';
+import { FLOOR } from './layout.ts';
+import { GEOMETRIES, surface } from './materials.ts';
+import { PottedPlants } from './PottedPlants.tsx';
+import { assetUrl } from './assets.ts';
+import { InstancedModel } from './InstancedModel.tsx';
+import { byModel } from './lounge.ts';
+import { rugMaterial } from './materials.ts';
+import { BRAND_WALL, DIRECTORY, MISSION_MODELS, MISSION_RUGS, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
+import { useSceneQuality } from './qualityContext.ts';
+import { RoomShell } from './Shell.tsx';
+import { Solid } from './Solid.tsx';
+import { usePaintedTexture } from './useTexture.ts';
+import { STATUS_TARGET } from '../features/mission-control/missionControl.ts';
+
+/**
+ * The ground floor: mission control for the CEO and the owner. The video wall
+ * paints every project from the portfolio (the same counts as each floor's
+ * board) and opens the mission control panel. The rest is the lobby: reception
+ * under the company name, a visitor lounge, the CEO's glass office, the
+ * boardroom, and a building directory by the lifts.
+ */
+
+const HD = FLOOR.depth / 2;
+const BEZEL = surface('#121316', 'satin');
+const BRASS = surface('#b8925a', 'metal');
+const DARK_PANEL = surface('#23262b', 'satin');
+
+function canvas2d(width: number, height: number): [HTMLCanvasElement, CanvasRenderingContext2D] | null {
+  if (typeof document === 'undefined') return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  return ctx ? [canvas, ctx] : null;
+}
+
+const FONT = '"Fredoka Variable", "Inter", system-ui, sans-serif';
+const MONO = '"JetBrains Mono Variable", ui-monospace, monospace';
+
+function texture(canvas: HTMLCanvasElement): Texture {
+  const t = new CanvasTexture(canvas);
+  t.colorSpace = SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+
+/** The video wall: a header with totals, then one tile per project floor. */
+function paintWall(model: WallModel, accent: string): Texture | null {
+  const W = 2048;
+  const H = Math.round((W * VIDEO_WALL.height) / VIDEO_WALL.width);
+  const made = canvas2d(W, H);
+  if (!made) return null;
+  const [canvas, ctx] = made;
+  const bg = ctx.createLinearGradient(0, 0, 0, H);
+  bg.addColorStop(0, '#0d1522');
+  bg.addColorStop(1, '#070b12');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, W, H);
+
+  ctx.fillStyle = '#f4f1ea';
+  ctx.font = `600 64px ${FONT}`;
+  ctx.textBaseline = 'alphabetic';
+  ctx.fillText(model.title, 60, 100);
+  ctx.font = `400 30px ${FONT}`;
+  ctx.fillStyle = accent;
+  ctx.fillText(model.source, 60, 145);
+
+  const totals: [string, number, string][] = [
+    ['Projects', model.totals.projects, '#e8edf5'],
+    ['In progress', model.totals.inProgress, '#5cc8ff'],
+    ['In review', model.totals.inReview, '#c79bff'],
+    ['Blocked', model.totals.blocked, model.totals.blocked > 0 ? '#ff6b6b' : '#8a94a6'],
+    ['Open PRs', model.totals.openPullRequests, '#7ee0a1'],
+  ];
+  totals.forEach(([label, n, color], i) => {
+    const x = 760 + i * 250;
+    ctx.fillStyle = color;
+    ctx.font = `600 64px ${MONO}`;
+    ctx.fillText(String(n), x, 100);
+    ctx.fillStyle = '#8a94a6';
+    ctx.font = `400 26px ${FONT}`;
+    ctx.fillText(label, x, 140);
+  });
+
+  const top = 190;
+  const gap = 28;
+  const count = Math.max(1, model.tiles.length);
+  const cols = Math.min(count, 4);
+  const rows = Math.ceil(count / cols);
+  const tw = (W - 120 - gap * (cols - 1)) / cols;
+  const th = (H - top - 50 - gap * (rows - 1)) / rows;
+  if (model.tiles.length === 0) {
+    ctx.fillStyle = '#8a94a6';
+    ctx.font = `400 40px ${FONT}`;
+    ctx.fillText('No projects yet. Create one to open its floor.', 60, top + 80);
+  }
+  model.tiles.forEach((tile, i) => {
+    const x = 60 + (i % cols) * (tw + gap);
+    const y = top + Math.floor(i / cols) * (th + gap);
+    ctx.fillStyle = tile.blocked > 0 || tile.attention ? 'rgba(255,107,107,0.10)' : 'rgba(255,255,255,0.05)';
+    ctx.fillRect(x, y, tw, th);
+    ctx.fillStyle = tile.blocked > 0 || tile.attention ? '#ff6b6b' : accent;
+    ctx.fillRect(x, y, 8, th);
+    ctx.fillStyle = '#f4f1ea';
+    ctx.font = `600 44px ${FONT}`;
+    ctx.fillText(`${tile.badge} · ${tile.name}`, x + 32, y + 64, tw - 48);
+    ctx.fillStyle = '#8a94a6';
+    ctx.font = `400 26px ${MONO}`;
+    ctx.fillText(tile.repo ?? 'No repo connected', x + 32, y + 104, tw - 48);
+    const stats: [string, number, string][] = [
+      ['In progress', tile.inProgress, '#5cc8ff'],
+      ['Review', tile.inReview, '#c79bff'],
+      ['Blocked', tile.blocked, tile.blocked > 0 ? '#ff6b6b' : '#8a94a6'],
+      ['PRs', tile.openPullRequests, '#7ee0a1'],
+    ];
+    const sw = (tw - 64) / stats.length;
+    stats.forEach(([label, n, color], s) => {
+      const sx = x + 32 + s * sw;
+      ctx.fillStyle = color;
+      ctx.font = `600 56px ${MONO}`;
+      ctx.fillText(String(n), sx, y + th - 70);
+      ctx.fillStyle = '#8a94a6';
+      ctx.font = `400 22px ${FONT}`;
+      ctx.fillText(label, sx, y + th - 36);
+    });
+    if (tile.attention) {
+      ctx.fillStyle = '#ffb4b4';
+      ctx.font = `400 24px ${FONT}`;
+      ctx.fillText(tile.attention, x + 32, y + 142, tw - 48);
+    }
+  });
+  return texture(canvas);
+}
+
+/** Brass company name on a dark panel behind reception. */
+function paintBrand(): Texture | null {
+  const made = canvas2d(1024, Math.round((1024 * BRAND_WALL.height) / BRAND_WALL.width));
+  if (!made) return null;
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#23262b';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#d7b47a';
+  ctx.font = `600 120px ${FONT}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('ForgeVille', canvas.width / 2, canvas.height / 2 - 10);
+  ctx.fillStyle = '#9aa0a8';
+  ctx.font = `400 28px ${FONT}`;
+  ctx.fillText('AI SOFTWARE ENGINEERING', canvas.width / 2, canvas.height - 30);
+  return texture(canvas);
+}
+
+/** The building directory: every floor, top first, with who is there. */
+function paintDirectory(lines: readonly [string, string][]): Texture | null {
+  const W = 512;
+  const H = Math.round((W * DIRECTORY.height) / DIRECTORY.width);
+  const made = canvas2d(W, H);
+  if (!made) return null;
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#0c0f14';
+  ctx.fillRect(0, 0, W, H);
+  ctx.fillStyle = '#f4f1ea';
+  ctx.font = `600 40px ${FONT}`;
+  ctx.fillText('Directory', 32, 64);
+  const step = (H - 120) / Math.max(lines.length, 1);
+  lines.forEach(([badge, text], i) => {
+    const y = 120 + i * step + step / 2;
+    ctx.fillStyle = '#d7b47a';
+    ctx.font = `600 40px ${MONO}`;
+    ctx.fillText(badge, 32, y);
+    ctx.fillStyle = '#dfe3ea';
+    ctx.font = `400 28px ${FONT}`;
+    ctx.fillText(text, 96, y, W - 120);
+  });
+  return texture(canvas);
+}
+
+const screenMaterial = (map: Texture | null) => new MeshBasicMaterial({ map, color: map ? '#ffffff' : '#0d1522', toneMapped: false });
+
+export interface MissionControlFloorProps {
+  readonly wall: WallModel;
+  /** Who works on each project floor, keyed by floor id. */
+  readonly occupants: Readonly<Record<string, string>>;
+}
+
+export function MissionControlFloor({ wall, occupants }: MissionControlFloorProps) {
+  const { materials, floor } = useFloorScene();
+  const { rules } = useSceneQuality();
+  const batches = useMemo(() => batchParts(missionControlProps(materials), rules.smallPropShadows), [materials, rules.smallPropShadows]);
+
+  const wallKey = JSON.stringify(wall);
+  const wallTexture = usePaintedTexture(wallKey, () => paintWall(wall, floor.theme.accent));
+  const wallMaterial = useMemo(() => screenMaterial(wallTexture), [wallTexture]);
+  const brandTexture = usePaintedTexture('brand', paintBrand);
+  const brandMaterial = useMemo(() => new MeshBasicMaterial({ map: brandTexture, color: brandTexture ? '#ffffff' : '#23262b' }), [brandTexture]);
+  const lines = useMemo(
+    () =>
+      [...BUILDING].reverse().map((f): [string, string] => [floorBadge(f), f.kind === 'project' ? (occupants[f.id] ?? `${f.theme.name} · vacant`) : floorTitle(f).replace('Ground · ', '')]),
+    [occupants],
+  );
+  const directoryTexture = usePaintedTexture(JSON.stringify(lines), () => paintDirectory(lines));
+  const directoryMaterial = useMemo(() => screenMaterial(directoryTexture), [directoryTexture]);
+  const handlers = useMemo(() => interactProps(STATUS_TARGET), []);
+  const models = useMemo(() => byModel(MISSION_MODELS), []);
+
+  const { x, z, width, height, bottom } = VIDEO_WALL;
+  return (
+    <group name="mission-control">
+      <RoomShell zones={false} />
+      <PottedPlants spots={PLANTS} />
+      {MISSION_RUGS.map((r, i) => (
+        <mesh key={i} geometry={GEOMETRIES.plane} material={rugMaterial(floor.theme, r.width, r.depth)} rotation-x={-Math.PI / 2} position={[r.x, 0.012, r.z]} scale={[r.width, r.depth, 1]} receiveShadow />
+      ))}
+      {models.map(([model, placements]) => (
+        <Suspense key={model} fallback={null}>
+          <InstancedModel url={assetUrl('furniture', model)} placements={placements} />
+        </Suspense>
+      ))}
+      {batches.map((batch) => (
+        <InstancedBatch key={batch.key} batch={batch} />
+      ))}
+      {/* Video wall: a thin black bezel and the painted portfolio, facing east. */}
+      <group name="video-wall" userData={{ interactiveId: STATUS_TARGET.id }} {...handlers}>
+        <Solid material={BEZEL} position={[x + 0.03, bottom + height / 2, z]} scale={[0.06, height + 0.08, width + 0.08]} castShadow={false} />
+        <mesh ref={glowLayerWhen(true)} geometry={GEOMETRIES.plane} material={wallMaterial} position={[x + 0.065, bottom + height / 2, z]} rotation-y={Math.PI / 2} scale={[width, height, 1]} />
+      </group>
+      {/* Company name behind reception, on the south wall. */}
+      <Solid material={DARK_PANEL} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.1]} scale={[BRAND_WALL.width + 0.1, BRAND_WALL.height + 0.1, 0.06]} castShadow={false} />
+      <mesh geometry={GEOMETRIES.plane} material={brandMaterial} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.135]} rotation-y={Math.PI} scale={[BRAND_WALL.width, BRAND_WALL.height, 1]} />
+      <Solid material={BRASS} position={[BRAND_WALL.x, BRAND_WALL.y - BRAND_WALL.height / 2 - 0.08, HD - 0.12]} scale={[BRAND_WALL.width + 0.1, 0.03, 0.08]} castShadow={false} />
+      {/* Building directory beside the lifts. */}
+      <Solid material={BEZEL} position={[DIRECTORY.x, DIRECTORY.bottom + DIRECTORY.height / 2, HD - 0.04]} scale={[DIRECTORY.width + 0.06, DIRECTORY.height + 0.06, 0.05]} castShadow={false} />
+      <mesh geometry={GEOMETRIES.plane} material={directoryMaterial} position={[DIRECTORY.x, DIRECTORY.bottom + DIRECTORY.height / 2, HD - 0.07]} rotation-y={Math.PI} scale={[DIRECTORY.width, DIRECTORY.height, 1]} />
+    </group>
+  );
+}

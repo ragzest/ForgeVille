@@ -11,31 +11,93 @@ import { FLOOR_THEMES, type FloorTheme, type FloorThemeId } from '../ui/themes.t
  * in the snapshot.
  */
 
-export type FloorId = FloorThemeId;
+export type FloorId = FloorThemeId | 'ground' | 'roof';
+
+/** Mission control on the ground floor, project floors above it, and a rooftop terrace on top. */
+export type FloorKind = 'mission-control' | 'project' | 'rooftop';
 
 export interface Floor {
   readonly id: FloorId;
-  /** 1 is the ground floor. */
+  readonly kind: FloorKind;
+  /** 0 is the ground floor (mission control); project floors start at 1. */
   readonly level: number;
   readonly theme: FloorTheme;
 }
 
-/** Bottom to top. */
+/** The project floors, bottom to top. */
 export const FLOORS: readonly Floor[] = (['workshop', 'greenhouse', 'night-studio', 'ember-forge'] as const).map((id, i) => ({
   id,
+  kind: 'project',
   level: i + 1,
   theme: FLOOR_THEMES[id],
 }));
+
+/**
+ * The ground floor: mission control for the CEO and the owner. It shares the
+ * workshop's materials (same cache key), with its own name and a brass accent.
+ */
+export const GROUND_FLOOR: Floor = {
+  id: 'ground',
+  kind: 'mission-control',
+  level: 0,
+  theme: {
+    ...FLOOR_THEMES.workshop,
+    name: 'Mission control',
+    tagline: 'The CEO and owner see every project from here.',
+    accent: '#c9a15a',
+    accentDeep: '#8f6d33',
+    onAccent: '#1f1608',
+    accentSoft: '#f3e8d2',
+  },
+};
+
+/** The rooftop terrace: open sky, the city all round, and an infinity pool. */
+export const ROOFTOP: Floor = {
+  id: 'roof',
+  kind: 'rooftop',
+  level: FLOORS.length + 1,
+  theme: {
+    ...FLOOR_THEMES.greenhouse,
+    name: 'Rooftop',
+    tagline: 'Deck, loungers, a bar, and an infinity pool over the city.',
+    accent: '#38a7c9',
+    accentDeep: '#1f7896',
+    onAccent: '#06212b',
+    accentSoft: '#d3eef6',
+  },
+};
+
+/** Who a floor is for, when no project team works there. */
+export function floorAudience(floor: Floor): string | null {
+  if (floor.kind === 'mission-control') return 'CEO and owner';
+  if (floor.kind === 'rooftop') return 'Open to everyone';
+  return null;
+}
+
+/** Every floor the lift serves, bottom to top. */
+export const BUILDING: readonly Floor[] = [GROUND_FLOOR, ...FLOORS, ROOFTOP];
+
+/** "G", "1"…"4", "R": the lift button for a level. */
+export function levelBadge(level: number): string {
+  if (level <= 0) return 'G';
+  if (level >= FLOORS.length + 1) return 'R';
+  return String(level);
+}
+
+/** The lift button for a floor. */
+export function floorBadge(floor: Floor): string {
+  return levelBadge(floor.level);
+}
 
 export const DEFAULT_FLOOR: FloorId = 'workshop';
 
 /** Storey height, used to drop the outside ground away on upper floors. */
 export const STOREY_HEIGHT = 3.6;
 
-const GROUND: Floor = { id: 'workshop', level: 1, theme: FLOOR_THEMES.workshop };
+const FIRST_FLOOR: Floor = { id: 'workshop', kind: 'project', level: 1, theme: FLOOR_THEMES.workshop };
 
 export function floorById(id: FloorId): Floor {
-  return FLOORS.find((f) => f.id === id) ?? GROUND;
+  return BUILDING.find((f) => f.id === id) ?? FIRST_FLOOR;
 }
 
 export interface FloorOccupancy {
@@ -53,8 +115,10 @@ export function occupantOf(snapshot: Pick<WorkflowSnapshot, 'projects'>, floorId
   return buildingDirectory(snapshot).find((o) => o.floor.id === floorId)?.project ?? null;
 }
 
-/** "Floor 2 · Greenhouse" */
+/** "Floor 2 · Greenhouse", "Ground · Mission control", "Rooftop". */
 export function floorTitle(floor: Floor): string {
+  if (floor.kind === 'mission-control') return `Ground · ${floor.theme.name}`;
+  if (floor.kind === 'rooftop') return floor.theme.name;
   return `Floor ${String(floor.level)} · ${floor.theme.name}`;
 }
 
