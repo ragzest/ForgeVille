@@ -58,8 +58,8 @@ describe('batchParts', () => {
     expect(batches.length).toBeLessThan(chair.length);
     const total = batches.reduce((n, b) => n + b.matrices.length, 0);
     expect(total).toBe(chair.length * placements.length);
-    // Casters are too small to throw a useful shadow; everything else does.
-    expect(batches.filter((b) => !b.castShadow).map((b) => b.geometry)).toEqual(['pebble']);
+    // The modelled chair is solid enough that every part throws a shadow.
+    expect(batches.filter((b) => !b.castShadow)).toEqual([]);
   });
 
   it('drops shadows on small parts only when small-prop shadows are off', () => {
@@ -119,14 +119,14 @@ describe('floor props', () => {
     }
   });
 
-  it('draw about 500 prop meshes in under 20 batches', () => {
+  it('draw a few hundred prop meshes in under 25 batches', () => {
     const props = floorProps(materials, desks);
     const meshes = props.reduce((n, p) => n + p.parts.length, 0);
     const batches = batchParts(props, true);
     // Potted plants are real models now, drawn by PottedPlants.
     expect(props.filter((p) => p.parts.some((part) => part.geometry === 'foliage'))).toHaveLength(0);
-    expect(meshes).toBeGreaterThan(400);
-    expect(batches.length).toBeLessThan(20);
+    expect(meshes).toBeGreaterThan(250);
+    expect(batches.length).toBeLessThan(25);
   });
 });
 

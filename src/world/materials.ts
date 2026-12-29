@@ -23,6 +23,7 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { COLORS } from '../ui/tokens.ts';
 import type { FloorTheme, FloorThemeId } from '../ui/themes.ts';
 import { FLOOR } from './layout.ts';
+import { workstationGeometries } from './workstationGeometry.ts';
 import { SURFACE_SETS, surfaceMaps, tint, type SurfaceSet } from './textures.ts';
 
 /**
@@ -496,6 +497,7 @@ export const GEOMETRIES = {
   sphere: new SphereGeometry(0.5, 16, 12),
   /** Low-poly sphere, radius 0.5, for small round parts seen from afar (casters, knobs). */
   pebble: new SphereGeometry(0.5, 8, 5),
+  ...workstationGeometries(),
   /** Unit-height cone, radius 0.5. */
   cone: new ConeGeometry(0.5, 1, 12),
   /** Capsule, radius 0.5, total height 2 (a 1-unit body plus two rounded caps). */
@@ -509,3 +511,89 @@ export const GEOMETRIES = {
 } as const;
 
 export type GeometryName = keyof typeof GEOMETRIES;
+
+// ---------------------------------------------------------------------------
+// Workstations: the same on every floor, apart from the chair's upholstery.
+
+let meshWeave: CanvasTexture | null | undefined;
+
+/** Chair-back mesh: a fine dark weave. UVs are in metres, so one repeat is 2.5 cm. */
+function meshTexture(): CanvasTexture | null {
+  if (meshWeave !== undefined) return meshWeave;
+  const made = canvas2d(32, 32);
+  if (!made) return (meshWeave = null);
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#6a6c70';
+  ctx.fillRect(0, 0, 32, 32);
+  ctx.fillStyle = '#1c1d20';
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) ctx.fillRect(i * 8 + 2, j * 8 + 2, 5, 5);
+  }
+  meshWeave = new CanvasTexture(canvas);
+  meshWeave.colorSpace = SRGBColorSpace;
+  meshWeave.wrapS = RepeatWrapping;
+  meshWeave.wrapT = RepeatWrapping;
+  meshWeave.repeat.set(40, 40);
+  meshWeave.anisotropy = 8;
+  return meshWeave;
+}
+
+let keyCaps: CanvasTexture | null | undefined;
+
+/** Key caps: six rows of dark keys with a space bar, on a 0.395 × 0.105 m field. */
+function keyTexture(): CanvasTexture | null {
+  if (keyCaps !== undefined) return keyCaps;
+  const made = canvas2d(256, 64);
+  if (!made) return (keyCaps = null);
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#b9bcc0';
+  ctx.fillRect(0, 0, 256, 64);
+  ctx.fillStyle = '#2a2b2f';
+  const rows = [14, 14, 13, 12, 11, 0];
+  rows.forEach((count, r) => {
+    const y = 2 + r * 10.3;
+    if (count === 0) {
+      ctx.fillRect(4, y, 40, 8);
+      ctx.fillRect(48, y, 120, 8);
+      ctx.fillRect(172, y, 80, 8);
+      return;
+    }
+    const w = (252 - count * 2) / count;
+    for (let k = 0; k < count; k++) ctx.fillRect(3 + k * (w + 2), y, w, 8);
+  });
+  keyCaps = new CanvasTexture(canvas);
+  keyCaps.colorSpace = SRGBColorSpace;
+  // ExtrudeGeometry UVs are in metres, centred on the field.
+  keyCaps.repeat.set(1 / 0.395, 1 / 0.105);
+  keyCaps.offset.set(0.5, 0.5);
+  keyCaps.anisotropy = 8;
+  return keyCaps;
+}
+
+/** Monitors, keyboards, desk frames, and chair hardware: one set for every floor. */
+export const WORKSTATION = {
+  aluminium: surface('#c4c7cc', 'metal'),
+  bezel: surface('#141518', 'plastic'),
+  white: surface('#f1f0ed', 'plastic'),
+  /** White powder-coated steel for desk frames. */
+  frame: surface('#e9e8e4', 'satin'),
+  black: surface('#232428', 'satin'),
+  keys: new MeshStandardMaterial({ color: '#ffffff', map: keyTexture(), roughness: 0.55, metalness: 0.1 }),
+};
+
+const chairCache = new WeakMap<ThemeMaterials, { mesh: MeshStandardMaterial; seat: MeshStandardMaterial; black: MeshStandardMaterial }>();
+
+/** A floor's chair upholstery: graphite mesh back, a seat in the floor's fabric toned toward graphite. */
+export function workstationMaterials(materials: ThemeMaterials) {
+  let set = chairCache.get(materials);
+  if (!set) {
+    const seat = new Color(materials.fabric.color).lerp(new Color('#38393d'), 0.5);
+    set = {
+      mesh: new MeshStandardMaterial({ color: '#ffffff', map: meshTexture(), roughness: 0.8, metalness: 0 }),
+      seat: surface('#' + seat.getHexString(), 'fabric'),
+      black: WORKSTATION.black,
+    };
+    chairCache.set(materials, set);
+  }
+  return set;
+}
