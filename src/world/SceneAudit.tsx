@@ -9,7 +9,7 @@ const SETTLE_MS = 1500;
 /**
  * Development guard: once each floor has settled, report any material outside
  * the cel-shaded set as a console error. The e2e specs fail on console errors,
- * so a stray `MeshStandardMaterial` cannot slip back in. Does nothing in a build.
+ * so a stray toon, Lambert, or Phong material cannot slip in. Does nothing in a build.
  */
 export function SceneAudit() {
   const scene = useThree((s) => s.scene);

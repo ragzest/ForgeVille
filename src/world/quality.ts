@@ -25,14 +25,14 @@ export const QUALITY_LABELS: Readonly<Record<QualitySetting, string>> = {
 
 export const QUALITY_HINTS: Readonly<Record<QualitySetting, string>> = {
   auto: 'Starts on High and steps down if the office gets choppy',
-  low: 'Fewer outlines, softer shadows, standard pixel density',
+  low: 'Fewer shadows, a smaller shadow map, standard pixel density',
   medium: 'The usual look',
   high: 'Screens and lamps glow softly',
 };
 
 export interface TierRules {
-  /** Ink outlines on small props (mugs, books, monitor stands). */
-  readonly smallPropOutlines: boolean;
+  /** Shadows cast by small props (mugs, books, monitor stands). */
+  readonly smallPropShadows: boolean;
   /** Sun shadow map size, in texels per side. */
   readonly shadowMapSize: number;
   /** Device pixel ratio: fixed, or a [min, max] range. */
@@ -42,9 +42,9 @@ export interface TierRules {
 }
 
 export const TIER_RULES: Readonly<Record<QualityTier, TierRules>> = {
-  low: { smallPropOutlines: false, shadowMapSize: 1024, dpr: 1, glow: false },
-  medium: { smallPropOutlines: true, shadowMapSize: 2048, dpr: [1, 2], glow: false },
-  high: { smallPropOutlines: true, shadowMapSize: 2048, dpr: [1, 2], glow: true },
+  low: { smallPropShadows: false, shadowMapSize: 1024, dpr: 1, glow: false },
+  medium: { smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: false },
+  high: { smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: true },
 };
 
 /** One tier down, or null when already on Low. */

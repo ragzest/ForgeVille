@@ -1,13 +1,15 @@
 import type { Material, Object3D } from 'three';
 
 /**
- * Material types the cel-shaded office may use. Solids are toon, screens and
- * glows are basic (unlit), and the ink outline and sky dome are shaders.
- * Anything else (a stray `MeshStandardMaterial` from a default or a helper)
- * breaks the look, so the audit reports it.
+ * Material types the physically based office may use. Solids are standard
+ * (or physical) materials, screens and glows are basic (unlit), and the sky
+ * dome is a shader. Anything else (a leftover `MeshToonMaterial`, or a
+ * Lambert or Phong material from a helper) ignores the environment light and
+ * looks flat beside the rest, so the audit reports it.
  */
 export const ALLOWED_MATERIALS: ReadonlySet<string> = new Set([
-  'MeshToonMaterial',
+  'MeshStandardMaterial',
+  'MeshPhysicalMaterial',
   'MeshBasicMaterial',
   'ShaderMaterial',
   'PointsMaterial',

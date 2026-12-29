@@ -1,8 +1,8 @@
 # ForgeVille
 
-A charming, cartoon-style 3D office where AI coding agents work together to build software.
+A realistic 3D office where AI coding agents work together to build software.
 
-You walk a cel-shaded office building, stop by agent desks to read their terminals, move cards on the Kanban whiteboard, review pull requests in the QA lab, and check mission control. Everything you see comes from one mock workflow, so the 3D office, the 2D view, and the panels always agree.
+You walk a physically lit office building, stop by agent desks to read their terminals, move cards on the Kanban whiteboard, review pull requests in the QA lab, and check mission control. Everything you see comes from one mock workflow, so the 3D office, the 2D view, and the panels always agree.
 
 ![The Workshop floor with the Lantern team at their desks](docs/screenshots/floors/1-workshop.png)
 
@@ -73,7 +73,7 @@ npm run test:e2e
 | Zone buttons (Reception, Developer desks, QA lab, Kanban board, Project status, Meeting area) | Travel to that zone in 3D, or select it in the 2D view |
 | Floor picker (**1 Workshop** to **4 Ember Forge**) | Ride straight to that floor |
 | **Follow the clock** | Let the sky follow the scenario time (night, dawn, noon, golden hour, dusk) instead of each floor's own mood. Off by default |
-| **Graphics** menu | Pick Low, Medium (default), High, or Auto. Low drops outlines on small props, halves the shadow map, and renders at 1× pixel density; High adds a soft glow to screens and lit lamps. Auto starts on High and drops one tier, with a notice, when the office stays under 45 fps for 3 seconds. Kept in this browser |
+| **Graphics** menu | Pick Low, Medium (default), High, or Auto. Low drops shadows from small props, halves the shadow map, and renders at 1× pixel density; High adds a soft glow to screens and lit lamps. Auto starts on High and drops one tier, with a notice, when the office stays under 45 fps for 3 seconds. Kept in this browser |
 | Elevator (walk up to it and press <kbd>E</kbd>, or click it) | Lists every floor with its theme and occupant, and takes you there |
 | **Scenario** menu | Load one of the five demo scenarios across every view |
 

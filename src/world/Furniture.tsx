@@ -7,7 +7,7 @@ import { floorLabel } from './labels.ts';
 import { onGlowLayer } from './glow.ts';
 import { InstancedProps } from './InstancedProps.tsx';
 import { COFFEE_CART, DESK, FLOOR, LANDMARKS, MEETING_TABLE, QA_STATION, QA_STATIONS, type LandmarkId, type Point2 } from './layout.ts';
-import { GEOMETRIES, MATERIALS, glow, toon } from './materials.ts';
+import { GEOMETRIES, MATERIALS, glow, surface } from './materials.ts';
 import { paintBoard, paintQa, paintStatus, type BoardColumn, type QaDisplay, type StatusTile } from './screens/displays.ts';
 import type { DeskView } from './deskViews.ts';
 import { paintScreen } from './screens/drawTerminal.ts';
@@ -84,7 +84,7 @@ function MonitorScreen({ position, model: latest, rotationY = 0 }: { position: V
 /** Small things that make a desk look used. Deterministic per desk. */
 function DeskClutter({ index, top }: { index: number; top: number }) {
   const { materials } = useFloorScene();
-  const mug = toon(['#ffffff', '#ffd166', '#ff8a5b', '#4cc9f0'][index % 4] ?? '#ffffff');
+  const mug = surface(['#ffffff', '#ffd166', '#ff8a5b', '#4cc9f0'][index % 4] ?? '#ffffff');
   return (
     <>
       <Solid geometry="cylinder" material={mug} position={[0.6, top + 0.06, 0.12]} scale={[0.09, 0.12, 0.09]} />
@@ -95,9 +95,9 @@ function DeskClutter({ index, top }: { index: number; top: number }) {
         </group>
       ) : (
         <group position={[-0.6, top, -0.15]}>
-          <Solid material={toon('#e63946')} position={[0, 0.02, 0]} scale={[0.26, 0.04, 0.18]} />
-          <Solid material={toon('#457b9d')} position={[0.01, 0.06, 0]} scale={[0.24, 0.04, 0.17]} />
-          <Solid material={toon('#f4a261')} position={[-0.01, 0.1, 0]} scale={[0.22, 0.04, 0.16]} />
+          <Solid material={surface('#e63946')} position={[0, 0.02, 0]} scale={[0.26, 0.04, 0.18]} />
+          <Solid material={surface('#457b9d')} position={[0.01, 0.06, 0]} scale={[0.24, 0.04, 0.17]} />
+          <Solid material={surface('#f4a261')} position={[-0.01, 0.1, 0]} scale={[0.22, 0.04, 0.16]} />
         </group>
       )}
     </>
@@ -156,7 +156,7 @@ function KanbanBoard({
       </mesh>
       <Solid material={materials.trim} position={[0, -height / 2 - 0.08, 0.06]} scale={[width * 0.7, 0.04, 0.12]} />
       {['#e63946', '#4cc9f0', '#80ed99'].map((c, i) => (
-        <Solid key={c} geometry="cylinder" material={toon(c)} position={[-0.4 + i * 0.16, -height / 2 - 0.04, 0.08]} scale={[0.04, 0.14, 0.04]} rotation={[0, 0, Math.PI / 2]} />
+        <Solid key={c} geometry="cylinder" material={surface(c)} position={[-0.4 + i * 0.16, -height / 2 - 0.04, 0.08]} scale={[0.04, 0.14, 0.04]} rotation={[0, 0, Math.PI / 2]} />
       ))}
     </group>
   );
@@ -236,7 +236,7 @@ function Reception({ plaque }: { plaque: string }) {
         model={{ ...VACANT_SCREEN, key: `reception|${plaque}`, caption: ['Welcome', plaque] }}
         rotationY={RECEPTION_MONITOR.rotationY}
       />
-      <Solid geometry="sphere" material={toon('#ffd166')} position={[0.1, 1.2, 0.9]} scale={[0.12, 0.08, 0.12]} />
+      <Solid geometry="sphere" material={surface('#ffd166')} position={[0.1, 1.2, 0.9]} scale={[0.12, 0.08, 0.12]} />
       {/* Project plaque on the east wall behind the counter. */}
       <Plate text={plaque} height={0.5} position={[2.75, 1.95, 0]} rotationY={-Math.PI / 2} colors={accent} />
       <Plate text={plaque} height={0.24} position={[-footprint.width / 2 - 0.01, 0.75, 0]} rotationY={-Math.PI / 2} />
@@ -278,9 +278,9 @@ function MeetingArea() {
       <Solid geometry="cylinder" material={materials.deskTop} position={[0, height - 0.03, 0]} scale={[radius * 2, 0.06, radius * 2]} />
       <Solid geometry="cylinder" material={materials.wood} position={[0, (height - 0.06) / 2, 0]} scale={[0.25, height - 0.06, 0.25]} />
       <Solid geometry="cylinder" material={materials.wood} position={[0, 0.02, 0]} scale={[0.9, 0.04, 0.9]} />
-      <Solid geometry="cylinder" material={toon('#ffffff')} position={[0, height + 0.1, 0]} scale={[0.16, 0.2, 0.16]} />
-      <Solid geometry="blob" material={toon('#ffd166')} position={[0.03, height + 0.27, 0]} scale={[0.12, 0.12, 0.12]} />
-      <Solid geometry="blob" material={toon('#ff6fb5')} position={[-0.05, height + 0.25, 0.04]} scale={[0.1, 0.1, 0.1]} />
+      <Solid geometry="cylinder" material={surface('#ffffff')} position={[0, height + 0.1, 0]} scale={[0.16, 0.2, 0.16]} />
+      <Solid geometry="blob" material={surface('#ffd166')} position={[0.03, height + 0.27, 0]} scale={[0.12, 0.12, 0.12]} />
+      <Solid geometry="blob" material={surface('#ff6fb5')} position={[-0.05, height + 0.25, 0.04]} scale={[0.1, 0.1, 0.1]} />
     </group>
   );
 }
@@ -295,8 +295,8 @@ function CoffeeCart() {
       <Solid material={materials.deskTop} position={[0, height + 0.02, 0]} scale={[width + 0.06, 0.04, depth + 0.04]} />
       <Solid material={MATERIALS.bezel} position={[-0.15, height + 0.24, 0.02]} scale={[0.34, 0.42, 0.3]} />
       <mesh geometry={GEOMETRIES.sphere} material={glow(floor.theme.accent)} position={[-0.15, height + 0.34, -0.14]} scale={[0.05, 0.05, 0.02]} />
-      <Solid geometry="cylinder" material={toon('#fffdf6')} position={[0.22, height + 0.1, 0]} scale={[0.12, 0.16, 0.12]} />
-      <Solid geometry="cylinder" material={toon('#fffdf6')} position={[0.22, height + 0.2, 0]} scale={[0.12, 0.04, 0.12]} />
+      <Solid geometry="cylinder" material={surface('#fffdf6')} position={[0.22, height + 0.1, 0]} scale={[0.12, 0.16, 0.12]} />
+      <Solid geometry="cylinder" material={surface('#fffdf6')} position={[0.22, height + 0.2, 0]} scale={[0.12, 0.04, 0.12]} />
     </group>
   );
 }

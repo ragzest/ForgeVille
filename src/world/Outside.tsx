@@ -21,13 +21,13 @@ import {
 } from 'three';
 import { STOREY_HEIGHT } from './building.ts';
 import { useLiveSky } from './liveSky.ts';
-import { GEOMETRIES, toon } from './materials.ts';
+import { GEOMETRIES, surface } from './materials.ts';
 import { useFloorScene } from './floorScene.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { patchTriangles, sunPatches } from './sunlight.ts';
 
 /**
- * Everything beyond the windows: a gradient sky with a cartoon sun or moon,
+ * Everything beyond the windows: a gradient sky with a sun or moon,
  * stars at night, drifting clouds, the ground far below upper floors, trees,
  * and a ring of city blocks. Deterministic, so every load looks the same.
  * Sky, fog, and lights follow the live sky (`liveSky.ts`), which eases
@@ -139,7 +139,7 @@ function Clouds({ drift }: { drift: boolean }) {
   useFrame((_, dt) => {
     if (drift && ref.current) ref.current.rotation.y += dt * 0.004;
   });
-  const white = toon('#ffffff');
+  const white = surface('#ffffff');
   return (
     <group ref={ref} name="clouds">
       {puffs.map((p, i) => (
@@ -156,7 +156,7 @@ function Clouds({ drift }: { drift: boolean }) {
 function Ground({ y }: { y: number }) {
   const { floor } = useFloorScene();
   const live = useLiveSky();
-  const road = useMemo(() => toon(new Color(floor.theme.scene.ground).offsetHSL(0, -0.25, -0.12).getStyle()), [floor]);
+  const road = useMemo(() => surface(new Color(floor.theme.scene.ground).offsetHSL(0, -0.25, -0.12).getStyle()), [floor]);
   // The ground is unlit, so it dims with the sky by hand: its own material, shaded every frame.
   const painted = useMemo(() => new Color(floor.theme.scene.ground), [floor]);
   const ground = useMemo(() => new MeshBasicMaterial({ color: painted }), [painted]);
@@ -187,7 +187,7 @@ function Ground({ y }: { y: number }) {
 
 function Trees({ y }: { y: number }) {
   const { materials } = useFloorScene();
-  const trunk = toon('#7a5236');
+  const trunk = surface('#7a5236');
   const trees = useMemo(
     () =>
       Array.from({ length: 34 }, (_, i) => {

@@ -43,8 +43,8 @@ function run(watch: ReturnType<typeof createFrameRateWatch>, fps: number, second
 
 describe('tiers', () => {
   it('match the story: Low trims, Medium is today, High adds glow', () => {
-    expect(TIER_RULES.low).toEqual({ smallPropOutlines: false, shadowMapSize: 1024, dpr: 1, glow: false });
-    expect(TIER_RULES.medium).toEqual({ smallPropOutlines: true, shadowMapSize: 2048, dpr: [1, 2], glow: false });
+    expect(TIER_RULES.low).toEqual({ smallPropShadows: false, shadowMapSize: 1024, dpr: 1, glow: false });
+    expect(TIER_RULES.medium).toEqual({ smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: false });
     expect(TIER_RULES.high.glow).toBe(true);
     expect(DEFAULT_QUALITY).toBe('medium');
   });

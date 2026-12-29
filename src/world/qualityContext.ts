@@ -1,4 +1,4 @@
-import { createContext, createElement, useContext, type ReactNode } from 'react';
+import { createContext, useContext } from 'react';
 import { TIER_RULES, type QualityTier, type TierRules } from './quality.ts';
 
 export interface SceneQuality {
@@ -11,11 +11,4 @@ export const QualityContext = createContext<SceneQuality>({ tier: 'medium', rule
 
 export function useSceneQuality(): SceneQuality {
   return useContext(QualityContext);
-}
-
-/** Characters are not props: their small parts (hands, eyes) keep their outlines on every tier. */
-export function KeepSmallOutlines({ children }: { children: ReactNode }) {
-  const quality = useSceneQuality();
-  const value = quality.rules.smallPropOutlines ? quality : { ...quality, rules: { ...quality.rules, smallPropOutlines: true } };
-  return createElement(QualityContext.Provider, { value }, children);
 }
