@@ -118,6 +118,9 @@ function textured(color: string, set: SurfaceSet, width: number, depth: number, 
   return new MeshStandardMaterial({ color: tint(color), roughness, metalness: 0, ...maps });
 }
 
+const FELT = '#3c3e42';
+const FELT_LIGHT = '#5b5e63';
+
 function buildThemeMaterials(theme: FloorTheme) {
   const c = theme.scene;
   const concrete = theme.flooring === 'concrete';
@@ -126,24 +129,28 @@ function buildThemeMaterials(theme: FloorTheme) {
     floor,
     wall: surface(c.wall),
     wallStripe: surface(c.wallStripe, 'satin'),
-    /** The lift wall: a deep, muted shade of the floor's accent. */
-    accentWall: surface('#' + new Color(theme.accent).lerp(new Color('#2c2e33'), 0.78).getHexString()),
+    /** The lift wall: plain charcoal, like the rest of the dark shell. */
+    accentWall: surface('#34353a', 'matte'),
     finish: {
       slatPanel: (width: number, height: number) => slatPanel(theme, width, height),
-      felt: surface('#' + new Color(c.wall).lerp(new Color('#4b4d52'), 0.75).getHexString(), 'fabric'),
-      feltAlt: surface('#' + new Color(theme.accent).lerp(new Color('#3a3d44'), 0.65).getHexString(), 'fabric'),
+      // The east wall: acoustic felt panels in charcoal and grey, like a woven textile wall.
+      felt: surface(FELT, 'fabric'),
+      feltAlt: surface(FELT_LIGHT, 'fabric'),
     },
     skirting: surface(c.skirting, 'satin'),
     // Ceilings catch light bounced up off the floor and desks; a faint glow stands in for it.
+    // The oak egg-crate paints its own colour; a faint warm glow stands in for light bounced up off the floor.
     ceiling: new MeshStandardMaterial({
-      color: c.ceiling,
+      color: '#ffffff',
       map: ceilingTiles(),
-      roughness: 0.95,
+      roughness: 0.8,
       metalness: 0,
-      emissive: c.ceiling,
+      emissive: '#3a2a1e',
       emissiveIntensity: theme.sky.lampsOn ? 0.2 : 0.3,
     }),
     lamp: glow(c.lamp),
+    /** White plaster round the egg-crate ceiling. */
+    bulkhead: surface('#edebe7', 'matte'),
     ceilingFixtures: ceilingFixtureMaterials(theme),
     wood: textured(c.wood, SURFACE_SETS.oakVeneer, 1, 1, 0.55),
     deskTop: textured(c.deskTop, SURFACE_SETS.oakVeneer, 1.4, 0.8, 0.5),
@@ -206,7 +213,7 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-/** Size of one suspended-ceiling tile, in metres. */
+/** Size of one ceiling texture tile (2 × 2 egg-crate cells), in metres. */
 export const CEILING_TILE = 0.6;
 
 let tiles: CanvasTexture | null | undefined;
@@ -215,9 +222,9 @@ let tiles: CanvasTexture | null | undefined;
 const TILE_PX = 128;
 
 /**
- * Suspended-ceiling tiles: mineral-fibre board in a white T-bar grid. The texture
- * holds 2 × 2 tiles, each a touch different in tone, so the grid doesn't look
- * stamped; each tile has a soft shadow line where it sits up inside the bar.
+ * An oak egg-crate ceiling (style guide v4, photo 1): a grid of slim oak ribs,
+ * 0.3 m apart, over deep cells that fall into shadow. Painted in full colour;
+ * the ceiling material leaves it untinted. Four cells to a repeat.
  */
 function ceilingTiles(): CanvasTexture | null {
   if (tiles !== undefined) return tiles;
@@ -225,40 +232,46 @@ function ceilingTiles(): CanvasTexture | null {
   const made = canvas2d(size, size);
   if (!made) return (tiles = null);
   const [canvas, ctx] = made;
-  for (let t = 0; t < 4; t++) {
-    const ox = (t % 2) * TILE_PX;
-    const oy = Math.floor(t / 2) * TILE_PX;
-    const tone = 244 + Math.round(hash(t + 40) * 8);
-    ctx.fillStyle = `rgb(${String(tone)},${String(tone)},${String(tone - 3)})`;
-    ctx.fillRect(ox, oy, TILE_PX, TILE_PX);
-    // Fissures and pinholes, like mineral fibre board.
-    for (let i = 0; i < 520; i++) {
-      const k = t * 1000 + i;
-      ctx.fillStyle = `rgba(60,58,52,${String(0.05 + hash(k) * 0.09)})`;
-      const w = hash(k + 3) < 0.25 ? 2 + Math.floor(hash(k + 4) * 3) : 1;
-      ctx.fillRect(ox + Math.floor(hash(k + 1) * TILE_PX), oy + Math.floor(hash(k + 2) * TILE_PX), w, 1);
+  const cells = 4;
+  const cell = size / cells;
+  const rib = 7;
+  for (let i = 0; i < cells; i++) {
+    for (let j = 0; j < cells; j++) {
+      const x = i * cell;
+      const y = j * cell;
+      // The cell: lit oak sides near the ribs, falling to a dark void in the middle.
+      const g = ctx.createRadialGradient(
+        x + cell / 2,
+        y + cell / 2,
+        2,
+        x + cell / 2,
+        y + cell / 2,
+        cell * 0.62,
+      );
+      const k = hash(i * 7 + j * 13 + 5);
+      g.addColorStop(0, '#3b281a');
+      g.addColorStop(0.6, '#5a3d27');
+      g.addColorStop(1, k > 0.5 ? '#7d5636' : '#734f31');
+      ctx.fillStyle = g;
+      ctx.fillRect(x, y, cell, cell);
     }
-    // The tile edge sits in shadow just inside the bar.
-    const edge = ctx.createLinearGradient(ox, oy, ox + 6, oy);
-    edge.addColorStop(0, 'rgba(0,0,0,0.12)');
-    edge.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = edge;
-    ctx.fillRect(ox, oy, 6, TILE_PX);
-    const top = ctx.createLinearGradient(ox, oy, ox, oy + 6);
-    top.addColorStop(0, 'rgba(0,0,0,0.12)');
-    top.addColorStop(1, 'rgba(0,0,0,0)');
-    ctx.fillStyle = top;
-    ctx.fillRect(ox, oy, TILE_PX, 6);
   }
-  // The T-bar grid: a slim white bar with a grey edge.
-  for (let i = 0; i <= 2; i++) {
-    const at = i * TILE_PX;
-    ctx.fillStyle = '#b9b9b6';
-    ctx.fillRect(at - 2, 0, 4, size);
-    ctx.fillRect(0, at - 2, size, 4);
-    ctx.fillStyle = '#f7f7f5';
-    ctx.fillRect(at - 1, 0, 2, size);
-    ctx.fillRect(0, at - 1, size, 2);
+  // Ribs: the lit underside of each oak fin, with a little grain.
+  for (let i = 0; i <= cells; i++) {
+    const at = i * cell;
+    ctx.fillStyle = '#946a43';
+    ctx.fillRect(at - rib / 2, 0, rib, size);
+    ctx.fillRect(0, at - rib / 2, size, rib);
+  }
+  for (let n = 0; n < 900; n++) {
+    ctx.fillStyle = `rgba(110,70,40,${String(0.15 + hash(n + 3) * 0.2)})`;
+    const along = Math.floor(hash(n + 1) * size);
+    const across =
+      Math.floor(hash(n + 2) * (cells + 1)) * cell -
+      rib / 2 +
+      Math.floor(hash(n + 4) * rib);
+    if (n % 2) ctx.fillRect(across, along, 1, 6);
+    else ctx.fillRect(along, across, 6, 1);
   }
   tiles = new CanvasTexture(canvas);
   tiles.colorSpace = SRGBColorSpace;
@@ -266,6 +279,7 @@ function ceilingTiles(): CanvasTexture | null {
   tiles.wrapT = RepeatWrapping;
   tiles.repeat.set(FLOOR.width / CEILING_TILE / 2, FLOOR.depth / CEILING_TILE / 2);
   tiles.anisotropy = 8;
+  tiles.generateMipmaps = true;
   return tiles;
 }
 
@@ -322,12 +336,22 @@ function slatTextures(oak: string): { map: CanvasTexture; normal: CanvasTexture 
 }
 
 /** A slatted panel for one floor, `width` × `height` metres, slats at a steady pitch. */
-function slatPanel(theme: FloorTheme, width: number, height: number): MeshStandardMaterial {
-  const key = `${theme.id}|${width.toFixed(2)}|${height.toFixed(2)}`;
+/** Walnut, for slat walls (style guide v4). */
+export const WALNUT = '#6b4a33';
+
+/** Walnut slats on black felt, sized to one wall stretch. Reusable for any slat wall: pass its width and height. */
+export function slatPanel(
+  _theme: FloorTheme,
+  width: number,
+  height: number,
+  wood: string = WALNUT,
+): MeshStandardMaterial {
+  const key = `${wood}|${width.toFixed(2)}|${height.toFixed(2)}`;
   let material = slatPanels.get(key);
   if (!material) {
-    const maps = slatTextures(theme.scene.deskTop);
-    if (!maps) material = new MeshStandardMaterial({ color: theme.scene.deskTop, roughness: 0.6 });
+    const maps = slatTextures(wood);
+    if (!maps)
+      material = new MeshStandardMaterial({ color: wood, roughness: 0.6 });
     else {
       const repeat = width / (SLAT_PITCH * SLATS_PER_REPEAT);
       const map = maps.map.clone();
@@ -396,11 +420,80 @@ export function tintedSurface(color: string, set: 'boucle' | 'carpet' | 'oakVene
 const rugCache = new Map<string, MeshStandardMaterial>();
 
 /** Carpet for one rug size on one floor, so the pile keeps its scale on every rug. */
-export function rugMaterial(theme: FloorTheme, width: number, depth: number): MeshStandardMaterial {
-  const key = `${theme.id}|${width.toFixed(2)}|${depth.toFixed(2)}`;
+export function rugMaterial(
+  theme: FloorTheme,
+  width: number,
+  depth: number,
+): MeshStandardMaterial {
+  return carpetMaterial(theme.scene.rug, width, depth);
+}
+
+let streaks: CanvasTexture | null | undefined;
+
+/** Streaked carpet tile pattern (photo 1): grey with long charcoal and pale flecks running one way. One repeat is 1 m. */
+function streakTexture(): CanvasTexture | null {
+  if (streaks !== undefined) return streaks;
+  const made = canvas2d(256, 256);
+  if (!made) return (streaks = null);
+  const [canvas, ctx] = made;
+  ctx.fillStyle = '#5f6266';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 700; i++) {
+    const dark = hash(i + 501) < 0.55;
+    ctx.fillStyle = dark
+      ? `rgba(52,54,58,${String(0.25 + hash(i + 7) * 0.35)})`
+      : `rgba(168,170,173,${String(0.2 + hash(i + 9) * 0.35)})`;
+    const x = Math.floor(hash(i + 1) * 256);
+    const y = Math.floor(hash(i + 2) * 256);
+    const len = 20 + Math.floor(hash(i + 3) * 70);
+    ctx.fillRect(x, y, len, 1 + Math.floor(hash(i + 4) * 2));
+    if (x + len > 256) ctx.fillRect(x - 256, y, len, 1);
+  }
+  streaks = new CanvasTexture(canvas);
+  streaks.colorSpace = SRGBColorSpace;
+  streaks.wrapS = RepeatWrapping;
+  streaks.wrapT = RepeatWrapping;
+  streaks.anisotropy = 8;
+  return streaks;
+}
+
+const streakCache = new Map<string, MeshStandardMaterial>();
+
+/** Streaked grey carpet for one rug size, with the loop-pile normals of the plain carpet. */
+export function streakedCarpet(
+  width: number,
+  depth: number,
+): MeshStandardMaterial {
+  const key = `${width.toFixed(2)}|${depth.toFixed(2)}`;
+  let material = streakCache.get(key);
+  if (!material) {
+    const base = streakTexture();
+    const { normalMap } = surfaceMaps(SURFACE_SETS.carpet, width, depth);
+    const map = base?.clone() ?? null;
+    map?.repeat.set(width, depth);
+    material = new MeshStandardMaterial({
+      color: '#ffffff',
+      map,
+      normalMap,
+      roughness: 0.95,
+      metalness: 0,
+    });
+    if (!map) material.color.set('#6e7175');
+    streakCache.set(key, material);
+  }
+  return material;
+}
+
+/** Carpet in any colour, for one rug size. */
+export function carpetMaterial(
+  color: string,
+  width: number,
+  depth: number,
+): MeshStandardMaterial {
+  const key = `${color}|${width.toFixed(2)}|${depth.toFixed(2)}`;
   let material = rugCache.get(key);
   if (!material) {
-    material = textured(theme.scene.rug, SURFACE_SETS.carpet, width, depth, 1);
+    material = textured(color, SURFACE_SETS.carpet, width, depth, 1);
     rugCache.set(key, material);
   }
   return material;
@@ -539,15 +632,15 @@ export type GeometryName = keyof typeof GEOMETRIES;
 
 let meshWeave: CanvasTexture | null | undefined;
 
-/** Chair-back mesh: a fine dark weave. UVs are in metres, so one repeat is 2.5 cm. */
+/** Chair-back mesh: a fine weave, white so the upholstery colour tints it. UVs are in metres, so one repeat is 2.5 cm. */
 function meshTexture(): CanvasTexture | null {
   if (meshWeave !== undefined) return meshWeave;
   const made = canvas2d(32, 32);
   if (!made) return (meshWeave = null);
   const [canvas, ctx] = made;
-  ctx.fillStyle = '#6a6c70';
+  ctx.fillStyle = '#f2f2f2';
   ctx.fillRect(0, 0, 32, 32);
-  ctx.fillStyle = '#1c1d20';
+  ctx.fillStyle = '#8a8a8a';
   for (let i = 0; i < 4; i++) {
     for (let j = 0; j < 4; j++) ctx.fillRect(i * 8 + 2, j * 8 + 2, 5, 5);
   }
@@ -603,19 +696,38 @@ export const WORKSTATION = {
   keys: new MeshStandardMaterial({ color: '#ffffff', map: keyTexture(), roughness: 0.55, metalness: 0.1 }),
 };
 
-const chairCache = new WeakMap<ThemeMaterials, { mesh: MeshStandardMaterial; seat: MeshStandardMaterial; black: MeshStandardMaterial }>();
+/** Task-chair upholstery: light grey mesh (style guide v4, photo 1). More entries take turns desk by desk, at a batch each. */
+export const CHAIR_COLORS = ['#d7d8d9'] as const;
 
-/** A floor's chair upholstery: graphite mesh back, a seat in the floor's fabric toned toward graphite. */
-export function workstationMaterials(materials: ThemeMaterials) {
-  let set = chairCache.get(materials);
+interface ChairSet {
+  mesh: MeshStandardMaterial;
+  seat: MeshStandardMaterial;
+  black: MeshStandardMaterial;
+}
+const chairCache = new Map<string, ChairSet>();
+
+/**
+ * Chair materials. With no `tone` the chair is upholstered in the floor's
+ * fabric; a tone picks one of `CHAIR_COLORS` for both seat and mesh back.
+ */
+export function workstationMaterials(materials: ThemeMaterials, tone?: number) {
+  const color =
+    tone === undefined
+      ? '#' + new Color(materials.fabric.color).getHexString()
+      : (CHAIR_COLORS[tone % CHAIR_COLORS.length] ?? CHAIR_COLORS[0]);
+  let set = chairCache.get(color);
   if (!set) {
-    const seat = new Color(materials.fabric.color).lerp(new Color('#38393d'), 0.5);
     set = {
-      mesh: new MeshStandardMaterial({ color: '#ffffff', map: meshTexture(), roughness: 0.8, metalness: 0 }),
-      seat: surface('#' + seat.getHexString(), 'fabric'),
+      mesh: new MeshStandardMaterial({
+        color,
+        map: meshTexture(),
+        roughness: 0.8,
+        metalness: 0,
+      }),
+      seat: surface(color, 'fabric'),
       black: WORKSTATION.black,
     };
-    chairCache.set(materials, set);
+    chairCache.set(color, set);
   }
   return set;
 }

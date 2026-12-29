@@ -7,6 +7,7 @@ import {
 import { UI_FONT } from '../../ui/fonts.ts';
 import { COLORS } from '../../ui/tokens.ts';
 import { CHECK_STATUS, type QaDisplay } from './qa.ts';
+import type { TabletFace } from './tablet.ts';
 
 /**
  * In-world displays: the Kanban whiteboard, the QA screen, and the project
@@ -89,6 +90,20 @@ function fit(ctx: CanvasRenderingContext2D, text: string, max: number): string {
   let cut = text;
   while (cut.length > 1 && ctx.measureText(`${cut}…`).width > max) cut = cut.slice(0, -1);
   return `${cut}…`;
+}
+
+/** Splits text into at most two lines that fit, cutting the second with an ellipsis. */
+function wrapTwo(ctx: CanvasRenderingContext2D, text: string, max: number): [string, string] {
+  if (ctx.measureText(text).width <= max) return [text, ''];
+  const words = text.split(' ');
+  let line = '';
+  let i = 0;
+  for (; i < words.length; i += 1) {
+    const next = line ? `${line} ${words[i] ?? ''}` : (words[i] ?? '');
+    if (ctx.measureText(next).width > max && line) break;
+    line = next;
+  }
+  return [fit(ctx, line, max), fit(ctx, words.slice(i).join(' '), max)];
 }
 
 function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number, fill: string, stroke?: string, lw = 3) {
@@ -181,5 +196,75 @@ export function paintStatus(title: string, tiles: readonly StatusTile[], source 
     ctx.fillText(tile.label, x + w / 2, 300);
     ctx.textAlign = 'left';
   });
+  return done(canvas);
+}
+
+/** Desk tablet: who sits here, their task, how far along it is, and what they are doing. Large type, so it reads from the chair. */
+export function paintTablet(face: TabletFace): CanvasTexture | null {
+  const made = surface(512, 368);
+  if (!made) return null;
+  const [canvas, ctx] = made;
+  const W = canvas.width;
+  const pad = 26;
+  ctx.fillStyle = '#121419';
+  ctx.fillRect(0, 0, W, canvas.height);
+  // Header: name, then status as dot and word.
+  ctx.fillStyle = '#f2f3f6';
+  ctx.font = `700 44px ${UI_FONT}`;
+  ctx.fillText(fit(ctx, face.name || 'Vacant desk', W - pad * 2), pad, 44);
+  ctx.fillStyle = face.status.color;
+  ctx.beginPath();
+  ctx.arc(pad + 10, 94, 10, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#e9ebf0';
+  ctx.font = `600 30px ${UI_FONT}`;
+  const status = fit(ctx, face.status.text, 230);
+  ctx.fillText(status, pad + 30, 95);
+  const after = pad + 30 + ctx.measureText(status).width + 14;
+  ctx.fillStyle = '#8f95a2';
+  ctx.font = `500 24px ${UI_FONT}`;
+  ctx.fillText(fit(ctx, face.role ? `· ${face.role}` : '', W - pad - after), after, 96);
+  // Task: key and title, over two lines.
+  ctx.fillStyle = face.hasTask ? '#ffffff' : '#8a909c';
+  ctx.font = `600 28px ${UI_FONT}`;
+  const [first, second] = wrapTwo(ctx, face.task, W - pad * 2);
+  ctx.fillText(first, pad, 144);
+  if (second) ctx.fillText(second, pad, 178);
+  // Progress along the board, one segment a column.
+  if (face.stage) {
+    const gap = 8;
+    const seg = (W - pad * 2 - gap * (face.stage.of - 1)) / face.stage.of;
+    const lit = face.status.color === COLORS.inkSoft ? '#c9ced8' : face.status.color;
+    for (let i = 0; i < face.stage.of; i += 1) {
+      rounded(ctx, pad + i * (seg + gap), 204, seg, 14, 7, i < face.stage.step ? lit : '#2c303a');
+    }
+    ctx.fillStyle = '#c3c8d2';
+    ctx.font = `500 22px ${UI_FONT}`;
+    ctx.fillText(`Step ${String(face.stage.step)} of ${String(face.stage.of)} · ${face.stage.label}`, pad, 245);
+  } else if (face.hasTask) {
+    ctx.fillStyle = COLORS.danger;
+    ctx.font = `700 26px ${UI_FONT}`;
+    ctx.fillText('Blocked', pad, 222);
+  }
+  if (face.pullRequest) {
+    ctx.fillStyle = '#9aa0ad';
+    ctx.font = `500 22px ${UI_FONT}`;
+    ctx.textAlign = 'right';
+    ctx.fillText(face.pullRequest, W - pad, 245);
+    ctx.textAlign = 'left';
+  }
+  // Activity.
+  rounded(ctx, pad - 8, 272, W - pad * 2 + 16, 62, 14, '#1d2029');
+  ctx.fillStyle = '#d5d9e1';
+  ctx.font = `500 25px ${UI_FONT}`;
+  ctx.fillText(fit(ctx, face.activity, W - pad * 2 - 16), pad + 4, 304);
+  ctx.fillStyle = '#5e6472';
+  ctx.font = `700 14px ${UI_FONT}`;
+  ctx.fillText(fit(ctx, face.project, 300), pad, 352);
+  if (face.source) {
+    ctx.textAlign = 'right';
+    ctx.fillText(face.source, W - pad, 352);
+    ctx.textAlign = 'left';
+  }
   return done(canvas);
 }

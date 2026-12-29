@@ -1,6 +1,7 @@
 import type { Timestamp } from '../../domain/index.ts';
 import { COFFEE_CART, MEETING_TABLE, type Point2 } from '../layout.ts';
 import { findRoute } from './routes.ts';
+import { SEATS, type Seat } from '../seats.ts';
 
 /**
  * Small errands idle agents run between tasks: a coffee, a stretch, a chat at
@@ -12,9 +13,9 @@ import { findRoute } from './routes.ts';
  * panel never sees it.
  */
 
-export type ErrandKind = 'coffee' | 'stretch' | 'chat' | 'phone';
+export type ErrandKind = 'coffee' | 'stretch' | 'chat' | 'phone' | 'break';
 
-export const ERRAND_KINDS: readonly ErrandKind[] = ['coffee', 'stretch', 'chat', 'phone'];
+export const ERRAND_KINDS: readonly ErrandKind[] = ['coffee', 'stretch', 'chat', 'phone', 'break'];
 
 /** Walking pace, metres per second. */
 export const WALK_SPEED = 1.1;
@@ -31,6 +32,8 @@ export interface ErrandPlan {
   readonly path: readonly Point2[];
   /** Heading at the spot, as a yaw (0 faces north, towards the desks' monitors). */
   readonly facing: number;
+  /** How much higher than a desk chair the person sits at the spot (a bar stool); 0 when standing. */
+  readonly lift: number;
 }
 
 export type ErrandStage = 'out' | 'there' | 'back';
@@ -43,6 +46,8 @@ export interface ErrandFrame {
   readonly yaw: number;
   /** 0–1 through the current stage. */
   readonly progress: number;
+  /** Seat height above a desk chair while sitting there; 0 on foot. */
+  readonly lift: number;
 }
 
 /** Where an agent sits: on the chair just south of its desk slot. */
@@ -96,8 +101,22 @@ export const PHONE_SPOTS: readonly Point2[] = [
   { x: 2.1, z: -5.7 },
 ];
 
+/** Sitting height of a desk chair, which the people's seated clips are set for. */
+export const DESK_SEAT_HEIGHT = 0.45;
+
+/** Seats people take a break on: everywhere but the phone booths. */
+export const BREAK_SEATS: readonly Seat[] = SEATS.filter((s) => s.kind !== 'booth');
+
+/**
+ * The seat this desk's person takes for a break. Desks step through the seats
+ * five at a time, so neighbours never share one while there are enough.
+ */
+export function breakSeat(deskIndex: number): Seat | null {
+  return BREAK_SEATS[(deskIndex * 5) % Math.max(1, BREAK_SEATS.length)] ?? null;
+}
+
 /** The spot an errand walks to from this desk. */
-export function errandSpot(kind: Exclude<ErrandKind, 'stretch'>, slot: Point2): Point2 {
+export function errandSpot(kind: Exclude<ErrandKind, 'stretch' | 'break'>, slot: Point2): Point2 {
   if (kind === 'coffee') return COFFEE_SPOT;
   if (kind === 'chat') return CHAT_SPOT;
   return PHONE_SPOTS.reduce((best, p) => (Math.abs(p.x - slot.x) < Math.abs(best.x - slot.x) ? p : best));
@@ -107,9 +126,15 @@ export function errandSpot(kind: Exclude<ErrandKind, 'stretch'>, slot: Point2): 
  * Chair to the spot for an errand. The way is found round the furniture
  * (`routes.ts`), so new furniture never puts anyone through a sofa.
  */
-export function errandPath(kind: ErrandKind, slot: Point2): Point2[] {
+export function errandPath(kind: ErrandKind, slot: Point2, deskIndex = 0): Point2[] {
   const seat = seatOf(slot);
   if (kind === 'stretch') return [seat, { x: seat.x, z: seat.z + 0.4 }];
+  if (kind === 'break') {
+    const to = breakSeat(deskIndex);
+    if (!to) return [seat, { x: seat.x, z: seat.z + 0.4 }];
+    // Walk to the seat's approach point, then step in and sit.
+    return dedupe([...(findRoute(seat, to.approach) ?? [seat, to.approach]), to.position]);
+  }
   const spot = errandSpot(kind, slot);
   return [...(findRoute(seat, spot) ?? [seat, spot])];
 }
@@ -151,11 +176,14 @@ export function errandDuration(plan: Pick<ErrandPlan, 'path' | 'dwell'>): number
  * The errand an idle agent runs, seeded from its id and the scenario clock.
  * Every `period` seconds it gets up at `start`, does `kind`, and sits back down.
  */
-export function errandPlan(agentId: string, slot: Point2, clock: Timestamp): ErrandPlan {
+export function errandPlan(agentId: string, slot: Point2, clock: Timestamp, deskIndex = 0): ErrandPlan {
   const random = seededRandom(hashString(`${agentId}|${clock}`));
-  const kind = ERRAND_KINDS[Math.floor(random() * ERRAND_KINDS.length)] ?? 'stretch';
-  const path = errandPath(kind, slot);
-  const dwell = kind === 'stretch' ? 3.5 + random() * 1.5 : kind === 'phone' ? 8 + random() * 6 : 5 + random() * 4;
+  const picked = ERRAND_KINDS[Math.floor(random() * ERRAND_KINDS.length)] ?? 'stretch';
+  const seatForBreak = picked === 'break' ? breakSeat(deskIndex) : null;
+  // No seats on this floor: stretch instead.
+  const kind: ErrandKind = picked === 'break' && !seatForBreak ? 'stretch' : picked;
+  const path = errandPath(kind, slot, deskIndex);
+  const dwell = kind === 'stretch' ? 3.5 + random() * 1.5 : kind === 'phone' ? 8 + random() * 6 : kind === 'break' ? 10 + random() * 8 : 5 + random() * 4;
   const busy = errandDuration({ path, dwell });
   // Most of the time is spent at the desk: an errand every 35–60 s plus its own length.
   const period = busy + 35 + random() * 25;
@@ -169,8 +197,11 @@ export function errandPlan(agentId: string, slot: Point2, clock: Timestamp): Err
       ? yawToward(0, 1)
       : kind === 'chat'
         ? yawToward(MEETING_TABLE.center.x - spot.x, MEETING_TABLE.center.z - spot.z)
-        : 0;
-  return { kind, period, start, dwell, path, facing };
+        : kind === 'break' && seatForBreak
+          ? seatForBreak.yaw
+          : 0;
+  const lift = kind === 'break' && seatForBreak ? Math.max(0, seatForBreak.seatHeight - DESK_SEAT_HEIGHT) : 0;
+  return { kind, period, start, dwell, path, facing, lift };
 }
 
 /**
@@ -185,16 +216,16 @@ export function errandAt(plan: ErrandPlan, t: number): ErrandFrame | null {
   const length = pathLength(plan.path);
   if (into < walk) {
     const { position, yaw } = alongPath(plan.path, (into / walk) * length);
-    return { kind: plan.kind, stage: 'out', position, yaw, progress: into / walk };
+    return { kind: plan.kind, stage: 'out', position, yaw, progress: into / walk, lift: 0 };
   }
   if (into < walk + plan.dwell) {
     const position = plan.path[plan.path.length - 1] ?? { x: 0, z: 0 };
-    return { kind: plan.kind, stage: 'there', position, yaw: plan.facing, progress: (into - walk) / plan.dwell };
+    return { kind: plan.kind, stage: 'there', position, yaw: plan.facing, progress: (into - walk) / plan.dwell, lift: plan.lift };
   }
   const back = (into - walk - plan.dwell) / walk;
   const reversed = [...plan.path].reverse();
   const { position, yaw } = alongPath(reversed, back * length);
-  return { kind: plan.kind, stage: 'back', position, yaw, progress: back };
+  return { kind: plan.kind, stage: 'back', position, yaw, progress: back, lift: 0 };
 }
 
 /**

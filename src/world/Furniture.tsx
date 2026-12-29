@@ -7,18 +7,45 @@ import { floorLabel } from './labels.ts';
 import { onGlowLayer } from './glow.ts';
 import { InstancedProps } from './InstancedProps.tsx';
 import { KanbanWall } from './board/KanbanWall.tsx';
-import { DESK, FLOOR, LANDMARKS, QA_STATION, QA_STATIONS, type LandmarkId, type Point2 } from './layout.ts';
-import { GEOMETRIES, MATERIALS, glow, surface } from './materials.ts';
-import { paintQa, paintStatus, type QaDisplay, type StatusTile } from './screens/displays.ts';
+import {
+  DESK,
+  FLOOR,
+  LANDMARKS,
+  QA_STATION,
+  QA_STATIONS,
+  type LandmarkId,
+  type Point2,
+} from './layout.ts';
+import {
+  GEOMETRIES,
+  MATERIALS,
+  WORKSTATION,
+  glow,
+  surface,
+} from './materials.ts';
+import {
+  paintQa,
+  paintStatus,
+  paintTablet,
+  type QaDisplay,
+  type StatusTile,
+} from './screens/displays.ts';
 import type { OfficeBoard } from './board/officeBoard.ts';
 import type { DeskView } from './deskViews.ts';
 import { paintScreen } from './screens/drawTerminal.ts';
 import { VACANT_SCREEN, type ScreenModel } from './screens/screenModel.ts';
 import { useFloorScene } from './floorScene.ts';
-import { DESK_MONITOR, MONITOR_SCREEN, MONITOR_SCREEN_Y, QA_MONITOR, RECEPTION_MONITOR } from './props.ts';
+import {
+  DESK_MONITOR,
+  MONITOR_SCREEN,
+  MONITOR_SCREEN_Y,
+  QA_MONITOR,
+  RECEPTION_MONITOR,
+} from './props.ts';
 import { useThrottledScreen } from './screens/useThrottledScreen.ts';
 import type { Part } from './instancing.ts';
 import { Merged } from './Merged.tsx';
+import { Cove } from './CoveStrip.tsx';
 import { Solid, type Vec3 } from './Solid.tsx';
 import { usePaintedTexture } from './useTexture.ts';
 
@@ -90,6 +117,7 @@ function DeskClutter({ index, top }: { index: number; top: number }) {
   const { materials } = useFloorScene();
   const mug = surface(['#f4f2ee', '#2f3b4a', '#b5543a', '#d9d4c7'][index % 4] ?? '#f4f2ee', 'gloss');
   const parts: Part[] = [
+    ...tabletParts(top),
     { geometry: 'cylinder', material: mug, position: [0.6, top + 0.05, 0.12], scale: [0.08, 0.1, 0.08] },
     { geometry: 'ring', material: mug, position: [0.65, top + 0.05, 0.12], scale: [0.06, 0.06, 0.06], rotation: [0, Math.PI / 2, 0], castShadow: false },
   ];
@@ -105,7 +133,120 @@ function DeskClutter({ index, top }: { index: number; top: number }) {
       { material: BOOKS[2], position: [-0.61, top + 0.072, -0.15], scale: [0.21, 0.024, 0.15], rotation: [0, 0.12 * index - 0.04, 0] },
     );
   }
+  // Over-ear headphones put down flat at some desks, a refillable bottle at others.
+  if (index % 3 === 0) {
+    const [hx, hz] = [-0.6, 0.15];
+    parts.push(
+      {
+        geometry: 'ring',
+        material: HEADPHONES.band,
+        position: [hx, top + 0.012, hz],
+        scale: [0.2, 0.2, 0.2],
+        rotation: [-Math.PI / 2, 0, 0],
+        castShadow: false,
+      },
+      {
+        geometry: 'cylinder',
+        material: HEADPHONES.cup,
+        position: [hx - 0.08, top + 0.02, hz],
+        scale: [0.075, 0.04, 0.085],
+      },
+      {
+        geometry: 'cylinder',
+        material: HEADPHONES.cup,
+        position: [hx + 0.08, top + 0.02, hz],
+        scale: [0.075, 0.04, 0.085],
+      },
+    );
+  } else if (index % 3 === 1) {
+    const bottle = BOTTLES[index % BOTTLES.length] ?? BOTTLES[0];
+    parts.push(
+      {
+        geometry: 'cylinder',
+        material: bottle,
+        position: [-0.5, top + 0.1, 0.0],
+        scale: [0.07, 0.2, 0.07],
+      },
+      {
+        geometry: 'cylinder',
+        material: WORKSTATION.aluminium,
+        position: [-0.5, top + 0.215, 0.0],
+        scale: [0.05, 0.03, 0.05],
+        castShadow: false,
+      },
+    );
+  }
   return <Merged parts={parts} />;
+}
+
+const HEADPHONES = {
+  band: surface('#2a2b2e', 'satin'),
+  cup: surface('#3a3b3f', 'matte'),
+} as const;
+const BOTTLES = [
+  surface('#5f7a68', 'satin'),
+  surface('#e8e4dc', 'satin'),
+  surface('#2f4a6b', 'satin'),
+] as const;
+
+/**
+ * The desk tablet: leans back on an aluminium stand to the right of the monitor,
+ * facing the chair. Its screen is a separate mesh; it paints the office state.
+ */
+const TABLET = { x: 0.53, z: -0.05, width: 0.28, height: 0.2, depth: 0.008, lean: 0.35 } as const;
+const TABLET_SCREEN = { width: 0.262, height: 0.188 } as const;
+
+/** Where the tablet's centre sits and which way its face points, in desk space. */
+function tabletPose(top: number) {
+  const { lean, height } = TABLET;
+  const bottom = top + 0.014;
+  const center: Vec3 = [TABLET.x, bottom + (height / 2) * Math.cos(lean), TABLET.z - (height / 2) * Math.sin(lean)];
+  const normal: Vec3 = [0, Math.sin(lean), Math.cos(lean)];
+  return { center, normal };
+}
+
+function tabletParts(top: number): Part[] {
+  const { center } = tabletPose(top);
+  const { lean } = TABLET;
+  return [
+    { material: MATERIALS.bezel, position: center, scale: [TABLET.width, TABLET.height, TABLET.depth], rotation: [-lean, 0, 0] },
+    // Front lip and back strut of the stand.
+    { material: WORKSTATION.aluminium, position: [TABLET.x, top + 0.007, TABLET.z + 0.012], scale: [0.16, 0.014, 0.03], castShadow: false },
+    { material: WORKSTATION.aluminium, position: [TABLET.x, top + 0.055, center[2] - 0.05], scale: [0.1, 0.11, 0.006], rotation: [0.55, 0, 0] },
+  ];
+}
+
+function DeskTablet({ view, top }: { view: DeskView; top: number }) {
+  const { center, normal } = tabletPose(top);
+  // Repaints follow the monitors' pace: at once up close, later or not at all far away.
+  const anchor = useRef<Mesh>(null);
+  const face = useThrottledScreen(view.tablet, anchor);
+  const texture = usePaintedTexture(view.desk ? face.key : 'tablet:off', () =>
+    view.desk ? paintTablet(face) : null,
+  );
+  const position: Vec3 = [
+    center[0] + normal[0] * 0.0045,
+    center[1] + normal[1] * 0.0045,
+    center[2] + normal[2] * 0.0045,
+  ];
+  return (
+    <mesh
+      ref={(m) => {
+        anchor.current = m;
+        if (texture) onGlowLayer(m);
+      }}
+      geometry={GEOMETRIES.plane}
+      position={position}
+      rotation-x={-TABLET.lean}
+      scale={[TABLET_SCREEN.width, TABLET_SCREEN.height, 1]}
+    >
+      {texture ? (
+        <meshBasicMaterial map={texture} toneMapped={false} />
+      ) : (
+        <meshBasicMaterial color="#0b0c0f" />
+      )}
+    </mesh>
+  );
 }
 
 const BOOKS = [surface('#7a2e2a', 'satin'), surface('#2e4a62', 'satin'), surface('#d8cfbd', 'matte')] as const;
@@ -126,6 +267,7 @@ function Desk({ view, index }: { view: DeskView; index: number }) {
       <Solid geometry="rounded" material={materials.deskTop} position={[0, top - 0.015, 0]} scale={[DESK.width, 0.03, DESK.depth]} />
       <MonitorScreen position={[DESK_MONITOR.x, top, DESK_MONITOR.z]} model={view.screen} />
       <DeskClutter index={index} top={top} />
+      <DeskTablet view={view} top={top} />
       {/* Light from the screen pooling on the desk. */}
       <mesh geometry={GEOMETRIES.plane} material={materials.screenPool} rotation-x={-Math.PI / 2} position={[0, top + 0.002, 0.05]} scale={[1.5, 0.9, 1]} />
     </group>
@@ -190,16 +332,50 @@ function StatusDisplay({ title, tiles, statusKey, source }: { title: string; til
   );
 }
 
+const RECEPTION = {
+  body: surface('#2b2c2f', 'satin'),
+  stone: surface('#e6e1d8', 'gloss'),
+} as const;
+
 function Reception({ plaque }: { plaque: string }) {
   const { footprint } = landmark('reception');
-  const { materials, floor } = useFloorScene();
+  const { materials } = useFloorScene();
   const handlers = useInteract(landmark('reception'));
   const { x, z } = footprint.center;
-  const accent = { background: floor.theme.accent, text: floor.theme.onAccent };
+  // A black plaque with sand lettering, quiet like the rest of the shell.
+  const accent = { background: '#151619', text: '#d6c3a5' };
   return (
-    <group name="reception" userData={{ interactiveId: 'reception' }} {...handlers} position={[x, 0, z]}>
-      <Solid material={materials.accent} position={[0, 0.55, 0]} scale={[footprint.width, 1.1, footprint.depth]} />
-      <Solid material={materials.deskTop} position={[0, 1.12, 0]} scale={[footprint.width + 0.14, 0.06, footprint.depth + 0.14]} />
+    <group
+      name="reception"
+      userData={{ interactiveId: 'reception' }}
+      {...handlers}
+      position={[x, 0, z]}
+    >
+      {/* A charcoal counter under a pale stone top, lit by a warm strip in the shadow gap (photo 4). */}
+      <Solid
+        geometry="rounded"
+        material={RECEPTION.body}
+        position={[0, 0.53, 0]}
+        scale={[footprint.width, 1.02, footprint.depth]}
+      />
+      <Solid
+        material={materials.wood}
+        position={[0, 0.05, 0]}
+        scale={[footprint.width - 0.08, 0.1, footprint.depth - 0.08]}
+      />
+      <Solid
+        geometry="rounded"
+        material={RECEPTION.stone}
+        position={[0, 1.1, 0]}
+        scale={[footprint.width + 0.14, 0.06, footprint.depth + 0.14]}
+      />
+      <Cove
+        position={[-footprint.width / 2 - 0.004, 1.02, 0]}
+        length={footprint.depth - 0.1}
+        rotationY={-Math.PI / 2}
+        wash={0.9}
+        strength={0.4}
+      />
       <MonitorScreen
         position={[RECEPTION_MONITOR.x, RECEPTION_MONITOR.y, RECEPTION_MONITOR.z]}
         model={{ ...VACANT_SCREEN, key: `reception|${plaque}`, caption: ['Welcome', plaque] }}
@@ -238,25 +414,104 @@ function HangingPlanter({ at }: { at: Point2 }) {
   );
 }
 
-const POSTERS = ['Ship small, ship often', 'Tests are love letters', 'Be kind in review'] as const;
+/**
+ * Large framed abstract prints on the south wall (style guide v4, photo 4):
+ * soft shapes in greige, charcoal, cream and one accent on a pale mount in a
+ * slim black frame. Flat discs and bars, merged into one mesh per colour.
+ */
+const GRAPHIC = {
+  greige: surface('#a79c8f', 'matte'),
+  charcoal: surface('#2b2c2f', 'matte'),
+  sand: surface('#d6c3a5', 'matte'),
+  rust: surface('#c8692f', 'matte'),
+  navy: surface('#1f2c48', 'matte'),
+  teal: surface('#3f8c8a', 'matte'),
+} as const;
+const MOUNT = surface('#efebe4', 'matte');
+const FRAME_BLACK = surface('#151619', 'satin');
 
-/** Sticker posters on the south wall, facing into the room. */
-function Posters() {
-  const { floor } = useFloorScene();
+type Graphic = readonly {
+  shape: 'disc' | 'bar';
+  color: keyof typeof GRAPHIC;
+  x: number;
+  y: number;
+  w: number;
+  h?: number;
+}[];
+
+/** Each print: its centre along the wall, its size, and its shapes relative to the centre. */
+const GRAPHICS: readonly { x: number; w: number; h: number; parts: Graphic }[] =
+  [
+    {
+      x: -4.4,
+      w: 1.2,
+      h: 1.5,
+      parts: [
+        { shape: 'bar', color: 'greige', x: -0.18, y: 0.1, w: 0.5, h: 1.0 },
+        { shape: 'disc', color: 'charcoal', x: 0.15, y: 0.25, w: 0.5 },
+        { shape: 'bar', color: 'rust', x: 0.2, y: -0.42, w: 0.6, h: 0.08 },
+      ],
+    },
+    {
+      x: 2.3,
+      w: 1.6,
+      h: 1.1,
+      parts: [
+        { shape: 'disc', color: 'sand', x: -0.35, y: 0.05, w: 0.7 },
+        { shape: 'disc', color: 'navy', x: 0.25, y: -0.05, w: 0.55 },
+        { shape: 'bar', color: 'charcoal', x: 0.1, y: 0.35, w: 1.1, h: 0.03 },
+      ],
+    },
+    {
+      x: 10.4,
+      w: 1.0,
+      h: 1.3,
+      parts: [
+        { shape: 'bar', color: 'charcoal', x: 0, y: -0.15, w: 0.7, h: 0.7 },
+        { shape: 'disc', color: 'teal', x: 0.12, y: 0.25, w: 0.38 },
+        { shape: 'bar', color: 'sand', x: -0.15, y: 0.2, w: 0.08, h: 0.7 },
+      ],
+    },
+  ];
+
+function WallGraphics() {
   const z = FLOOR.depth / 2 - 0.13;
-  const xs = [-4.4, 2.3, 10.4];
+  const y = 1.7;
+  const parts: Part[] = GRAPHICS.flatMap(({ x, w, h, parts: shapes }) => [
+    // The prints face -z (into the room), so 'right' along a print is -x.
+    {
+      material: FRAME_BLACK,
+      position: [x, y, z - 0.015],
+      scale: [w + 0.06, h + 0.06, 0.03],
+    },
+    {
+      material: MOUNT,
+      position: [x, y, z - 0.031],
+      scale: [w, h, 0.002],
+      castShadow: false,
+    },
+    ...shapes.map((g, i): Part => {
+      const out = z - 0.034 - i * 0.002;
+      return g.shape === 'disc'
+        ? {
+            geometry: 'cylinder',
+            material: GRAPHIC[g.color],
+            position: [x - g.x, y + g.y, out],
+            scale: [g.w, 0.002, g.w],
+            rotation: [Math.PI / 2, 0, 0],
+            castShadow: false,
+          }
+        : {
+            material: GRAPHIC[g.color],
+            position: [x - g.x, y + g.y, out],
+            scale: [g.w, g.h ?? 0.1, 0.002],
+            castShadow: false,
+          };
+    }),
+  ]);
   return (
-    <group name="posters">
-      {POSTERS.map((text, i) => (
-        <Plate
-          key={text}
-          text={text}
-          height={0.3}
-          position={[xs[i] ?? 0, 2.05 - (i % 2) * 0.12, z]}
-          rotationY={Math.PI}
-          colors={i === 1 ? { background: floor.theme.accent, text: floor.theme.onAccent } : undefined}
-        />
-      ))}
+    <group name="wall-graphics">
+      <Merged parts={parts} />
     </group>
   );
 }
@@ -282,7 +537,7 @@ export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) 
       <QaLab qa={qa.display} qaKey={qa.key} />
       <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} {...(status.source ? { source: status.source } : {})} />
       <Reception plaque={plaque} />
-      <Posters />
+      <WallGraphics />
       <InstancedProps desks={desks} />
       {floor.theme.lush && HANGING_PLANTERS.map((p) => <HangingPlanter key={`${String(p.x)}:${String(p.z)}`} at={p} />)}
     </group>

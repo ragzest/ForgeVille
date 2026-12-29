@@ -124,8 +124,11 @@ describe('floor props', () => {
     const meshes = props.reduce((n, p) => n + p.parts.length, 0);
     const batches = batchParts(props, true);
     // Potted plants are real models now, drawn by PottedPlants.
-    expect(props.filter((p) => p.parts.some((part) => part.geometry === 'foliage'))).toHaveLength(0);
-    expect(meshes).toBeGreaterThan(250);
+    expect(
+      props.filter((p) => p.parts.some((part) => part.geometry === 'foliage')),
+    ).toHaveLength(0);
+    // The meeting chairs are drawn with the meeting room (`meeting.ts`), not here.
+    expect(meshes).toBeGreaterThan(180);
     expect(batches.length).toBeLessThan(25);
   });
 });

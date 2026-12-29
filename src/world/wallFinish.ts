@@ -48,16 +48,25 @@ function slats(m: FinishMaterials, box: WallBox, from: number, to: number): Part
   return [{ material: m.slatPanel(to - from, height), ...box((from + to) / 2, y, SLAT_DEPTH / 2, [to - from, height, SLAT_DEPTH]), castShadow: false }];
 }
 
-/** Tall felt panels side by side, centred on the stretch; every fourth in the accent tone. */
-function felt(m: FinishMaterials, box: WallBox, from: number, to: number): Part[] {
+/** Tall felt panels side by side, centred on the stretch; every third in the deeper tone. */
+function felt(
+  m: FinishMaterials,
+  box: WallBox,
+  from: number,
+  to: number,
+): Part[] {
   const step = FELT.width + FELT.gap;
   const cols = Math.floor((to - from - 0.2 + FELT.gap) / step);
   if (cols < 1) return [];
   const start = (from + to) / 2 - ((cols - 1) * step) / 2;
   return Array.from({ length: cols }, (_, c): Part => ({
     geometry: 'rounded',
-    material: c % 4 === 1 ? m.feltAlt : m.felt,
-    ...box(start + c * step, FELT.bottom + FELT.height / 2, FELT.depth / 2, [FELT.width, FELT.height, FELT.depth]),
+    material: c % 3 === 1 ? m.feltAlt : m.felt,
+    ...box(start + c * step, FELT.bottom + FELT.height / 2, FELT.depth / 2, [
+      FELT.width,
+      FELT.height,
+      FELT.depth,
+    ]),
     castShadow: false,
   }));
 }

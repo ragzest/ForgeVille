@@ -51,7 +51,7 @@ export function characterModels(
       // Only a calm, idle agent wanders off; never one that is blocked, reviewing, or celebrating.
       meeting: meeting && seat ? { id: meeting.id, seat, route: meetingRoute(desk.slot, seat) } : null,
       pace: walkPace(desk.agentId),
-      errand: !reducedMotion && !seat && presence === 'idle' && !celebrating ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now) : null,
+      errand: !reducedMotion && !seat && presence === 'idle' && !celebrating ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now, i) : null,
       confetti: reducedMotion ? null : celebratedMerge(snapshot, desk.agentId),
     };
   });

@@ -2,16 +2,46 @@ import { useMemo } from 'react';
 import { glowLayerWhen } from './glow.ts';
 
 import { GlassPartitions, LiftBank } from './Architecture.tsx';
-import { CEILING_LAMPS, DESK_SLOTS, FLOOR, LIFT_BANK, WALL, WINDOW_HEIGHT, WINDOW_SILL, WINDOWS, ZONES, wallLength, wallPieces, type WallSide, type Zone } from './layout.ts';
-import { GEOMETRIES, rugMaterial } from './materials.ts';
+import {
+  CEILING_LAMPS,
+  DESK_SLOTS,
+  FLOOR,
+  LIFT_BANK,
+  WALL,
+  WINDOW_HEIGHT,
+  WINDOW_SILL,
+  WINDOWS,
+  ZONES,
+  wallLength,
+  wallPieces,
+  type WallSide,
+  type Zone,
+} from './layout.ts';
+import { GEOMETRIES, carpetMaterial, streakedCarpet } from './materials.ts';
+import { RUG_BORDER, ZONE_RUG, deepen, roundedRug } from './rugs.ts';
 import { useFloorScene } from './floorScene.ts';
 import { Solid, type Vec3 } from './Solid.tsx';
-import { LAMP_PANEL, PANEL_Y, ceilingParts, pendantParts, recessedLamps } from './ceiling.ts';
+import {
+  BULKHEAD,
+  LAMP_PANEL,
+  PANEL_Y,
+  ceilingParts,
+  pendantParts,
+  recessedLamps,
+} from './ceiling.ts';
 
 /** Recessed panels, less those a desk pendant replaces. */
-const PANEL_LAMPS = recessedLamps(DESK_SLOTS);
+/** The oak egg-crate has no recessed panels: light comes from the pendants and the bulkhead strips. */
+const PANEL_LAMPS: ReturnType<typeof recessedLamps> = [];
 import { Merged } from './Merged.tsx';
-import { FINISH_DEPTH, SKIRTING, WALL_FINISH, finishParts, type WallBox } from './wallFinish.ts';
+import { Cove } from './CoveStrip.tsx';
+import {
+  FINISH_DEPTH,
+  SKIRTING,
+  WALL_FINISH,
+  finishParts,
+  type WallBox,
+} from './wallFinish.ts';
 
 /**
  * The room itself: a wood or concrete floor, walls with real window openings, an accent
@@ -85,7 +115,7 @@ function Wall({ side }: { side: WallSide }) {
 function WindowFrame({ side, offset, width }: { side: WallSide; offset: number; width: number }) {
   const { materials } = useFloorScene();
   // Slim aluminium curtain-wall framing: head, sill, jambs, and a mullion every ~1.3 m.
-  const f = 0.05;
+  const f = 0.03;
   const panes = Math.max(1, Math.round(width / 1.3));
   const mullions = Array.from({ length: panes - 1 }, (_, i) => offset - width / 2 + (width * (i + 1)) / panes);
   const pieces = [
@@ -129,6 +159,7 @@ function Ceiling() {
       {/* It also shades the room from the sun, so sunlight comes in only through the windows. */}
       <mesh geometry={GEOMETRIES.plane} material={materials.ceiling} rotation-x={Math.PI / 2} position-y={WALL.height} scale={[FLOOR.width + T * 2, FLOOR.depth + T * 2, 1]} castShadow />
       <Merged parts={fixtures} />
+      <Bulkheads />
       {/* Lit diffusers join the glow layer after dark. */}
       {PANEL_LAMPS.map((p) => (
         <mesh key={`${String(p.x)}:${String(p.z)}`} ref={glowLayerWhen(lampsOn)} geometry={GEOMETRIES.plane} material={materials.ceilingFixtures.panel} rotation-x={Math.PI / 2} position={[p.x, PANEL_Y, p.z]} scale={[LAMP_PANEL.width, LAMP_PANEL.depth, 1]} />
@@ -141,19 +172,95 @@ function Ceiling() {
   );
 }
 
-/** A low rug with a contrasting edge. Zones carry no printed names: signs and the overview say where things are. */
-function ZoneRug({ zone }: { zone: Zone }) {
-  const { materials, floor } = useFloorScene();
-  const { width, depth } = zone.size;
-  const rug = zone.id !== 'greenery';
+/**
+ * A white plaster bulkhead round the room's edge with a warm linear light along
+ * its inner edge (photo 1). Faces only point into the room, so the overview from
+ * above still looks straight in.
+ */
+function Bulkheads() {
+  const { materials } = useFloorScene();
+  const [w, d] = [FLOOR.width, FLOOR.depth];
+  const y = WALL.height - BULKHEAD.drop;
+  const b = BULKHEAD.width;
+  const bands: { x: number; z: number; length: number; rotationY: number }[] = [
+    { x: 0, z: -d / 2 + b / 2, length: w, rotationY: 0 },
+    { x: 0, z: d / 2 - b / 2, length: w, rotationY: Math.PI },
+    { x: -w / 2 + b / 2, z: 0, length: d - b * 2, rotationY: Math.PI / 2 },
+    { x: w / 2 - b / 2, z: 0, length: d - b * 2, rotationY: -Math.PI / 2 },
+  ];
   return (
-    <group name={`zone:${zone.id}`} position={[zone.center.x, 0, zone.center.z]}>
-      {rug && (
-        <>
-          <mesh geometry={GEOMETRIES.plane} material={materials.rugEdge} rotation-x={-Math.PI / 2} position-y={0.006} scale={[width, depth, 1]} receiveShadow />
-          <mesh geometry={GEOMETRIES.plane} material={rugMaterial(floor.theme, width - 0.24, depth - 0.24)} rotation-x={-Math.PI / 2} position-y={0.01} scale={[width - 0.24, depth - 0.24, 1]} receiveShadow />
-        </>
-      )}
+    <group name="bulkheads">
+      {bands.map((band) => (
+        <group
+          key={band.rotationY}
+          position={[band.x, 0, band.z]}
+          rotation-y={band.rotationY}
+        >
+          {/* Underside, then the inner face, then the light strip tucked along it. */}
+          <mesh
+            geometry={GEOMETRIES.plane}
+            material={materials.bulkhead}
+            rotation-x={Math.PI / 2}
+            position-y={y}
+            scale={[band.length, b, 1]}
+          />
+          <mesh
+            geometry={GEOMETRIES.plane}
+            material={materials.bulkhead}
+            position={[0, y + BULKHEAD.drop / 2, b / 2]}
+            scale={[band.length - b * 2, BULKHEAD.drop, 1]}
+          />
+          <Cove
+            position={[0, y + 0.012, b / 2 + 0.012]}
+            length={band.length - b * 2 - 0.2}
+            wash={0}
+          />
+        </group>
+      ))}
+    </group>
+  );
+}
+
+/** A rounded, colour-blocked rug: a deep field inside a thin border in the full colour. Zones carry no printed names: signs and the overview say where things are. */
+function ZoneRug({ zone }: { zone: Zone }) {
+  const { floor } = useFloorScene();
+  const rug = ZONE_RUG[zone.id];
+  if (!rug) return null;
+  const { width, depth } = zone.size;
+  const [iw, id] = [width - RUG_BORDER * 2, depth - RUG_BORDER * 2];
+  if (rug.color === 'streaked') {
+    return (
+      <group
+        name={`zone:${zone.id}`}
+        position={[zone.center.x, 0, zone.center.z]}
+      >
+        <mesh
+          geometry={roundedRug(width, depth, rug.radius)}
+          material={streakedCarpet(width, depth)}
+          position-y={0.008}
+          receiveShadow
+        />
+      </group>
+    );
+  }
+  const color = rug.color === 'accent' ? floor.theme.scene.rug : rug.color;
+  return (
+    <group
+      name={`zone:${zone.id}`}
+      position={[zone.center.x, 0, zone.center.z]}
+    >
+      <mesh
+        geometry={roundedRug(width, depth, rug.radius)}
+        material={carpetMaterial(color, width, depth)}
+        position-y={0.006}
+        receiveShadow
+      />
+      <mesh
+        geometry={roundedRug(iw, id, rug.radius - RUG_BORDER)}
+        material={carpetMaterial(deepen(color, rug.depth), iw, id)}
+        position-y={0.01}
+        receiveShadow
+      />
     </group>
   );
 }

@@ -73,6 +73,8 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | 12.9 | S12-12 | Modelled workstations: mesh-back chairs, white sit-stand frames, thin-bezel monitors, aluminium keyboards | done |
 | 12.10 | S12-13 | Speed pass: lighter people textures, phone pixel-ratio cap | done |
 | 12.11 | S12-14 | Smooth edges under ambient occlusion (4× MSAA), office-appropriate outfits, no repeats per floor | done |
+| 12.12 | S12-15 | A tablet on every desk: name, role, status, current task, progress along the board and activity, from the office state | done |
+| 12.13 | S12-16 | The user's reference photos: warm oak floor, oak egg-crate ceiling with white bulkheads and warm strips, solid oak bench desks, light grey mesh chairs, streaked carpet, charcoal and walnut walls, framed art | done |
 
 ## Milestone 0.7 — projects and GitHub
 
