@@ -70,6 +70,7 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | 12.6 | S12-09 | Ceiling detail: framed LED panels, T-bar tiles, sprinklers, grilles | done |
 | 12.7 | S12-10 | Wall finishes: oak slat wall, felt acoustic panels, accent lift wall; no floor print | done |
 | 12.8 | S12-11 | Warmer light with contrast (ACES filmic, less flat fill) and linear pendants over desks | done |
+| 12.9 | S12-12 | Modelled workstations: mesh-back chairs, white sit-stand frames, thin-bezel monitors, aluminium keyboards | done |
 
 ## Milestone 0.7 — projects and GitHub
 
