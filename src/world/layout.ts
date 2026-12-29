@@ -54,7 +54,8 @@ export const ZONES: readonly Zone[] = [
     // Runs to the south wall so the elevator lobby belongs to reception.
     center: { x: 8.5, z: 5.5 },
     size: { width: 6, depth: 5 },
-    anchor: { x: 6.5, z: 5 },
+    // In front of the desk, north of the waiting seats.
+    anchor: { x: 7.7, z: 3.4 },
   },
   {
     id: 'desks',
@@ -410,6 +411,11 @@ export const DECOR_FOOTPRINTS = {
   kitchenCounter: { center: { x: 3.1, z: 7.59 }, width: 2.6, depth: 0.62 },
   kitchenIsland: { center: { x: 3.3, z: 4.85 }, width: 2.2, depth: 0.9 },
   islandStools: { center: { x: 3.35, z: 4.05 }, width: 2.3, depth: 0.5 },
+  /** Two cafe tables with their chairs, east of the desks (`cafe.ts`). */
+  cafeWest: { center: { x: 6.3, z: 0.5 }, width: 1.9, depth: 1.9 },
+  cafeEast: { center: { x: 8.4, z: 1.5 }, width: 1.9, depth: 1.9 },
+  /** Waiting seats by reception: a sofa facing east, a round table and an armchair (`cafe.ts`). */
+  receptionSeating: { center: { x: 6.15, z: 4.85 }, width: 2.1, depth: 2.3 },
   /** Sofa, armchairs and coffee table by the north windows (`lounge.ts`). */
   lounge: { center: { x: -5.1, z: -5.4 }, width: 3.5, depth: 1.95 },
   readingChair: { center: { x: -10.7, z: -5.0 }, width: 0.9, depth: 0.9 },

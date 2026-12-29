@@ -1,4 +1,6 @@
 import type { Point2 } from './layout.ts';
+import { CAFE_SEATS, RECEPTION_SEATS } from './cafe.ts';
+import { KITCHEN_SEATS } from './kitchen.ts';
 
 /**
  * Seats outside the workstations that agents can use: stools, cafe chairs,
@@ -17,3 +19,6 @@ export interface Seat {
   readonly seatHeight: number;
   readonly approach: Point2;
 }
+
+/** Every seat outside the workstations, on every floor. */
+export const SEATS: readonly Seat[] = [...KITCHEN_SEATS, ...CAFE_SEATS, ...RECEPTION_SEATS];
