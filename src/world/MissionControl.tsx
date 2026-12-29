@@ -8,7 +8,8 @@ import { batchParts } from './instancing.ts';
 import { interactProps } from './interactable.ts';
 import { FLOOR } from './layout.ts';
 import { GEOMETRIES, surface } from './materials.ts';
-import { BRAND_WALL, DIRECTORY, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
+import { PottedPlants } from './PottedPlants.tsx';
+import { BRAND_WALL, DIRECTORY, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { RoomShell } from './Shell.tsx';
 import { Solid } from './Solid.tsx';
@@ -209,6 +210,7 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
   return (
     <group name="mission-control">
       <RoomShell zones={false} />
+      <PottedPlants spots={PLANTS} />
       {batches.map((batch) => (
         <InstancedBatch key={batch.key} batch={batch} />
       ))}

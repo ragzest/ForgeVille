@@ -2,6 +2,7 @@ import { useGLTF } from '@react-three/drei';
 import { Suspense, useLayoutEffect, useMemo, useRef } from 'react';
 import type { InstancedMesh, Material, Mesh, BufferGeometry, Matrix4 } from 'three';
 import { useSceneQuality } from './qualityContext.ts';
+import type { Point2 } from './layout.ts';
 import { PLANT_MODELS, plantMatrix, plantUrl, pottedPlants, type PlantModel, type PottedPlant } from './plants.ts';
 
 interface Part {
@@ -51,8 +52,8 @@ function ModelPlants({ model, plants }: { model: PlantModel; plants: readonly Po
 }
 
 /** Real potted plants at every plant spot on the floor (`plants.ts`). Loads after the room appears. */
-export function PottedPlants() {
-  const plants = useMemo(() => pottedPlants(), []);
+export function PottedPlants({ spots }: { spots?: readonly Point2[] } = {}) {
+  const plants = useMemo(() => pottedPlants(spots), [spots]);
   return (
     <group name="potted-plants">
       {PLANT_MODELS.map((model, m) => {

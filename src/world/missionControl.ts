@@ -1,5 +1,5 @@
 import type { Portfolio } from '../office/portfolio.ts';
-import { chairParts, monitorBodyParts, plantParts } from './props.ts';
+import { chairParts, monitorBodyParts } from './props.ts';
 import { laptopParts, deskLampParts } from './decor.ts';
 import { FLOOR, lobbyColliders, type Footprint, type Point2 } from './layout.ts';
 import { surface, type ThemeMaterials } from './materials.ts';
@@ -205,7 +205,6 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
   props.push({ placement: { position: [LOUNGE.table.x, 0, LOUNGE.table.z] }, parts: [{ geometry: 'cylinder', material: STONE, position: [0, 0.36, 0], scale: [1.0, 0.04, 0.55] }, { geometry: 'cylinder', material: STEEL, position: [0, 0.17, 0], scale: [0.4, 0.34, 0.4] }] });
   props.push({ placement: { position: [LOUNGE.chairs[0].x, 0, LOUNGE.chairs[0].z], rotationY: Math.PI / 2 }, parts: armchairParts() });
   props.push({ placement: { position: [LOUNGE.chairs[1].x, 0, LOUNGE.chairs[1].z], rotationY: -Math.PI / 2 }, parts: armchairParts() });
-  PLANTS.forEach((p, i) => props.push({ placement: { position: [p.x, 0, p.z], scale: 1.1 }, parts: plantParts(materials, i) }));
   return props;
 }
 
