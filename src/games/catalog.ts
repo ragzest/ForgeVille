@@ -6,7 +6,7 @@ import type { Footprint, Point2 } from '../world/layout.ts';
  * loads only when one is opened, so the office pays nothing for them up front.
  */
 
-export type GameId = 'game:paper-toss' | 'game:darts';
+export type GameId = 'game:paper-toss' | 'game:darts' | 'game:table-tennis';
 
 export interface GameSpot {
   /** Stable interactive id, prefixed `game:`. */
@@ -35,6 +35,14 @@ export const GAME_SPOTS: readonly GameSpot[] = [
     // The throwing lane: from the oche (2.37 m out) to the board on the east wall.
     footprint: { center: { x: 10.8, z: -1.4 }, width: 2.2, depth: 0.6 },
     approach: { x: 9.3, z: -1.4 },
+  },
+  {
+    id: 'game:table-tennis',
+    label: 'Table tennis',
+    blurb: 'First to seven against a colleague. Move the mouse to play; swing across the ball to hit harder.',
+    // A full-size table in the north-west corner, its long side east to west.
+    footprint: { center: { x: -8.9, z: -6.35 }, width: 2.74, depth: 1.525 },
+    approach: { x: -8.9, z: -4.9 },
   },
 ];
 
