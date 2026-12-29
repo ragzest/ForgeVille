@@ -116,6 +116,7 @@ pre {
 }
 
 .sim-tag,
+.live-tag,
 .mock-label {
   display: inline-block;
   padding: 0.05rem 0.5rem;
@@ -2116,4 +2117,42 @@ kbd {
 .project-token summary {
   cursor: pointer;
   font-weight: 600;
+}
+
+.live-tag {
+  background: #7fd8a4;
+}
+
+.portfolio-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.portfolio-table th,
+.portfolio-table td {
+  padding: 0.3rem 0.35rem;
+  border-bottom: 1px solid var(--fv-accent-soft);
+  text-align: center;
+}
+
+.portfolio-table tbody th {
+  text-align: left;
+}
+
+.portfolio-table a {
+  color: var(--fv-ink);
+}
+
+.portfolio-sync {
+  display: block;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--fv-ink-soft);
+}
+
+.portfolio-table tr[data-attention='true'] .portfolio-sync,
+.portfolio-table td.is-blocked {
+  color: #a3361f;
+  font-weight: 700;
 }
