@@ -46,7 +46,8 @@ test('"Follow the clock" is off by default and swaps each mood for the scenario 
 });
 
 test('a watch of the living office logs no errors and changes no panel data', async ({ page }) => {
-  test.setTimeout(120_000);
+  // 50 s of watching plus three floor loads and two 2D round trips: slow runners need the room.
+  test.setTimeout(180_000);
   const errors = collectErrors(page);
   // A merge, so there is confetti, and idle agents, so there are errands.
   await ready(page, '/?scenario=successful-merge');

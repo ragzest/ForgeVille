@@ -58,6 +58,8 @@ test('Auto steps down when the frame rate stays low, and says so', async ({ page
 });
 
 test('?debug=perf shows a frame-time readout', async ({ page }) => {
+  // Two full loads on software WebGL.
+  test.slow();
   await ready(page, '/?debug=perf');
   await expect(page.getByTestId('perf-readout')).toContainText(/\d+(\.\d)? ms · \d+ fps · \d+ calls/, { timeout: 10_000 });
   await ready(page, '/');
