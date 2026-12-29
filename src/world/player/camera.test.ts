@@ -62,3 +62,24 @@ describe('easing', () => {
     expect(glideLift(100)).toBe(1.4);
   });
 });
+
+describe('close-ups', () => {
+  it('frames each desk from behind the chair and leaves the visitor in the aisle', async () => {
+    const { deskShot } = await import('./inspect.ts');
+    const shot = deskShot({ x: 1, z: -2 });
+    expect(shot.position.z).toBeGreaterThan(-2); // south of the desk, behind the chair
+    expect(shot.target.z).toBeLessThan(shot.position.z);
+    expect(shot.position.y).toBeGreaterThan(shot.target.y);
+    expect(shot.stand).toEqual({ x: 1, z: -0.55 });
+  });
+
+  it('turns towards the right so the subject sits left of a side panel', async () => {
+    const { frameBesidePanel } = await import('./inspect.ts');
+    const north = { position: { x: 0, y: 1.7, z: 0 }, target: { x: 0, y: 1, z: -2 } };
+    const framed = frameBesidePanel(north, 0.3, 72, 16 / 9);
+    expect(framed.target.x).toBeGreaterThan(0);
+    expect(framed.target.y).toBe(1);
+    expect(Math.hypot(framed.target.x, framed.target.z)).toBeCloseTo(2);
+    expect(frameBesidePanel(north, 0, 72, 16 / 9)).toBe(north);
+  });
+});

@@ -1,4 +1,5 @@
 import { LANDMARKS, deskAssignments, deskFootprint, type Footprint, type LandmarkId, type Point2 } from './layout.ts';
+import { LANDMARK_SHOTS, deskShot, type InspectShot } from './player/inspect.ts';
 
 /** How close (metres, to the object's footprint) the player must be to use it. */
 export const INTERACT_RADIUS = 1.5;
@@ -9,6 +10,8 @@ export interface InteractionTarget {
   /** Shown in the hint and the panel title, e.g. "Ada's desk". */
   readonly label: string;
   readonly footprint: Footprint;
+  /** Close-up the camera glides to while this object's panel is open. */
+  readonly inspect?: InspectShot;
 }
 
 /** Desk label shared by the hint, the panel title, and the 2D roster. */
@@ -29,11 +32,13 @@ export function interactionTargets(
     id: desk.id,
     label: deskLabel(agents.find((a) => a.id === desk.agentId)?.name ?? desk.agentId),
     footprint: deskFootprint(desk.slot),
+    inspect: deskShot(desk.slot),
   }));
   const marks = LANDMARKS.filter((l) => !landmarks || landmarks.includes(l.id)).map((l) => ({
     id: l.id,
     label: l.label,
     footprint: l.footprint,
+    ...(LANDMARK_SHOTS[l.id] ? { inspect: LANDMARK_SHOTS[l.id] } : {}),
   }));
   return [...desks, ...marks];
 }

@@ -9,6 +9,7 @@ import { PLAYER_SPAWN, playerColliders, zoneById } from '../layout.ts';
 import { GEOMETRIES, MATERIALS } from '../materials.ts';
 import { NO_INPUT, isKeyCaptureTarget, trackMovementKeys, type KeyTracker } from './input.ts';
 import { EASE, defaultOrbit, dragOrbit, easeFactor, eyeShot, glideLift, overviewShot, zoomOrbit, type Orbit, type Shot } from './camera.ts';
+import { frameBesidePanel, type InspectShot } from './inspect.ts';
 import { EYE_HEIGHT, look, stepPlayer, yawToward, type PlayerPose } from './movement.ts';
 
 /**
@@ -35,6 +36,11 @@ function debugPose(): PlayerPose | null {
   if (x === undefined || z === undefined || yaw === undefined || parts.some((n) => !Number.isFinite(n))) return null;
   return { x, z, yaw: (yaw * Math.PI) / 180, pitch: (pitch * Math.PI) / 180 };
 }
+
+/** Width of an object panel plus its margin, in CSS pixels (26rem + 1rem in shell.css). */
+const PANEL_PX = 432;
+/** Below this width panels cover the office, so close-ups are not shifted aside. */
+const PANEL_SIDE_MIN_WIDTH = 900;
 
 /** Looking slightly down after travelling, so the zone fills the view. */
 const ARRIVAL_PITCH = -0.15;
@@ -63,6 +69,8 @@ export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }
   const lastView = useRef(navigationStore.getState().view);
   const dragging = useRef<{ x: number; y: number } | null>(null);
   const placed = useRef(false);
+  /** The close-up being shown while an object's panel is open, and which panel it was for. */
+  const inspect = useRef<{ openId: string | null; shot: InspectShot | null }>({ openId: null, shot: null });
 
   useEffect(() => {
     const tracker = trackMovementKeys(window);
@@ -148,6 +156,27 @@ export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }
     }
 
     const overview = nav.view === 'overview';
+
+    // Opening an object's panel glides the camera to a close-up of it. In walk
+    // mode the visitor also steps up to it, so walking resumes from there; from
+    // the overview the camera returns to the overview when the panel closes.
+    const openId = interactionStore.getState().open?.id ?? null;
+    if (openId !== inspect.current.openId) {
+      const was = inspect.current.shot;
+      const shot = targets.find((t) => t.id === openId)?.inspect ?? null;
+      inspect.current = { openId, shot };
+      if (shot || was) glide.current = EASE.glideSeconds;
+      if (shot && !overview) {
+        next = { x: shot.stand.x, z: shot.stand.z, yaw: yawToward(shot.stand, shot.target), pitch: ARRIVAL_PITCH };
+      }
+    }
+    // Walking ends the close-up; the panel stays open.
+    if (inspect.current.shot && !overview && (input.forward !== 0 || input.strafe !== 0)) {
+      inspect.current = { ...inspect.current, shot: null };
+      glide.current = EASE.glideSeconds;
+    }
+    const closeUp = inspect.current.shot;
+
     // Movement keys are paused in the overview and while a terminal is open; the player stays put.
     if (!overview && !interactionStore.getState().terminal) next = stepPlayer(next, input, dt, colliders);
     pose.current = next;
@@ -161,7 +190,10 @@ export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }
     const fov = camera instanceof PerspectiveCamera ? camera.fov : 72;
     const aspect = size.width / Math.max(size.height, 1);
     let shot: Shot;
-    if (overview) {
+    if (closeUp) {
+      const fraction = closeUp.besidePanel && size.width >= PANEL_SIDE_MIN_WIDTH ? PANEL_PX / size.width : 0;
+      shot = frameBesidePanel(closeUp, fraction, fov, aspect);
+    } else if (overview) {
       persisted.orbit ??= defaultOrbit(aspect);
       shot = overviewShot(persisted.orbit, fov, aspect);
     } else {
@@ -172,7 +204,7 @@ export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }
       snap: reducedMotion || !placed.current,
       timeConstant: glide.current > 0 ? EASE.glide : overview ? EASE.orbit : EASE.walk,
       // Rise over desks while gliding to a far-away zone at eye level.
-      lift: !overview && glide.current > 0,
+      lift: !overview && !closeUp && glide.current > 0,
     });
     placed.current = true;
     glide.current = Math.max(0, glide.current - dt);
