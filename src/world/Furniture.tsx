@@ -9,7 +9,8 @@ import { InstancedProps } from './InstancedProps.tsx';
 import { KanbanWall } from './board/KanbanWall.tsx';
 import { COFFEE_CART, DESK, FLOOR, LANDMARKS, MEETING_TABLE, QA_STATION, QA_STATIONS, type LandmarkId, type Point2 } from './layout.ts';
 import { GEOMETRIES, MATERIALS, glow, surface } from './materials.ts';
-import { paintQa, paintStatus, type BoardColumn, type QaDisplay, type StatusTile } from './screens/displays.ts';
+import { paintQa, paintStatus, type QaDisplay, type StatusTile } from './screens/displays.ts';
+import type { OfficeBoard } from './board/officeBoard.ts';
 import type { DeskView } from './deskViews.ts';
 import { paintScreen } from './screens/drawTerminal.ts';
 import { VACANT_SCREEN, type ScreenModel } from './screens/screenModel.ts';
@@ -297,7 +298,7 @@ export interface FurnitureProps {
   /** Text for the reception plaque: the project, or the vacant floor's name. */
   plaque: string;
   /** `selected` is the task outlined on the wall; `key` changes whenever the painted board would. */
-  board: { columns: readonly BoardColumn[]; heading: string; selected: string | null; key: string };
+  board: { board: OfficeBoard; selected: string | null; key: string };
   qa: { display: QaDisplay; key: string };
   status: { title: string; tiles: readonly StatusTile[]; key: string };
 }
@@ -309,7 +310,7 @@ export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) 
       {desks.map((view, i) => (
         <Desk key={view.desk?.id ?? `vacant:${String(i)}`} view={view} index={i} />
       ))}
-      <KanbanWall columns={board.columns} heading={board.heading} selected={board.selected} boardKey={board.key} />
+      <KanbanWall board={board.board} selected={board.selected} boardKey={board.key} />
       <QaLab qa={qa.display} qaKey={qa.key} />
       <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} />
       <Reception plaque={plaque} />

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { useCanvas2d, type GameProps } from '../useCanvas2d.ts';
 import { drawScene } from './draw.ts';
 import { STEP, THROWS, afterThrow, newGame, outcomeText, rng, simulate, type Flight, type GameState, type Outcome } from './logic.ts';
@@ -77,7 +77,8 @@ export function PaperTossGame({ onFinish, seed }: GameProps) {
     }
   });
 
-  useEffect(() => {
+  // Layout effect: keys work from the first painted frame, not a moment later.
+  useLayoutEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') aim.current.aim = Math.max(-1, aim.current.aim - 0.05);
       else if (e.code === 'ArrowRight' || e.code === 'KeyD') aim.current.aim = Math.min(1, aim.current.aim + 0.05);

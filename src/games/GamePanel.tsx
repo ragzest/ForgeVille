@@ -8,6 +8,8 @@ import './games.css';
 /** Each game is its own chunk, fetched the first time someone plays it. */
 const GAMES: Record<GameId, React.LazyExoticComponent<ComponentType<GameProps>>> = {
   'game:paper-toss': lazy(() => import('./paper-toss/PaperTossGame.tsx')),
+  'game:darts': lazy(() => import('./darts/DartsGame.tsx')),
+  'game:table-tennis': lazy(() => import('./table-tennis/TableTennisGame.tsx')),
 };
 
 type Phase = { kind: 'ready' } | { kind: 'playing'; round: number } | { kind: 'over'; score: number; record: boolean };

@@ -62,7 +62,7 @@ test('merging the passing pull request updates the QA lab, the board, and the pa
   await expect(panel).toContainText('LN-2 · Merged');
   await expect(lab).toContainText('PR #2 · Add-to-list button on article cards (merged)');
   const board = page.getByRole('region', { name: 'Board', exact: true });
-  await expect(board.locator('.two-d-column').filter({ hasText: /^Merged/ })).toContainText('LN-2');
+  await expect(board.locator('.two-d-column').filter({ hasText: /^Done/ })).toContainText('LN-2');
 });
 
 test('the failing pull request refuses to merge and says why', async ({ page }) => {

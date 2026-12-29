@@ -916,6 +916,18 @@ kbd {
 
 /* ---------------------------------------------------------------- terminal */
 
+/* Claude Code and Codex sessions open with their header box, as on the desk monitor. */
+.terminal-header {
+  margin: 0 0 0.6rem;
+  padding: 0.4rem 0.7rem;
+  border: 1.5px solid var(--term-accent);
+  border-radius: 6px;
+}
+.terminal-header[data-flavor='codex'] { border-color: var(--term-dim); }
+.terminal-header-title { margin: 0; color: var(--term-accent); font-weight: 600; }
+.terminal-header[data-flavor='codex'] .terminal-header-title { color: var(--term-fg); }
+.terminal-header-sub { margin: 0; color: var(--term-dim); }
+
 /* The desk monitor, scaled up. Colours come from TERMINAL_COLORS via inline custom properties. */
 .panel.desk-panel.is-terminal {
   width: min(42rem, calc(100vw - 2rem));
@@ -1162,6 +1174,32 @@ kbd {
 @keyframes board-pop {
   from { transform: scale(0.85); opacity: 0; }
   to { transform: none; opacity: 1; }
+}
+
+.board-sync {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #eceef1;
+  color: #3a4357;
+  font-weight: 600;
+}
+
+.board-sync.is-ok { background: #e2f5e9; color: #14552f; }
+.board-sync.is-busy { background: #e3eefc; color: #1a4f8c; }
+.board-sync.is-error { background: #fde2e2; color: #8f1f1f; }
+
+.board-pr-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.02rem 0.4rem;
+  border-radius: 999px;
+  color: #fff;
+  font: 700 0.68rem/1.4 var(--fv-font);
+  vertical-align: middle;
+}
+
+.board-links {
+  margin: 0.6rem 0 0.2rem;
 }
 
 /* A real whiteboard: white melamine with a soft sheen, in a brushed aluminium frame. */
@@ -2155,4 +2193,13 @@ kbd {
 .portfolio-table td.is-blocked {
   color: #a3361f;
   font-weight: 700;
+}
+
+.project-tablet {
+  background: #fff;
+  border: 2px solid var(--fv-accent-soft);
+}
+
+.project-tablet[data-status='blocked'] {
+  border-color: #a3361f;
 }

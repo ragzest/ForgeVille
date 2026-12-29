@@ -53,7 +53,7 @@ A new theme needs every field in `FloorTheme` and must pass the contrast test.
 - **Light.** A sun (or moon) with shadows, a sky fill, and an environment map of a softly lit room, generated on the GPU at start (no download). Its strength follows the sky, so night floors stay dim. AgX tone mapping.
 - **Contact shadows.** Soft dark pools under desks, chairs, plants, and tables stand in for ambient occlusion: one instanced, unlit draw for the floor.
 - **Glow.** Screens, lamps, and lit windows are unlit (`toneMapped: false`). Light pools are additive quads. High adds a selective glow pass.
-- **Outside.** A gradient sky dome with a sun or moon, clouds by day and stars at night, a ground plane one storey lower per level, trees, roads, and a ring of city blocks.
+- **Outside.** By day, three.js's physically based sky (Preetham) with its procedural clouds, hazier as the sun sets; at night, a gradient sky with a moon and stars. Ground one storey lower per level, roads, trees, and a ring of glass-and-concrete towers whose windows are mapped in metres and light up at night. Towers and trees are each one merged mesh.
 - **Displays.** Monitors, the whiteboard, the QA screen, and the status display paint snapshot data into canvas textures. They are read-only and repaint only when their view model changes.
 
 ## Office floor

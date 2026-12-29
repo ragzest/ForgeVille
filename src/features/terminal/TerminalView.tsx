@@ -62,6 +62,12 @@ export function TerminalView({ agentId }: { agentId: string }) {
           aria-label={`${model.name}'s simulated transcript`}
           tabIndex={0}
         >
+          {hasSession && model.flavor !== 'shell' && (
+            <div className="terminal-header" data-flavor={model.flavor}>
+              <p className="terminal-header-title">{model.header[0]}</p>
+              <p className="terminal-header-sub">{model.header[1]}</p>
+            </div>
+          )}
           {!hasSession ? (
             <p className="terminal-empty">No simulated session for {model.name}. There is nothing to replay.</p>
           ) : model.lines.length === 0 ? (
@@ -78,7 +84,7 @@ export function TerminalView({ agentId }: { agentId: string }) {
           )}
           {hasSession && model.status && (
             <p className="terminal-status">
-              {model.runtime.prompt} {model.status}…
+              {model.runtime.prompt} {model.spinner || `${model.status}…`}
             </p>
           )}
           {hasSession && (

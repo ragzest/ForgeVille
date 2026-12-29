@@ -161,7 +161,7 @@ describe('playing the board', () => {
 
   it('refuses an illegal drop with the reason and breaks the streak', () => {
     const store = openOn('task-ln-6');
-    drag(/^LN-6/, 'Merged');
+    drag(/^LN-6/, 'Done');
     expect(column(store, 'task-ln-6')).toBe('backlog');
     expect(within(panel()).getByText(/^Not moved: /)).toBeInTheDocument();
     expect(screen.getByTestId('board-score')).toHaveTextContent('0');

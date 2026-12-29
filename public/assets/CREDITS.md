@@ -28,3 +28,13 @@ derived from the specular maps; motion clips trimmed, held in place, and resampl
 | File | Source | Licence |
 | --- | --- | --- |
 | `office.hdr` | [Unfinished Office](https://polyhaven.com/a/unfinished_office) by Sergej Majboroda, Poly Haven; 1K HDR averaged down to 512 × 256 | CC0 |
+
+## Trees: `trees/`
+
+Billboard strips baked from Poly Haven models by `scripts/assets/bake-trees.mjs`: four views each, rendered in daylight at 512 px a view, saved as WebP.
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `tree_small_02.webp` | [Tree Small 02](https://polyhaven.com/a/tree_small_02) by Rico Cilliers, Poly Haven | CC0 |
+| `island_tree_01.webp` | [Island Tree 01](https://polyhaven.com/a/island_tree_01) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |
+| `jacaranda_tree.webp` | [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |

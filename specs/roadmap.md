@@ -77,6 +77,7 @@ Users create projects, connect a GitHub repository to each, and each project get
 | 13.2 | [PG-02](stories/PG-02-github-sync.md) | Sync issues and pull requests from GitHub | done |
 | 13.3 | [PG-03](stories/PG-03-projects-panel.md) | Create and manage projects in the app | done |
 | 13.4 | [PG-04](stories/PG-04-mission-control-portfolio.md) | Mission control shows every project | done |
+| 13.5 | [PG-05](stories/PG-05-github-desks.md) | Desks and tablets for real people | done |
 
 ## Milestone 1 — not started
 
