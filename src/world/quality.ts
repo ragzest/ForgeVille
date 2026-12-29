@@ -170,3 +170,17 @@ export function repaintDelay(distance: number): number {
 export function wantsPerfReadout(search: string): boolean {
   return new URLSearchParams(search).getAll('debug').some((v) => v.split(',').includes('perf'));
 }
+
+/** Pixel ratio cap for renderers without a GPU: the office fills the window, and a CPU shades every pixel. */
+export const SOFTWARE_DPR = 0.7;
+
+/** True for CPU-only WebGL renderers (SwiftShader, llvmpipe), from the unmasked renderer string. */
+export function isSoftwareRenderer(renderer: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|software/i.test(renderer);
+}
+
+/** The tier's pixel ratio, capped on software renderers. */
+export function effectiveDpr(dpr: TierRules['dpr'], software: boolean): number | [number, number] {
+  if (!software) return typeof dpr === 'number' ? dpr : [dpr[0], dpr[1]];
+  return SOFTWARE_DPR;
+}
