@@ -79,6 +79,17 @@ Users create projects, connect a GitHub repository to each, and each project get
 | 13.4 | [PG-04](stories/PG-04-mission-control-portfolio.md) | Mission control shows every project | done |
 | 13.5 | [PG-05](stories/PG-05-github-desks.md) | Desks and tablets for real people | done |
 
+## Milestone 0.8 — camera and exploring
+
+Presentation only. Makes the office explorable like a premium simulation: realistic interface, smooth camera, inspection of desks, agents and tasks. See [CAM stories](stories/CAM-camera-and-exploring.md).
+
+| Order | Id | Title | Status |
+| --- | --- | --- | --- |
+| 14.1 | CAM-01 | Realistic interface: full-window office, glass HUD, Inter | done |
+| 14.2 | CAM-02 | Smooth camera, gliding travel, cinematic overview | todo |
+| 14.3 | CAM-03 | Click agents, desks, tablets and tasks to inspect them | todo |
+| 14.4 | CAM-04 | Third-person camera | todo |
+
 ## Milestone 1 — not started
 
 | Id | Title | Status |

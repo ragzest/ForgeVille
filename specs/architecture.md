@@ -187,7 +187,7 @@ Playwright covers one office walkthrough through the 2D alternative and at least
 | Time | Scenario clock, not `Math.random` workflow rolls | Demos must be explainable |
 | Merge | Policy function in `domain/` | Buttons call the policy; they do not bypass it |
 | Look | Physically based materials, a GPU-generated room environment map, AgX tone mapping, no outlines | Realistic, and cheaper than outlines: dropping the hulls cut floor 1 from about 910 to 680 draw calls. High tier adds a selective glow (below) |
-| Fonts | `@fontsource-variable/fredoka` and `jetbrains-mono`, bundled | Matches the sticker style with no runtime network font requests. Recorded exception to "small dependencies" |
+| Fonts | `@fontsource-variable/inter` and `jetbrains-mono`, bundled | Neutral, realistic UI type with no runtime network font requests. Recorded exception to "small dependencies" |
 | Floors | Presentation-only themes; occupancy derived from project order | Adds a building without touching domain rules. Multi-project seed comes in S10-01 |
 | Glow | `postprocessing` (`MipmapBlurPass`) on a dedicated glow layer, High tier only | S10-03. The frame is drawn exactly as on Medium; a half-size buffer holds black silhouettes plus only the meshes on `GLOW_LAYER` (screens, lit lamps), is blurred, and is added on top. Walls never haze and tone mapping is untouched. Recorded exception to "small dependencies": one package, tree-shaken to the blur pass |
 | Quality tiers | Low / Medium (default) / High / Auto, presentation only, kept in `localStorage` | S10-03. Auto drops a tier after 3 s under 45 fps and says so |

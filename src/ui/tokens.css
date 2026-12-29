@@ -1,9 +1,9 @@
 /* Non-colour tokens, and the default floor accent. Colours come from src/ui/tokens.ts via applyColorTokens; floors override the accent. */
 :root {
-  --fv-radius: 14px;
-  --fv-border: 3px;
-  --fv-border-thick: 4px;
-  --fv-font: 'Fredoka Variable', 'Fredoka', ui-rounded, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --fv-radius: 10px;
+  --fv-border: 1px;
+  --fv-border-thick: 1px;
+  --fv-font: 'Inter Variable', 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --fv-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
   --fv-accent: #4fb3e8;
   --fv-accent-deep: #2a7fb0;
@@ -11,4 +11,17 @@
   --fv-accent-soft: #d8effb;
   --fv-sky-top: #8ccaf5;
   --fv-sky-bottom: #ffe6c7;
+  /* Realistic UI: hairline edges and soft, physical shadows instead of ink outlines. */
+  --fv-edge: rgba(20, 22, 26, 0.12);
+  --fv-edge-strong: rgba(20, 22, 26, 0.22);
+  --fv-shadow-sm: 0 1px 2px rgba(15, 17, 21, 0.1), 0 1px 1px rgba(15, 17, 21, 0.06);
+  --fv-shadow-md: 0 4px 14px rgba(15, 17, 21, 0.14), 0 1px 3px rgba(15, 17, 21, 0.08);
+  --fv-shadow-lg: 0 24px 60px rgba(10, 12, 16, 0.32), 0 4px 14px rgba(10, 12, 16, 0.14);
+  /* Smoked glass for the HUD over the office. */
+  --fv-glass: rgba(18, 20, 24, 0.58);
+  --fv-glass-strong: rgba(18, 20, 24, 0.78);
+  --fv-glass-edge: rgba(255, 255, 255, 0.12);
+  --fv-glass-text: #f3f2ef;
+  --fv-glass-muted: rgba(243, 242, 239, 0.68);
+  --fv-panel: rgba(250, 250, 248, 0.94);
 }

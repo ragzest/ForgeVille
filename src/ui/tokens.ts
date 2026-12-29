@@ -6,15 +6,15 @@
  * tokens here are the same on every floor, so a status always looks the same.
  */
 export const COLORS = {
-  /** Outlines, borders, and body text: a soft blue-black, never pure black. */
-  ink: '#1f1d2b',
-  /** Panel paper. */
-  paper: '#fffdf6',
+  /** Body text and fine lines: a warm graphite, never pure black. */
+  ink: '#1b1d21',
+  /** Frosted panel paper. */
+  paper: '#fbfbfa',
   /** Page background behind the office. */
-  cream: '#f6efe2',
+  cream: '#efeeeb',
   /** Muted text and dividers. */
-  inkSoft: '#5b5870',
-  line: '#e4dccb',
+  inkSoft: '#575b62',
+  line: '#e2e1dd',
   /** Brand accent: forge ember. Floors may override `--fv-accent`. */
   ember: '#ff8a5b',
   emberDeep: '#c4532a',
