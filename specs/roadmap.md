@@ -63,6 +63,7 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | --- | --- | --- | --- |
 | 12 | [E12](epics/E12-realistic-office.md) | Realistic office | in progress |
 | 12.1 | S12-01 | Physically based materials and light | done |
+| 12.2 | S12-02 | CC0 textures for floors, rugs, desks, and ceilings | done |
 
 ## Milestone 0.7 — projects and GitHub
 
