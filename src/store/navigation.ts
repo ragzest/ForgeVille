@@ -23,6 +23,12 @@ export interface NavigationState {
   readonly selectedTaskId: TaskId | null;
   /** "Follow the clock": the sky follows the scenario time instead of each floor's mood. Off by default. */
   readonly followClock: boolean;
+  /** A lift ride in progress, while the lift animation plays it. */
+  readonly ride: { readonly from: FloorId; readonly to: FloorId; readonly seq: number } | null;
+  /** Bumped when a ride arrives, so the player steps out in front of the lifts. */
+  readonly arrivalSeq: number;
+  /** True while something on screen can play lift rides (the 3D office, motion allowed). */
+  readonly liftAnimated: boolean;
   readonly setView: (view: OfficeView) => void;
   /** Highlights a zone without moving the player (the 2D list). */
   readonly selectZone: (zone: ZoneId) => void;
@@ -31,6 +37,17 @@ export interface NavigationState {
   readonly selectTask: (taskId: TaskId | null) => void;
   /** Rides the elevator: same spot in the floor plan, different floor. */
   readonly goToFloor: (floor: FloorId) => void;
+  /**
+   * Takes the lift to a floor: a ride the lift animation plays out, which
+   * changes floor while the doors are shut. Without one (2D view, reduced
+   * motion, tests) it changes floor at once.
+   */
+  readonly rideTo: (floor: FloorId) => void;
+  /** The ride reached its floor: change floor and step out at the lifts. */
+  readonly arrive: () => void;
+  /** The doors are open again; the ride is over. */
+  readonly finishRide: () => void;
+  readonly setLiftAnimated: (on: boolean) => void;
   readonly setFollowClock: (on: boolean) => void;
 }
 
@@ -41,6 +58,9 @@ export const INITIAL_NAVIGATION = {
   travel: null,
   selectedTaskId: null,
   followClock: false,
+  ride: null,
+  arrivalSeq: 0,
+  liftAnimated: false,
 } as const;
 
 export function createNavigationStore() {
@@ -61,6 +81,29 @@ export function createNavigationStore() {
     },
     goToFloor: (floor) => {
       if (get().floor !== floor) set({ floor });
+    },
+    rideTo: (floor) => {
+      const { floor: current, ride, liftAnimated } = get();
+      if (ride) return; // one ride at a time
+      if (current === floor) return;
+      if (!liftAnimated) {
+        set({ floor });
+        return;
+      }
+      set({ ride: { from: current, to: floor, seq: get().arrivalSeq + 1 } });
+    },
+    arrive: () => {
+      const { ride, arrivalSeq } = get();
+      if (ride) set({ floor: ride.to, arrivalSeq: arrivalSeq + 1 });
+    },
+    finishRide: () => {
+      if (get().ride) set({ ride: null });
+    },
+    setLiftAnimated: (on) => {
+      if (get().liftAnimated === on) return;
+      // Leaving mid-ride (2D view, motion turned off) finishes the ride at once.
+      const ride = get().ride;
+      set(on || !ride ? { liftAnimated: on } : { liftAnimated: on, ride: null, floor: ride.to });
     },
     setFollowClock: (on) => {
       if (get().followClock !== on) set({ followClock: on });

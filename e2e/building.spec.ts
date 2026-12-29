@@ -64,3 +64,20 @@ test('floor 2 has its own team in the 2D roster, and the elevator summarises bot
   await expect(page.locator('.shell')).toHaveAttribute('data-floor', 'workshop');
   await expect(page.getByRole('dialog', { name: "Ada's desk" })).toContainText('Agent id');
 });
+
+test('a lift ride shuts the doors, changes floor while they are shut, and leaves the visitor at the lifts', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-shell-status="ready"]')).toBeVisible({ timeout: 30_000 });
+  const canvas = page.getByTestId('office-canvas').locator('canvas');
+  await expect(canvas).toHaveAttribute('data-player', /,/);
+
+  await toolbar(page).getByRole('button', { name: 'Floor 3 · Night Studio' }).click();
+  const ride = page.getByTestId('lift-ride');
+  await expect(ride).toHaveAttribute('data-phase', /closing|moving/);
+  // Still downstairs while the doors close.
+  await expect(page.locator('.shell')).toHaveAttribute('data-floor', 'workshop');
+  await expect(page.locator('.shell')).toHaveAttribute('data-floor', 'night-studio');
+  await expect(ride).toBeHidden();
+  // Out of the first lift, facing the office.
+  await expect(canvas).toHaveAttribute('data-player', '6.20,7.10');
+});

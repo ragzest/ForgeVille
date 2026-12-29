@@ -29,7 +29,7 @@ export function NavigationToolbar({ webgl }: Props) {
   const travelTo = useNavigation((s) => s.travelTo);
   const selectZone = useNavigation((s) => s.selectZone);
   const floor = useNavigation((s) => s.floor);
-  const goToFloor = useNavigation((s) => s.goToFloor);
+  const rideTo = useNavigation((s) => s.rideTo);
   const followClock = useNavigation((s) => s.followClock);
   const setFollowClock = useNavigation((s) => s.setFollowClock);
 
@@ -80,7 +80,7 @@ export function NavigationToolbar({ webgl }: Props) {
               if (floor === f.id) return;
               // A panel from the old floor makes no sense on the new one.
               interactionStore.getState().close();
-              goToFloor(f.id);
+              rideTo(f.id);
             }}
           >
             <span className="floor-button-level">{f.level}</span>

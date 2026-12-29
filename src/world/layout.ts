@@ -135,6 +135,9 @@ export const LIFT_DOORS_X: readonly number[] = [6.2, 7.8];
 /** Stone cladding around the bank, along the south wall. */
 export const LIFT_BANK = { center: 7, width: 3 } as const;
 
+/** Where a visitor stands after a lift ride: just out of the first lift, facing north into the office. */
+export const LIFT_ARRIVAL = { x: 6.2, z: 7.1, yaw: 0, pitch: -0.08 } as const;
+
 /** Door openings cut into walls, floor to door head. */
 export interface WallDoor {
   readonly wall: WallSide;

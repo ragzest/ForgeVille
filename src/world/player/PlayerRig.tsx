@@ -4,7 +4,7 @@ import { PerspectiveCamera, type Mesh } from 'three';
 import { interactionStore } from '../../store/interaction.ts';
 import { navigationStore } from '../../store/navigation.ts';
 import { nearestTarget, type InteractionTarget } from '../interaction.ts';
-import { PLAYER_SPAWN, overviewHeight, overviewTurned, playerColliders, zoneById } from '../layout.ts';
+import { LIFT_ARRIVAL, PLAYER_SPAWN, overviewHeight, overviewTurned, playerColliders, zoneById } from '../layout.ts';
 import { GEOMETRIES, MATERIALS } from '../materials.ts';
 import { NO_INPUT, isKeyCaptureTarget, trackMovementKeys, type KeyTracker } from './input.ts';
 import { EYE_HEIGHT, look, stepPlayer, yawToward, type PlayerPose } from './movement.ts';
@@ -13,7 +13,7 @@ import { EYE_HEIGHT, look, stepPlayer, yawToward, type PlayerPose } from './move
  * Where the player was and which travel request was last applied. Kept outside
  * the component so switching to the 2D view and back keeps the player in place.
  */
-const persisted: { pose: PlayerPose; travelSeq: number } = { pose: debugPose() ?? { ...PLAYER_SPAWN }, travelSeq: 0 };
+const persisted: { pose: PlayerPose; travelSeq: number; arrivalSeq: number } = { pose: debugPose() ?? { ...PLAYER_SPAWN }, travelSeq: 0, arrivalSeq: 0 };
 
 /** Dev only: `?pose=x,z,yawDegrees[,pitchDegrees]` starts the player there, for screenshots. */
 function debugPose(): PlayerPose | null {
@@ -90,6 +90,12 @@ export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }
       persisted.travelSeq = nav.travel.seq;
       const zone = zoneById(nav.travel.zone);
       next = { x: zone.anchor.x, z: zone.anchor.z, yaw: yawToward(zone.anchor, zone.center), pitch: ARRIVAL_PITCH };
+    }
+
+    // A lift ride ends with the visitor stepping out in front of the lifts, facing the office.
+    if (nav.arrivalSeq !== persisted.arrivalSeq) {
+      persisted.arrivalSeq = nav.arrivalSeq;
+      next = { ...LIFT_ARRIVAL };
     }
 
     const overview = nav.view === 'overview';

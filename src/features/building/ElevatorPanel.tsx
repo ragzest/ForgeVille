@@ -11,7 +11,7 @@ import { buildingDirectory, floorSummary, floorSummaryText, floorTitle } from '.
 export function ElevatorPanel({ title }: { title: string }) {
   const snapshot = useWorkflow((s) => s.snapshot);
   const current = useNavigation((s) => s.floor);
-  const goToFloor = useNavigation((s) => s.goToFloor);
+  const rideTo = useNavigation((s) => s.rideTo);
   const close = useInteraction((s) => s.close);
   // Top floor first, like a real elevator panel.
   const floors = [...buildingDirectory(snapshot)].reverse();
@@ -53,7 +53,7 @@ export function ElevatorPanel({ title }: { title: string }) {
                 aria-label={here ? `${floorTitle(floor)}, you are here` : `Go to ${floorTitle(floor)}`}
                 onClick={() => {
                   close();
-                  goToFloor(floor.id);
+                  rideTo(floor.id);
                 }}
               >
                 {here ? 'You are here' : 'Go'}
