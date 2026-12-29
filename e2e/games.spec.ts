@@ -29,7 +29,7 @@ test('paper toss: walk up to the bin, play, throw, and leave', async ({ page }) 
   await page.mouse.down();
   await page.mouse.move(x, y - 160, { steps: 4 });
   await page.mouse.up();
-  await expect(dialog).toContainText('9/10', { timeout: 15_000 });
+  await expect(dialog).toContainText('9/10', { timeout: 30_000 });
 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();

@@ -41,7 +41,8 @@ export function useCanvas2d(paint: (ctx: CanvasRenderingContext2D, view: CanvasV
         canvas.height = Math.round(height * dpr);
       }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      const dt = Math.min(0.05, (now - last) / 1000);
+      // Generous cap: a slow machine skips ahead instead of playing in slow motion.
+      const dt = Math.min(0.25, (now - last) / 1000);
       last = now;
       painter.current(ctx, { width, height }, (now - start) / 1000, dt);
       frame = requestAnimationFrame(loop);
