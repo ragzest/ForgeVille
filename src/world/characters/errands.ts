@@ -1,5 +1,6 @@
 import type { Timestamp } from '../../domain/index.ts';
 import { COFFEE_CART, MEETING_TABLE, type Point2 } from '../layout.ts';
+import { findRoute } from './routes.ts';
 
 /**
  * Small errands idle agents run between tasks: a coffee, a stretch, a chat at
@@ -54,13 +55,6 @@ export const COFFEE_SPOT: Point2 = { x: COFFEE_CART.center.x, z: COFFEE_CART.cen
 /** Where agents stand for a chat: at the east side of the meeting table. */
 export const CHAT_SPOT: Point2 = { x: MEETING_TABLE.center.x + 2.4, z: MEETING_TABLE.center.z - 0.9 };
 
-/** East–west aisle between the two desk rows, and the one south of the back row. */
-const MID_AISLE_Z = -0.85;
-export const SOUTH_AISLE_Z = 2.3;
-/** North–south gaps between back-row desks, for front-row agents to get through. */
-const ROW_GAPS_X: readonly number[] = [-5.9, -2.875, 0, 3.05];
-/** Front-row seats sit north of the middle aisle. */
-const FRONT_ROW_SEAT_Z = MID_AISLE_Z;
 
 /** Yaw that faces along (dx, dz). The character's front is -z. */
 export function yawToward(dx: number, dz: number): number {
@@ -96,57 +90,28 @@ export function dedupe(points: readonly Point2[]): Point2[] {
   });
 }
 
-/** Chair out to the aisle south of the desks, through the gaps between desks. Ends on `SOUTH_AISLE_Z`. */
-export function seatToSouthAisle(slot: Point2): Point2[] {
-  const seat = seatOf(slot);
-  const toAisle: Point2[] = [seat];
-  if (seat.z < FRONT_ROW_SEAT_Z) {
-    // Front row: into the middle aisle, along to the nearest gap, then south.
-    const gap = ROW_GAPS_X.reduce((best, x) => (Math.abs(x - seat.x) < Math.abs(best - seat.x) ? x : best));
-    toAisle.push({ x: seat.x, z: MID_AISLE_Z }, { x: gap, z: MID_AISLE_Z }, { x: gap, z: SOUTH_AISLE_Z });
-  } else {
-    toAisle.push({ x: seat.x, z: SOUTH_AISLE_Z });
-  }
-  return toAisle;
-}
-
-/** Gaps between the north row of desks, for getting through to the windows. */
-const NORTH_GAPS_X: readonly number[] = [-4.275, -1.425, 1.425, 4.45];
-/** Where people stand to take a call: in front of the north windows, clear of the desks. */
+/** Where people stand to take a call: in front of the north windows. */
 export const PHONE_SPOTS: readonly Point2[] = [
   { x: -1.5, z: -5.7 },
   { x: 2.1, z: -5.7 },
 ];
-/** Behind the south row's chairs, for getting along to a gap. */
-const SOUTH_ROW_BACK_Z = 1.7;
 
-const nearest = (xs: readonly number[], x: number) => xs.reduce((best, v) => (Math.abs(v - x) < Math.abs(best - x) ? v : best));
-
-/** Chair to a window to take a call: to the middle aisle, through a gap in the north row, and up to the glass. */
-export function phonePath(slot: Point2): Point2[] {
-  const seat = seatOf(slot);
-  const toAisle: Point2[] = [seat];
-  if (seat.z < FRONT_ROW_SEAT_Z) {
-    toAisle.push({ x: seat.x, z: MID_AISLE_Z });
-  } else {
-    // South row: back out behind the chairs, along to a gap, and north past the desks.
-    const gap = nearest(ROW_GAPS_X, seat.x);
-    toAisle.push({ x: seat.x, z: SOUTH_ROW_BACK_Z }, { x: gap, z: SOUTH_ROW_BACK_Z }, { x: gap, z: MID_AISLE_Z });
-  }
-  const last = toAisle[toAisle.length - 1] ?? seat;
-  const through = nearest(NORTH_GAPS_X, last.x);
-  const spot = PHONE_SPOTS.reduce((best, p) => (Math.abs(p.x - through) < Math.abs(best.x - through) ? p : best));
-  return dedupe([...toAisle, { x: through, z: MID_AISLE_Z }, { x: through, z: spot.z }, spot]);
+/** The spot an errand walks to from this desk. */
+export function errandSpot(kind: Exclude<ErrandKind, 'stretch'>, slot: Point2): Point2 {
+  if (kind === 'coffee') return COFFEE_SPOT;
+  if (kind === 'chat') return CHAT_SPOT;
+  return PHONE_SPOTS.reduce((best, p) => (Math.abs(p.x - slot.x) < Math.abs(best.x - slot.x) ? p : best));
 }
 
-/** Chair to the spot for an errand, keeping to the aisles. */
+/**
+ * Chair to the spot for an errand. The way is found round the furniture
+ * (`routes.ts`), so new furniture never puts anyone through a sofa.
+ */
 export function errandPath(kind: ErrandKind, slot: Point2): Point2[] {
   const seat = seatOf(slot);
   if (kind === 'stretch') return [seat, { x: seat.x, z: seat.z + 0.4 }];
-  if (kind === 'phone') return phonePath(slot);
-  const toAisle = seatToSouthAisle(slot);
-  const spot = kind === 'coffee' ? COFFEE_SPOT : CHAT_SPOT;
-  return dedupe([...toAisle, { x: spot.x, z: SOUTH_AISLE_Z }, spot]);
+  const spot = errandSpot(kind, slot);
+  return [...(findRoute(seat, spot) ?? [seat, spot])];
 }
 
 export function pathLength(path: readonly Point2[]): number {

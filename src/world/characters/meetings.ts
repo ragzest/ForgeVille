@@ -1,6 +1,7 @@
 import type { AgentId, Task, WorkflowEvent, WorkflowSnapshot } from '../../domain/index.ts';
 import { GLASS_PARTITIONS, MEETING_TABLE, type Point2 } from '../layout.ts';
-import { dedupe, seatToSouthAisle, SOUTH_AISLE_Z, yawToward } from './errands.ts';
+import { dedupe, seatOf, yawToward } from './errands.ts';
+import { findRoute } from './routes.ts';
 
 /**
  * Meetings in the glass meeting room, derived from workflow events. A meeting
@@ -126,8 +127,8 @@ export function attendeeSeat(index: number): MeetingSeat {
 }
 
 /**
- * Desk chair to a meeting chair: out to the south aisle, along to the room's
- * doorway, in, round the outside of the chairs, and into the seat.
+ * Desk chair to a meeting chair: across the office to the room's doorway,
+ * in, round the outside of the chairs, and into the seat.
  */
 export function meetingRoute(slot: Point2, seat: MeetingSeat): Point2[] {
   const door = meetingDoor();
@@ -140,5 +141,8 @@ export function meetingRoute(slot: Point2, seat: MeetingSeat): Point2[] {
   while (turn < -Math.PI) turn += Math.PI * 2;
   const steps = Math.max(1, Math.ceil(Math.abs(turn) / (Math.PI / 6)));
   const ring = Array.from({ length: steps + 1 }, (_, i) => onCircle(enter + (turn * i) / steps, RING_R));
-  return dedupe([...seatToSouthAisle(slot), { x: door.x, z: SOUTH_AISLE_Z }, { x: door.x, z: door.z - 0.5 }, inside, ...ring, seat.position]);
+  // Through the open office the way is found round the furniture; inside the room, round the chairs.
+  const outside = { x: door.x, z: door.z - 0.5 };
+  const toDoor = findRoute(seatOf(slot), outside) ?? [seatOf(slot), outside];
+  return dedupe([...toDoor, inside, ...ring, seat.position]);
 }
