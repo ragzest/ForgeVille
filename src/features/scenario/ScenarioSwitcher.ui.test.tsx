@@ -69,6 +69,7 @@ describe('scenario switcher', () => {
     act(() => {
       interactionStore.getState().activate(QA_TARGET);
     });
+    await screen.findByRole('dialog');
     const panel = screen.getByRole('dialog', { name: 'QA screen' });
     expect(within(panel).getByRole('list', { name: 'Merge blocked because' })).toHaveTextContent('Browser tests failed');
   });
@@ -114,6 +115,7 @@ describe('scenario switcher', () => {
     act(() => {
       interactionStore.getState().activate(BOARD_TARGET);
     });
+    await screen.findByRole('dialog');
     const blocked = () =>
       within(screen.getByRole('dialog', { name: BOARD_TARGET.label })).getByRole('region', { name: /^Blocked ·/ });
     expect(within(blocked()).queryByRole('button', { name: /LN-4/ })).not.toBeInTheDocument();
@@ -130,6 +132,7 @@ describe('scenario switcher', () => {
     act(() => {
       interactionStore.getState().activate(STATUS_TARGET);
     });
+    await screen.findByRole('dialog');
     const metric = (key: string) =>
       screen
         .getByRole('dialog', { name: 'Mission control' })
