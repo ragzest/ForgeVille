@@ -6,9 +6,10 @@ import { interactProps } from './interactable.ts';
 import { floorLabel } from './labels.ts';
 import { onGlowLayer } from './glow.ts';
 import { InstancedProps } from './InstancedProps.tsx';
+import { KanbanWall } from './board/KanbanWall.tsx';
 import { COFFEE_CART, DESK, FLOOR, LANDMARKS, MEETING_TABLE, QA_STATION, QA_STATIONS, type LandmarkId, type Point2 } from './layout.ts';
 import { GEOMETRIES, MATERIALS, glow, surface } from './materials.ts';
-import { paintBoard, paintQa, paintStatus, type BoardColumn, type QaDisplay, type StatusTile } from './screens/displays.ts';
+import { paintQa, paintStatus, type BoardColumn, type QaDisplay, type StatusTile } from './screens/displays.ts';
 import type { DeskView } from './deskViews.ts';
 import { paintScreen } from './screens/drawTerminal.ts';
 import { VACANT_SCREEN, type ScreenModel } from './screens/screenModel.ts';
@@ -126,38 +127,6 @@ function Desk({ view, index }: { view: DeskView; index: number }) {
       <DeskClutter index={index} top={top} />
       {/* Light from the screen pooling on the desk. */}
       <mesh geometry={GEOMETRIES.plane} material={materials.screenPool} rotation-x={-Math.PI / 2} position={[0, top + 0.002, 0.05]} scale={[1.5, 0.9, 1]} />
-    </group>
-  );
-}
-
-/** Whiteboard on the west wall, painted with sticky notes from the snapshot. */
-function KanbanBoard({
-  columns,
-  heading,
-  selected,
-  boardKey,
-}: {
-  columns: readonly BoardColumn[];
-  heading: string;
-  selected: string | null;
-  boardKey: string;
-}) {
-  const { footprint } = landmark('board');
-  const { materials } = useFloorScene();
-  const handlers = useInteract(landmark('board'));
-  const width = footprint.depth;
-  const height = 1.5;
-  const texture = usePaintedTexture(boardKey, () => paintBoard(columns, heading, selected));
-  return (
-    <group name="board" userData={{ interactiveId: 'board' }} {...handlers} position={[footprint.center.x, 1.55, footprint.center.z]} rotation-y={Math.PI / 2}>
-      <Solid material={materials.trim} position={[0, 0, -0.03]} scale={[width + 0.14, height + 0.14, 0.05]} />
-      <mesh geometry={GEOMETRIES.plane} position={[0, 0, 0.002]} scale={[width, height, 1]}>
-        {texture ? <meshBasicMaterial map={texture} toneMapped={false} /> : <meshBasicMaterial color={COLORS.whiteboard} />}
-      </mesh>
-      <Solid material={materials.trim} position={[0, -height / 2 - 0.08, 0.06]} scale={[width * 0.7, 0.04, 0.12]} />
-      {['#e63946', '#4cc9f0', '#80ed99'].map((c, i) => (
-        <Solid key={c} geometry="cylinder" material={surface(c)} position={[-0.4 + i * 0.16, -height / 2 - 0.04, 0.08]} scale={[0.04, 0.14, 0.04]} rotation={[0, 0, Math.PI / 2]} />
-      ))}
     </group>
   );
 }
@@ -365,7 +334,7 @@ export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) 
       {desks.map((view, i) => (
         <Desk key={view.desk?.id ?? `vacant:${String(i)}`} view={view} index={i} />
       ))}
-      <KanbanBoard columns={board.columns} heading={board.heading} selected={board.selected} boardKey={board.key} />
+      <KanbanWall columns={board.columns} heading={board.heading} selected={board.selected} boardKey={board.key} />
       <QaLab qa={qa.display} qaKey={qa.key} />
       <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} />
       <Reception plaque={plaque} />
