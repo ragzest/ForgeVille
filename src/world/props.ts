@@ -29,18 +29,18 @@ export function chairParts(materials: ThemeMaterials): Part[] {
     { geometry: 'cylinder', material: w.black, position: [0, 0.27, 0], scale: [0.05, 0.3, 0.05] },
     { material: w.black, position: [0, 0.41, 0.02], scale: [0.24, 0.045, 0.22] },
     { geometry: 'chairSeat', material: w.seat, position: [0, 0.462, 0] },
-    { geometry: 'chairSpine', material: w.black, position: [0, 0.42, 0] },
+    { geometry: 'chairSpine', material: w.black, position: [0, 0.42, 0], castShadow: false },
     { geometry: 'chairBack', material: w.mesh, ...back },
-    { geometry: 'chairBackFrame', material: w.black, ...back },
-    { geometry: 'chairArm', material: w.black, position: [-0.262, 0.43, 0] },
-    { geometry: 'chairArm', material: w.black, position: [0.262, 0.43, 0] },
+    { geometry: 'chairBackFrame', material: w.black, ...back, castShadow: false },
+    { geometry: 'chairArm', material: w.black, position: [-0.262, 0.43, 0], castShadow: false },
+    { geometry: 'chairArm', material: w.black, position: [0.262, 0.43, 0], castShadow: false },
   ];
 }
 
 /** A thin-bezel monitor on a plate foot. The screen itself stays a separate mesh: each one paints its own picture. */
 export function monitorBodyParts(): Part[] {
   return [
-    { geometry: 'monitorStand', material: WORKSTATION.aluminium },
+    { geometry: 'monitorStand', material: WORKSTATION.aluminium, castShadow: false },
     { geometry: 'monitorShell', material: WORKSTATION.bezel, position: [0, MONITOR_SCREEN_Y, 0] },
   ];
 }

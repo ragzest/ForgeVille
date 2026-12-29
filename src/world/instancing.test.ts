@@ -58,8 +58,8 @@ describe('batchParts', () => {
     expect(batches.length).toBeLessThan(chair.length);
     const total = batches.reduce((n, b) => n + b.matrices.length, 0);
     expect(total).toBe(chair.length * placements.length);
-    // The modelled chair is solid enough that every part throws a shadow.
-    expect(batches.filter((b) => !b.castShadow)).toEqual([]);
+    // Thin parts (spine, back frame, arms) throw no useful shadow; the seat, back and base do.
+    expect(batches.filter((b) => !b.castShadow).map((b) => b.geometry).sort()).toEqual(['chairArm', 'chairBackFrame', 'chairSpine']);
   });
 
   it('drops shadows on small parts only when small-prop shadows are off', () => {

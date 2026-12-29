@@ -46,7 +46,7 @@ function slab(width: number, depth: number, thickness: number, radius: number, b
     bevelThickness: bevel,
     bevelSize: bevel,
     bevelSegments: segments,
-    curveSegments: 6,
+    curveSegments: 3,
   });
   // Extruded along +z; lay it flat (thickness along y) and centre it.
   g.translate(0, 0, -core / 2);
@@ -83,7 +83,7 @@ function chairBack(): BufferGeometry {
     bevelThickness: 0.008,
     bevelSize: 0.008,
     bevelSegments: 2,
-    curveSegments: 8,
+    curveSegments: 5,
     steps: 1,
   });
   g.translate(0, 0, -0.006);
@@ -117,13 +117,13 @@ function chairBackFrame(): BufferGeometry {
     const y = h * Math.sign(s) * Math.abs(s) ** 0.45;
     points.push(new Vector3(x, y, -0.5 * x * x - 0.025 * Math.exp(-((y + 0.12) * (y + 0.12)) / 0.01)));
   }
-  return new TubeGeometry(new CatmullRomCurve3(points, true), 96, 0.011, 6, true);
+  return new TubeGeometry(new CatmullRomCurve3(points, true), 40, 0.011, 5, true);
 }
 
 /** Spine from under the seat's rear up to the back, origin under the seat centre. */
 function chairSpine(): BufferGeometry {
   const curve = new CatmullRomCurve3([new Vector3(0, 0, 0.05), new Vector3(0, -0.01, 0.2), new Vector3(0, 0.08, 0.27), new Vector3(0, 0.26, 0.3)]);
-  const tube = new TubeGeometry(curve, 16, 0.022, 8, false);
+  const tube = new TubeGeometry(curve, 8, 0.022, 6, false);
   tube.scale(1.8, 1, 1);
   return tube;
 }
@@ -131,7 +131,7 @@ function chairSpine(): BufferGeometry {
 /** One armrest: an upright post curving forward into a pad, origin at its foot under the seat edge. */
 function chairArm(): BufferGeometry {
   const curve = new CatmullRomCurve3([new Vector3(0, 0, 0.06), new Vector3(0, 0.1, 0.05), new Vector3(0, 0.2, 0.02), new Vector3(0, 0.22, -0.02)]);
-  const post = new TubeGeometry(curve, 12, 0.016, 8, false);
+  const post = new TubeGeometry(curve, 6, 0.016, 5, false);
   post.scale(1.2, 1, 1);
   const pad = slab(0.07, 0.25, 0.028, 0.03, 0.01);
   pad.translate(0, 0.235, -0.02);
@@ -141,7 +141,7 @@ function chairArm(): BufferGeometry {
 /** Five-star base with tapered legs, a hub, and twin-wheel casters. Origin on the floor at the centre. */
 function chairBase(): BufferGeometry {
   const parts: BufferGeometry[] = [];
-  const hub = new CylinderGeometry(0.045, 0.05, 0.06, 16);
+  const hub = new CylinderGeometry(0.045, 0.05, 0.06, 10);
   hub.translate(0, 0.1, 0);
   parts.push(hub);
   for (let k = 0; k < 5; k++) {
@@ -157,7 +157,7 @@ function chairBase(): BufferGeometry {
         s.closePath();
         return s;
       })(),
-      { depth: 0.04, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 2 },
+      { depth: 0.04, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.006, bevelSegments: 1 },
     );
     leg.translate(0, 0, -0.02);
     // Shape is in x/y with y up; taper the width (z) toward the tip.
@@ -173,11 +173,11 @@ function chairBase(): BufferGeometry {
     parts.push(leg);
     // Caster: twin wheels under a hood, at the leg tip.
     const tip = new Vector3(Math.sin(a) * 0.3, 0, Math.cos(a) * 0.3);
-    const wheel = new CylinderGeometry(0.026, 0.026, 0.04, 14);
+    const wheel = new CylinderGeometry(0.026, 0.026, 0.04, 8);
     wheel.rotateZ(Math.PI / 2);
     wheel.rotateY(a);
     wheel.translate(tip.x, 0.026, tip.z);
-    const hood = new SphereGeometry(0.03, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+    const hood = new SphereGeometry(0.03, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2);
     hood.scale(1, 0.7, 1.2);
     hood.rotateY(a);
     hood.translate(tip.x, 0.04, tip.z);
@@ -194,6 +194,7 @@ function monitorShell(width: number, height: number): BufferGeometry {
     bevelThickness: 0.002,
     bevelSize: 0.002,
     bevelSegments: 1,
+    curveSegments: 3,
   });
   front.translate(0, 0, -0.008);
   const back = new ExtrudeGeometry(roundedRect(width * 0.7, height * 0.66, 0.06), {
@@ -201,7 +202,8 @@ function monitorShell(width: number, height: number): BufferGeometry {
     bevelEnabled: true,
     bevelThickness: 0.012,
     bevelSize: 0.012,
-    bevelSegments: 3,
+    bevelSegments: 2,
+    curveSegments: 4,
   });
   back.translate(0, -height * 0.06, -0.044);
   return mergeGeometries([flat(front), flat(back)]);
@@ -211,7 +213,7 @@ function monitorShell(width: number, height: number): BufferGeometry {
 function monitorStand(neckTop: number): BufferGeometry {
   const plate = slab(0.24, 0.17, 0.008, 0.03, 0.003, 1);
   plate.translate(0, 0.004, -0.04);
-  const neck = new ExtrudeGeometry(roundedRect(0.06, neckTop, 0.012), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1 });
+  const neck = new ExtrudeGeometry(roundedRect(0.06, neckTop, 0.012), { depth: 0.014, bevelEnabled: true, bevelThickness: 0.003, bevelSize: 0.003, bevelSegments: 1, curveSegments: 3 });
   neck.rotateX(-0.12);
   neck.translate(0, neckTop / 2 + 0.006, -0.075);
   return mergeGeometries([flat(plate), flat(neck)]);
@@ -240,7 +242,7 @@ function keyField(): BufferGeometry {
 
 /** A sculpted mouse. Origin on the desk. */
 function mouse(): BufferGeometry {
-  const g = new SphereGeometry(0.5, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2);
+  const g = new SphereGeometry(0.5, 12, 5, 0, Math.PI * 2, 0, Math.PI / 2);
   g.scale(0.062, 0.034, 0.105);
   return g;
 }
