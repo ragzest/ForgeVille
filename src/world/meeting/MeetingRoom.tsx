@@ -51,12 +51,12 @@ function WallDisplay({ model, modelKey }: { model: MeetingRoomModel; modelKey: s
   return (
     // Hung on the south wall's inner face, facing north into the room.
     <group name="meeting-display" position={[x, y, FLOOR.depth / 2 - 0.035]} rotation-y={Math.PI}>
-      <Solid material={MATERIALS.bezel} position={[0, 0, 0]} scale={[width + 0.03, height + 0.03, 0.045]} />
+      <Solid material={MATERIALS.bezel} position={[0, 0, 0]} scale={[width + 0.03, height + 0.03, 0.045]} castShadow={false} />
       <mesh ref={onGlowLayer} geometry={GEOMETRIES.plane} position={[0, 0, 0.024]} scale={[width, height, 1]}>
         {texture ? <meshBasicMaterial map={texture} toneMapped={false} /> : <meshBasicMaterial color={COLORS.screen} />}
       </mesh>
       {/* A soundbar under the screen. */}
-      <Solid material={MATERIALS.bezel} position={[0, -height / 2 - 0.1, 0.01]} scale={[width * 0.6, 0.07, 0.08]} />
+      <Solid material={MATERIALS.bezel} position={[0, -height / 2 - 0.1, 0.01]} scale={[width * 0.6, 0.07, 0.08]} castShadow={false} />
     </group>
   );
 }
@@ -75,14 +75,14 @@ function MobileWhiteboard({ model, modelKey }: { model: MeetingRoomModel; modelK
       {[-1, 1].map((side) => (
         <group key={side} position={[(side * (width + 0.08)) / 2, 0, 0]}>
           <Solid geometry="cylinder" material={ALUMINIUM} position={[0, (mid + height / 2 + 0.05) / 2, 0]} scale={[0.035, mid + height / 2 + 0.05, 0.035]} />
-          <Solid material={ALUMINIUM} position={[0, 0.1, 0]} scale={[0.05, 0.04, 0.55]} />
+          <Solid material={ALUMINIUM} position={[0, 0.1, 0]} scale={[0.05, 0.04, 0.55]} castShadow={false} />
           {[-1, 1].map((end) => (
             <Solid key={end} geometry="sphere" material={CASTER} position={[0, 0.04, end * 0.25]} scale={[0.06, 0.07, 0.06]} castShadow={false} />
           ))}
         </group>
       ))}
       {/* Pen tray. */}
-      <Solid material={ALUMINIUM} position={[0, bottom - 0.02, 0.05]} scale={[width * 0.5, 0.012, 0.08]} />
+      <Solid material={ALUMINIUM} position={[0, bottom - 0.02, 0.05]} scale={[width * 0.5, 0.012, 0.08]} castShadow={false} />
       {['#1c1c22', '#1f5fa8', '#c22f2f'].map((cap, i) => (
         <Solid key={cap} geometry="cylinder" material={surface(cap, 'plastic')} position={[-0.15 + i * 0.14, bottom - 0.002, 0.05]} rotation={[0, 0, Math.PI / 2]} scale={[0.02, 0.12, 0.02]} castShadow={false} />
       ))}

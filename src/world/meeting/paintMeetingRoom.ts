@@ -32,7 +32,7 @@ function canvas2d(width: number, height: number): [HTMLCanvasElement, CanvasRend
 function toTexture(canvas: HTMLCanvasElement): CanvasTexture {
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
-  texture.anisotropy = 8;
+  texture.anisotropy = 4;
   return texture;
 }
 
