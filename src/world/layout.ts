@@ -1,3 +1,4 @@
+import { GAME_SPOTS } from '../games/catalog.ts';
 import type { Box2 } from './player/movement.ts';
 
 /**
@@ -375,7 +376,8 @@ export function playerColliders(): Box2[] {
   };
   const plants = PLANTS.map((p) => boxOf({ center: p, width: PLANT_SIZE, depth: PLANT_SIZE }));
   const coffee = boxOf(COFFEE_CART);
-  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants];
+  const games = GAME_SPOTS.map((g) => boxOf(g.footprint));
+  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...games];
 }
 
 /** Zones offered for travel, in toolbar order. Greenery is decoration only. */

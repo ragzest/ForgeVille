@@ -11,6 +11,8 @@ import { Characters } from './characters/Characters.tsx';
 import { characterModels } from './characters/models.ts';
 import { floorDesks } from './deskViews.ts';
 import { Furniture } from './Furniture.tsx';
+import { GameProps } from './games/GameProps.tsx';
+import { gameTargets } from '../games/catalog.ts';
 import { GlowPass } from './GlowPass.tsx';
 import { interactionTargets } from './interaction.ts';
 import { lockPointer } from './interactable.ts';
@@ -71,7 +73,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     return {
       desks,
       characters: vacant ? [] : characterModels(here, reducedMotion),
-      targets: vacant ? interactionTargets([], VACANT_FLOOR_LANDMARKS) : interactionTargets(team),
+      targets: vacant ? interactionTargets([], VACANT_FLOOR_LANDMARKS) : [...interactionTargets(team), ...gameTargets()],
       plaque: project?.name ?? `${floor.theme.name} · vacant`,
       board: { columns: board.columns, heading: board.heading, key: `${floor.id}|${JSON.stringify(board.columns)}` },
       qa: { display: qa, key: `${floor.id}|${JSON.stringify(qa)}` },
@@ -123,6 +125,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
           <Outside />
           <RoomShell />
           <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
+          <GameProps />
           <Characters characters={scene.characters} />
           <PlayerRig targets={scene.targets} />
           <SceneAudit />
