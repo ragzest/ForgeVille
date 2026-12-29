@@ -2,7 +2,7 @@ import { Canvas } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { AgXToneMapping, PCFShadowMap } from 'three';
 import { useWorkflow } from '../store/context.ts';
-import { interactionStore } from '../store/interaction.ts';
+import { interactionStore, useInteraction } from '../store/interaction.ts';
 import { useEffectiveTier, useQuality } from '../store/quality.ts';
 import { navigationStore, useNavigation } from '../store/navigation.ts';
 import { floorById, floorSnapshot, floorTitle, occupantOf } from './building.ts';
@@ -12,7 +12,7 @@ import { characterModels } from './characters/models.ts';
 import { floorDesks } from './deskViews.ts';
 import { Furniture } from './Furniture.tsx';
 import { GameProps } from './games/GameProps.tsx';
-import { gameTargets } from '../games/catalog.ts';
+import { gameTargets, isGameId } from '../games/catalog.ts';
 import { GlowPass } from './GlowPass.tsx';
 import { interactionTargets } from './interaction.ts';
 import { lockPointer } from './interactable.ts';
@@ -103,8 +103,12 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
   const quality = useMemo(() => ({ tier, rules: TIER_RULES[tier] }), [tier]);
   const { rules } = quality;
 
+  // A mini-game covers the office, so the office stops drawing until it closes.
+  const playing = useInteraction((s) => isGameId(s.open?.id ?? ''));
+
   return (
     <Canvas
+      frameloop={playing ? 'never' : 'always'}
       shadows={{ type: PCFShadowMap }}
       dpr={typeof rules.dpr === 'number' ? rules.dpr : [rules.dpr[0], rules.dpr[1]]}
       gl={{ toneMapping: AgXToneMapping, antialias: true }}
