@@ -37,7 +37,7 @@ function tubShell(outer: number, thickness: number, height: number, open: number
   s.absarc(0, 0, inner, a1, a0, true);
   s.absarc(Math.cos(a0) * mid, Math.sin(a0) * mid, thickness / 2, a0 + Math.PI, a0 + Math.PI * 2, false);
   const bevel = 0.018;
-  const g = new ExtrudeGeometry(s, { depth: height - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 4, curveSegments: 40 });
+  const g = new ExtrudeGeometry(s, { depth: height - bevel * 2, bevelEnabled: true, bevelThickness: bevel, bevelSize: bevel * 0.8, bevelSegments: 2, curveSegments: 18 });
   // Extruded along +z; stand it up so it rises from y 0, with the shape's +y on world +z.
   g.rotateX(Math.PI / 2);
   g.translate(0, height - bevel, 0);
