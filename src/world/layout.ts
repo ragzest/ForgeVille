@@ -367,6 +367,21 @@ export const QA_STATION = { width: 1.8, depth: 0.8, height: 0.75 } as const;
 export const MEETING_TABLE = { center: { x: -8, z: 5.5 }, radius: 1.1, height: 0.74, chairs: 6 } as const;
 
 /** A coffee cart against the south wall, between the status display and reception. Idle agents walk here. */
+/** The meeting room's 75-inch display: on the solid stretch of south wall west of the window. */
+export const MEETING_DISPLAY = { x: -10.7, y: 1.45, width: 1.66, height: 0.94 } as const;
+
+/**
+ * A mobile whiteboard in the meeting room, by the east glass, turned to face
+ * the table. `facing` is the yaw of its writing side.
+ */
+export const MEETING_WHITEBOARD = {
+  center: { x: -5.45, z: 6.75 },
+  facing: Math.atan2(MEETING_TABLE.center.x + 5.45, MEETING_TABLE.center.z - 6.75),
+  width: 1.4,
+  height: 1.0,
+  bottom: 0.82,
+} as const;
+
 export const COFFEE_CART = { center: { x: 3.9, z: 7.55 }, width: 0.9, depth: 0.5, height: 0.9 } as const;
 
 /** Potted plants: under the north windows and in a few corners. */
@@ -434,9 +449,10 @@ export function playerColliders(): Box2[] {
   const plants = PLANTS.map((p) => boxOf({ center: p, width: PLANT_SIZE, depth: PLANT_SIZE }));
   const coffee = boxOf(COFFEE_CART);
   const decor = Object.values(DECOR_FOOTPRINTS).map(boxOf);
+  const whiteboard = boxOf({ center: MEETING_WHITEBOARD.center, width: 1.1, depth: 1.1 });
   const glass = GLASS_PARTITIONS.map(partitionBox);
   const games = GAME_SPOTS.map((g) => boxOf(g.footprint));
-  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...decor, ...glass, ...games];
+  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, whiteboard, coffee, ...plants, ...decor, ...glass, ...games];
 }
 
 /** A partition's footprint in plan: a thin box along its run. */

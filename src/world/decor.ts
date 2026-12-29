@@ -345,13 +345,12 @@ export interface WallPiece {
   readonly height: number;
 }
 
-/** Pictures on solid stretches of wall, clear of windows, the Kanban board, and the posters. */
+/** Pictures on solid stretches of wall, clear of windows, the Kanban board, the posters, and the meeting room display. */
 export const ARTWORKS: readonly WallPiece[] = [
   { side: 'north', along: 0.75, y: 1.75, width: 0.85, height: 1.05 },
   { side: 'north', along: 10.9, y: 1.7, width: 1.3, height: 0.9 },
   { side: 'east', along: 0.6, y: 1.7, width: 1.5, height: 1.0 },
   { side: 'west', along: 2.2, y: 1.7, width: 1.2, height: 0.85 },
-  { side: 'south', along: -10.7, y: 1.7, width: 0.9, height: 1.15 },
 ];
 
 export const CLOCKS: readonly WallPiece[] = [

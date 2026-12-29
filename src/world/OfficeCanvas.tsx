@@ -8,6 +8,8 @@ import { navigationStore, useNavigation } from '../store/navigation.ts';
 import { floorById, floorSnapshot, floorTitle, occupantOf } from './building.ts';
 import { floorSky } from './dayCycle.ts';
 import { Characters } from './characters/Characters.tsx';
+import { MeetingRoom } from './meeting/MeetingRoom.tsx';
+import { meetingRoomModel } from './meeting/meetingRoom.ts';
 import { characterModels } from './characters/models.ts';
 import { floorDesks } from './deskViews.ts';
 import { Furniture } from './Furniture.tsx';
@@ -75,6 +77,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     return {
       desks,
       characters: vacant ? [] : characterModels(here, reducedMotion),
+      meetingRoom: vacant ? null : meetingRoomModel(here),
       targets: vacant ? interactionTargets([], VACANT_FLOOR_LANDMARKS) : [...interactionTargets(team), ...gameTargets()],
       plaque: project?.name ?? `${floor.theme.name} · vacant`,
       qa: { display: qa, key: `${floor.id}|${JSON.stringify(qa)}` },
@@ -145,6 +148,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
           <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
           <Decor desks={scene.desks} />
           <GameProps />
+          {scene.meetingRoom ? <MeetingRoom model={scene.meetingRoom} /> : null}
           <Characters characters={scene.characters} />
           <PlayerRig targets={scene.targets} />
           <SceneAudit />
