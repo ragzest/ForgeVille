@@ -62,6 +62,24 @@ describe('ambient life', () => {
     expect(models.find((m) => m.name === 'Ada')?.errand).toBeNull();
   });
 
+  it('gives each phone booth to one idle agent, so callers never share a booth', async () => {
+    const { PHONE_BOOTHS, phoneBooth } = await import('./errands.ts');
+    const floor = floorSnapshot(buildScenario('feature-in-progress'), 'workshop');
+    const idle = characterModels(floor, false).filter((m) => m.errand);
+    expect(idle.length).toBeGreaterThan(0);
+    // Whichever of them is on a call, the first idle agents each have a booth of their own.
+    const booths = idle.map((_, n) => phoneBooth(n)?.booth.id ?? null);
+    expect(booths.slice(0, PHONE_BOOTHS.length).filter(Boolean)).toHaveLength(Math.min(idle.length, PHONE_BOOTHS.length));
+    expect(new Set(booths.filter(Boolean)).size).toBe(booths.filter(Boolean).length);
+    for (const m of idle) {
+      if (m.errand?.kind !== 'phone') continue;
+      const last = m.errand.path[m.errand.path.length - 1];
+      const n = idle.indexOf(m);
+      const call = phoneBooth(n);
+      if (call) expect(last).toEqual(call.spot);
+    }
+  });
+
   it('seeds errands from the scenario clock, so the same snapshot plans the same errands', () => {
     const snapshot = buildScenario('successful-merge');
     expect(characterModels(snapshot, false).map((m) => m.errand)).toEqual(characterModels(snapshot, false).map((m) => m.errand));

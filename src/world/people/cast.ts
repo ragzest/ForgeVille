@@ -51,6 +51,7 @@ export type Clip =
   | 'walk'
   | 'talk'
   | 'phone'
+  | 'call'
   | 'drink'
   | 'stretch'
   | 'cheer';
@@ -104,7 +105,8 @@ export function activityFor(look: PresenceLook, errand: ErrandFrame | null): Act
       case 'chat':
         return { clip: 'talk', typing: false };
       case 'phone':
-        return { clip: 'phone', typing: false };
+        // A call, held at the ear.
+        return { clip: 'call', typing: false };
       case 'break':
         return { clip: 'sit-relaxed', typing: false };
     }

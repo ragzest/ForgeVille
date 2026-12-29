@@ -334,7 +334,9 @@ async function buildClips(body) {
   const dir = (variant) => join(ROCKETBOX, 'Assets', 'Animations', `all_animations_max_motextr_${variant}`);
   let doc = null;
   for (const clip of CLIPS) {
-    const fbx = join(dir(clip.variant ?? 'static'), `${body}_${clip.file}.max.fbx`);
+    // A clip one body type lacks borrows the other's (`borrow`): both share the Biped skeleton, and only rotations are copied.
+    const from = clip.borrow?.[body] ?? body;
+    const fbx = join(dir(clip.variant ?? 'static'), `${from}_${clip.file}.max.fbx`);
     const source = await io.read(convert(fbx, `${body}-${clip.name}`));
     if (!doc) {
       doc = source;
