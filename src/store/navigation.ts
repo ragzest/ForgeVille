@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { TaskId } from '../domain/index.ts';
-import { BUILDING, DEFAULT_FLOOR, type FloorId } from '../world/building.ts';
+import { DEFAULT_FLOOR, buildingFloors, type FloorId } from '../world/building.ts';
 import type { ZoneId } from '../world/layout.ts';
 
 /**
@@ -69,7 +69,7 @@ export const INITIAL_NAVIGATION = {
 function debugFloor(): FloorId | null {
   if (!import.meta.env.DEV || typeof window === 'undefined' || import.meta.env.MODE === 'test') return null;
   const raw = new URLSearchParams(window.location.search).get('floor');
-  return raw && BUILDING.some((f) => f.id === raw) ? (raw as FloorId) : null;
+  return raw && buildingFloors().some((f) => f.id === raw) ? (raw as FloorId) : null;
 }
 
 export function createNavigationStore() {

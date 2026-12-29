@@ -1,0 +1,62 @@
+import { useInteraction } from '../../store/interaction.ts';
+import { deskById } from '../../office/officeState.ts';
+import { useOfficeState } from '../../office/useOfficeState.ts';
+
+/**
+ * A desk on a live project floor: the tablet for a person GitHub shows on
+ * open work. Read only, from OfficeState; nothing here is simulated.
+ */
+export function LiveDeskPanel({ deskId, title }: { deskId: string; title: string }) {
+  const close = useInteraction((s) => s.close);
+  const found = deskById(useOfficeState(), deskId);
+  const tablet = found?.desk.tablet;
+  return (
+    <section className="panel desk-panel" role="dialog" aria-modal="false" aria-labelledby="interaction-panel-title">
+      <header className="panel-header">
+        <h2 id="interaction-panel-title">{title}</h2>
+        <button type="button" className="panel-close" onClick={close} aria-label="Close panel">
+          ×
+        </button>
+      </header>
+      {!found || !tablet ? (
+        <p className="panel-note">Nobody GitHub shows on open work sits here any more.</p>
+      ) : (
+        <>
+          <p>
+            <strong>{tablet.name}</strong> · {tablet.role} on {tablet.project}
+          </p>
+          <p data-tablet-status={tablet.status}>
+            {tablet.statusLabel}: {tablet.activity}
+          </p>
+          {tablet.task && (
+            <p>
+              Working on{' '}
+              {tablet.task.url ? (
+                <a href={tablet.task.url} target="_blank" rel="noreferrer">
+                  {tablet.task.key} {tablet.task.title}
+                </a>
+              ) : (
+                `${tablet.task.key} ${tablet.task.title}`
+              )}
+              {tablet.stage ? ` (${tablet.stage.label})` : ''}
+            </p>
+          )}
+          {tablet.pullRequest && (
+            <p>
+              Pull request{' '}
+              {tablet.pullRequest.url ? (
+                <a href={tablet.pullRequest.url} target="_blank" rel="noreferrer">
+                  #{tablet.pullRequest.number} {tablet.pullRequest.title}
+                </a>
+              ) : (
+                `#${String(tablet.pullRequest.number)} ${tablet.pullRequest.title}`
+              )}{' '}
+              · {tablet.pullRequest.state}
+            </p>
+          )}
+          <p className="panel-note">From GitHub. No agent works at this desk yet.</p>
+        </>
+      )}
+    </section>
+  );
+}

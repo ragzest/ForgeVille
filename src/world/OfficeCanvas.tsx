@@ -5,7 +5,7 @@ import { useWorkflow } from '../store/context.ts';
 import { interactionStore, useInteraction } from '../store/interaction.ts';
 import { useEffectiveTier, useQuality } from '../store/quality.ts';
 import { navigationStore, useNavigation } from '../store/navigation.ts';
-import { BUILDING, floorById, floorSnapshot, floorTitle, occupantOf } from './building.ts';
+import { floorById, useBuilding, floorSnapshot, floorTitle, occupantOf } from './building.ts';
 import { MissionControlFloor } from './MissionControl.tsx';
 import { VIDEO_WALL_FOOTPRINT, missionControlColliders, wallModel } from './missionControl.ts';
 import { portfolio } from '../office/portfolio.ts';
@@ -36,7 +36,8 @@ import { QualityContext } from './qualityContext.ts';
 import { boardForLevel, boardKey } from './board/officeBoard.ts';
 import { useOfficeState } from '../office/useOfficeState.ts';
 import { projectOnFloor } from '../office/officeState.ts';
-import { qaDisplay, statusTiles } from './screens/displays.ts';
+import { liveScreen, liveTeam } from './liveFloor.ts';
+import { liveStatusTiles, qaDisplay, statusTiles } from './screens/displays.ts';
 import { screenModel } from './screens/screenModel.ts';
 import { SceneAudit } from './SceneAudit.tsx';
 import { RoomShell } from './Shell.tsx';
@@ -59,10 +60,14 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
   // Read the store outside the Canvas and pass plain props in.
   const snapshot = useWorkflow((s) => s.snapshot);
   const office = useOfficeState();
+  const building = useBuilding();
   const floorId = useNavigation((s) => s.floor);
   const floor = floorById(floorId);
-  const project = occupantOf(snapshot, floorId);
-  const vacant = project === null;
+  // A live building shows the user's project on this floor; the demo, the simulated team.
+  const liveProject = office.mode === 'live' && floor.kind === 'project' ? projectOnFloor(office, floor.level) : null;
+  const simulated = occupantOf(snapshot, floorId);
+  const occupantName = office.mode === 'live' ? (liveProject?.name ?? null) : (simulated?.name ?? null);
+  const vacant = occupantName === null;
   const followClock = useNavigation((s) => s.followClock);
   const clock = snapshot.clock.now;
   const sky = useMemo(() => floorSky(floor.theme, followClock, clock), [floor, followClock, clock]);
@@ -70,33 +75,37 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
   const scene = useMemo(() => {
     // Everything on this floor reads the floor's slice of the snapshot.
     const here = floorSnapshot(snapshot, floorId);
-    const team = here.agents;
+    // Live floors seat the people GitHub shows on open work; their monitors say what they are on.
+    const team = liveProject ? liveTeam(liveProject) : here.agents;
     const desks = floorDesks(
       deskAssignments(team).map((desk) => ({
         slot: desk.slot,
         desk,
         name: team.find((a) => a.id === desk.agentId)?.name ?? desk.agentId,
-        screen: screenModel(here, desk.agentId),
+        screen: liveProject ? liveScreen(here, liveProject, desk.agentId) : screenModel(here, desk.agentId),
       })),
     );
     const qa = vacant ? { heading: null, rows: [] } : qaDisplay(here);
-    const tiles = vacant ? [] : statusTiles(here);
-    const statusTitle = project ? `${project.name} · status` : `${floorTitle(floor)} · vacant`;
+    const row = liveProject ? portfolio(office).rows.find((r) => r.projectId === liveProject.id) : undefined;
+    const tiles = vacant ? [] : row ? liveStatusTiles(row) : statusTiles(here);
+    const source = liveProject ? 'From GitHub' : undefined;
+    const statusTitle = occupantName ? `${occupantName} · status` : `${floorTitle(floor)} · vacant`;
     return {
       desks,
-      characters: vacant ? [] : characterModels(here, reducedMotion),
-      meetingRoom: vacant || floor.kind !== 'project' ? null : meetingRoomModel(here),
+      // No real agents exist yet, so a live floor has desks and tablets but nobody seated.
+      characters: vacant || liveProject ? [] : characterModels(here, reducedMotion),
+      meetingRoom: vacant || liveProject || floor.kind !== 'project' ? null : meetingRoomModel(here),
       targets:
         floor.kind === 'mission-control'
           ? [...interactionTargets([], VACANT_FLOOR_LANDMARKS), { id: STATUS_TARGET.id, label: 'Mission control wall', footprint: VIDEO_WALL_FOOTPRINT }]
           : vacant || floor.kind !== 'project'
             ? interactionTargets([], VACANT_FLOOR_LANDMARKS)
             : [...interactionTargets(team), ...gameTargets()],
-      plaque: project?.name ?? `${floor.theme.name} · vacant`,
+      plaque: occupantName ?? `${floor.theme.name} · vacant`,
       qa: { display: qa, key: `${floor.id}|${JSON.stringify(qa)}` },
-      status: { title: statusTitle, tiles, key: `${floor.id}|${statusTitle}|${JSON.stringify(tiles)}` },
+      status: { title: statusTitle, tiles, key: `${floor.id}|${statusTitle}|${JSON.stringify(tiles)}|${source ?? ''}`, ...(source ? { source } : {}) },
     };
-  }, [snapshot, project, vacant, floor, floorId, reducedMotion]);
+  }, [snapshot, office, liveProject, occupantName, vacant, floor, floorId, reducedMotion]);
 
   // The whiteboard reads the office state: real GitHub work on live floors, the simulation in the demo.
   const wall = useMemo(() => {
@@ -108,12 +117,12 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
   const mission = useMemo(() => {
     const wall = wallModel(portfolio(office));
     const occupants: Record<string, string> = {};
-    for (const f of BUILDING) {
+    for (const f of building) {
       const p = f.kind === 'project' ? projectOnFloor(office, f.level) : null;
       if (p) occupants[f.id] = p.name;
     }
     return { wall, occupants };
-  }, [office]);
+  }, [office, building]);
 
   // The roof has its own obstacles; every other floor shares the office plan.
   const colliders = useMemo(() => (floor.kind === 'rooftop' ? rooftopColliders() : floor.kind === 'mission-control' ? missionControlColliders() : playerColliders()), [floor.kind]);

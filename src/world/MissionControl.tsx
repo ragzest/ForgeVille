@@ -1,6 +1,6 @@
 import { Suspense, useMemo } from 'react';
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Texture } from 'three';
-import { BUILDING, floorBadge, floorTitle } from './building.ts';
+import { floorBadge, floorTitle, useBuilding } from './building.ts';
 import { useFloorScene } from './floorScene.ts';
 import { glowLayerWhen } from './glow.ts';
 import { InstancedBatch } from './InstancedProps.tsx';
@@ -201,10 +201,11 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
   const wallMaterial = useMemo(() => screenMaterial(wallTexture), [wallTexture]);
   const brandTexture = usePaintedTexture('brand', paintBrand);
   const brandMaterial = useMemo(() => new MeshBasicMaterial({ map: brandTexture, color: brandTexture ? '#ffffff' : '#23262b' }), [brandTexture]);
+  const building = useBuilding();
   const lines = useMemo(
     () =>
-      [...BUILDING].reverse().map((f): [string, string] => [floorBadge(f), f.kind === 'project' ? (occupants[f.id] ?? `${f.theme.name} · vacant`) : floorTitle(f).replace('Ground · ', '')]),
-    [occupants],
+      [...building].reverse().map((f): [string, string] => [floorBadge(f), f.kind === 'project' ? (occupants[f.id] ?? `${f.theme.name} · vacant`) : floorTitle(f).replace('Ground · ', '')]),
+    [occupants, building],
   );
   const directoryTexture = usePaintedTexture(JSON.stringify(lines), () => paintDirectory(lines));
   const directoryMaterial = useMemo(() => screenMaterial(directoryTexture), [directoryTexture]);
