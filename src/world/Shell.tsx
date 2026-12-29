@@ -4,6 +4,7 @@ import { glowLayerWhen } from './glow.ts';
 import { GlassPartitions, LiftBank } from './Architecture.tsx';
 import {
   CEILING_LAMPS,
+  DESK,
   DESK_SLOTS,
   FLOOR,
   LIFT_BANK,
@@ -34,6 +35,7 @@ import {
 /** The oak egg-crate has no recessed panels: light comes from the pendants and the bulkhead strips. */
 const PANEL_LAMPS: ReturnType<typeof recessedLamps> = [];
 import { Merged } from './Merged.tsx';
+import type { Part } from './instancing.ts';
 import { Cove } from './CoveStrip.tsx';
 import { MeetingShell } from './MeetingShell.tsx';
 import {
@@ -153,6 +155,13 @@ function Ceiling({ deskPendants }: { deskPendants: boolean }) {
     return [
       ...ceilingParts(f, CEILING_LAMPS, PANEL_LAMPS),
       ...(deskPendants ? pendantParts({ body: f.pendantBody, cable: f.pendantBody, diffuser: f.pendantDiffuser }, DESK_SLOTS) : []),
+      // Each pendant's warm pool on the desk below it, so the light isn't flat across the rows.
+      ...(deskPendants
+        ? DESK_SLOTS.flatMap((d): Part[] => [
+            { geometry: 'plane', material: materials.deskPool, position: [d.x, DESK.height + 0.004, d.z], rotation: [-Math.PI / 2, 0, 0], scale: [2.0, 1.2, 1], castShadow: false },
+            { geometry: 'plane', material: materials.deskPool, position: [d.x, 0.008, d.z], rotation: [-Math.PI / 2, 0, 0], scale: [3.2, 2.4, 1], castShadow: false },
+          ])
+        : []),
     ];
   }, [materials, deskPendants]);
   return (

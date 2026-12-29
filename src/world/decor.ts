@@ -26,7 +26,6 @@ const HALF_D = FLOOR.depth / 2;
 const PAPER = surface('#f3f0e8', 'matte');
 const BLACK_PLASTIC = surface('#1d1f22', 'plastic');
 const STEEL = MATERIALS.metal;
-const BRASS = surface('#b08d57', 'metal');
 const BOOK_COLORS = ['#7a2e2a', '#2e4a62', '#d8cfbd', '#3f5a40', '#c9a14a', '#2b2b2e'] as const;
 const NOTE_COLORS = ['#f6d55c', '#f28fad', '#8fd3c7'] as const;
 
@@ -48,91 +47,78 @@ function waterMaterial(): MeshStandardMaterial {
 
 type Painter = (ctx: CanvasRenderingContext2D, w: number, h: number) => void;
 
+/** Quiet abstract prints in the style guide v4 palette: greige, charcoal, sand, and one accent each. */
 const PAINTERS: readonly { fallback: string; paint: Painter }[] = [
   {
-    // Dusk over hills.
-    fallback: '#c9825b',
+    // A tall greige arch over a charcoal disc, with a rust line.
+    fallback: '#b9ae9f',
     paint: (ctx, w, h) => {
-      const sky = ctx.createLinearGradient(0, 0, 0, h);
-      sky.addColorStop(0, '#f2c58a');
-      sky.addColorStop(1, '#d0705a');
-      ctx.fillStyle = sky;
+      ctx.fillStyle = '#ece6dc';
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#fbe6b8';
+      ctx.fillStyle = '#a79c8f';
       ctx.beginPath();
-      ctx.arc(w * 0.68, h * 0.42, h * 0.12, 0, Math.PI * 2);
+      ctx.moveTo(w * 0.2, h * 0.85);
+      ctx.lineTo(w * 0.2, h * 0.45);
+      ctx.arc(w * 0.45, h * 0.45, w * 0.25, Math.PI, 0);
+      ctx.lineTo(w * 0.7, h * 0.85);
       ctx.fill();
-      ['#8a4a43', '#5b3540', '#33243a'].forEach((color, i) => {
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.moveTo(0, h);
-        for (let x = 0; x <= w; x += 8) ctx.lineTo(x, h * (0.55 + i * 0.13) + Math.sin(x / (40 + i * 25) + i * 2) * h * 0.06);
-        ctx.lineTo(w, h);
-        ctx.fill();
-      });
+      ctx.fillStyle = '#2b2c2f';
+      ctx.beginPath();
+      ctx.arc(w * 0.66, h * 0.62, h * 0.17, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#c8692f';
+      ctx.fillRect(w * 0.14, h * 0.88, w * 0.5, h * 0.025);
     },
   },
   {
-    // Colour-field blocks.
-    fallback: '#3e5a78',
+    // Two overlapping discs, sand and navy.
+    fallback: '#c9b89c',
     paint: (ctx, w, h) => {
-      ctx.fillStyle = '#ece4d4';
+      ctx.fillStyle = '#efebe4';
       ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = '#2f4d6b';
-      ctx.fillRect(w * 0.08, h * 0.08, w * 0.84, h * 0.5);
-      ctx.fillStyle = '#c4533b';
-      ctx.fillRect(w * 0.08, h * 0.62, w * 0.5, h * 0.3);
-      ctx.fillStyle = '#e2b450';
-      ctx.fillRect(w * 0.62, h * 0.62, w * 0.3, h * 0.3);
-    },
-  },
-  {
-    // Sea and horizon.
-    fallback: '#5d8fa8',
-    paint: (ctx, w, h) => {
-      const sky = ctx.createLinearGradient(0, 0, 0, h * 0.55);
-      sky.addColorStop(0, '#9fc4d8');
-      sky.addColorStop(1, '#e8eef0');
-      ctx.fillStyle = sky;
-      ctx.fillRect(0, 0, w, h * 0.55);
-      const sea = ctx.createLinearGradient(0, h * 0.55, 0, h);
-      sea.addColorStop(0, '#4f86a3');
-      sea.addColorStop(1, '#1f4058');
-      ctx.fillStyle = sea;
-      ctx.fillRect(0, h * 0.55, w, h * 0.45);
-      ctx.strokeStyle = 'rgba(255,255,255,0.35)';
-      ctx.lineWidth = 2;
-      for (let i = 0; i < 14; i++) {
-        const y = h * (0.6 + hash(i) * 0.38);
-        const x = w * hash(i + 40);
-        ctx.beginPath();
-        ctx.moveTo(x, y);
-        ctx.lineTo(x + w * 0.12, y);
-        ctx.stroke();
-      }
-    },
-  },
-  {
-    // Circles and a line, mid-century print.
-    fallback: '#d9cbb0',
-    paint: (ctx, w, h) => {
-      ctx.fillStyle = '#efe7d8';
-      ctx.fillRect(0, 0, w, h);
-      const shapes: [number, number, number, string][] = [
-        [0.35, 0.38, 0.22, '#d0623f'],
-        [0.62, 0.55, 0.18, '#2b5f73'],
-        [0.45, 0.72, 0.1, '#e7b54b'],
-      ];
-      for (const [x, y, r, color] of shapes) {
-        ctx.fillStyle = color;
-        ctx.globalAlpha = 0.9;
-        ctx.beginPath();
-        ctx.arc(w * x, h * y, Math.min(w, h) * r, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      ctx.globalAlpha = 0.95;
+      ctx.fillStyle = '#d6c3a5';
+      ctx.beginPath();
+      ctx.arc(w * 0.4, h * 0.52, h * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#1f2c48';
+      ctx.beginPath();
+      ctx.arc(w * 0.6, h * 0.48, h * 0.24, 0, Math.PI * 2);
+      ctx.fill();
       ctx.globalAlpha = 1;
-      ctx.fillStyle = '#222';
-      ctx.fillRect(w * 0.15, h * 0.88, w * 0.7, 3);
+      ctx.fillStyle = '#2b2c2f';
+      ctx.fillRect(w * 0.18, h * 0.16, w * 0.64, 2);
+    },
+  },
+  {
+    // Soft horizon: charcoal over greige, a teal sun low on the line.
+    fallback: '#6f6a64',
+    paint: (ctx, w, h) => {
+      const top = ctx.createLinearGradient(0, 0, 0, h * 0.6);
+      top.addColorStop(0, '#2b2c2f');
+      top.addColorStop(1, '#4a4846');
+      ctx.fillStyle = top;
+      ctx.fillRect(0, 0, w, h * 0.6);
+      ctx.fillStyle = '#a79c8f';
+      ctx.fillRect(0, h * 0.6, w, h * 0.4);
+      ctx.fillStyle = '#3f8c8a';
+      ctx.beginPath();
+      ctx.arc(w * 0.62, h * 0.6, h * 0.13, Math.PI, 0);
+      ctx.fill();
+    },
+  },
+  {
+    // Stacked blocks: charcoal, sand and a rust square.
+    fallback: '#8f8478',
+    paint: (ctx, w, h) => {
+      ctx.fillStyle = '#e4ddd2';
+      ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = '#2b2c2f';
+      ctx.fillRect(w * 0.18, h * 0.5, w * 0.64, h * 0.34);
+      ctx.fillStyle = '#d6c3a5';
+      ctx.fillRect(w * 0.26, h * 0.2, w * 0.36, h * 0.3);
+      ctx.fillStyle = '#c8692f';
+      ctx.fillRect(w * 0.56, h * 0.32, w * 0.16, h * 0.18);
     },
   },
 ];
@@ -230,11 +216,11 @@ export function laptopParts(): Part[] {
 
 /** A framed print: thin black frame, white mount, the painting inset. Centred on its middle, back on z = 0. */
 export function framedArtParts(index: number, width: number, height: number): Part[] {
-  const frame = index % 2 === 0 ? BLACK_PLASTIC : BRASS;
+  // A slim black frame round a pale mount (style guide v4).
   return [
-    { material: frame, position: [0, 0, 0.015], scale: [width, height, 0.03], castShadow: false },
-    { material: PAPER, position: [0, 0, 0.031], scale: [width - 0.05, height - 0.05, 0.002], castShadow: false },
-    { geometry: 'plane', material: paintingMaterial(index), position: [0, 0, 0.033], scale: [width - 0.2, height - 0.2, 1], castShadow: false },
+    { material: BLACK_PLASTIC, position: [0, 0, 0.01], scale: [width, height, 0.02], castShadow: false },
+    { material: PAPER, position: [0, 0, 0.021], scale: [width - 0.03, height - 0.03, 0.002], castShadow: false },
+    { geometry: 'plane', material: paintingMaterial(index), position: [0, 0, 0.023], scale: [width - 0.2, height - 0.2, 1], castShadow: false },
   ];
 }
 
@@ -317,7 +303,6 @@ export const ARTWORKS: readonly WallPiece[] = [
 ];
 
 export const CLOCKS: readonly WallPiece[] = [
-  { side: 'north', along: -3.75, y: 2.05, width: 0.4, height: 0.4 },
   { side: 'east', along: 3.0, y: 2.15, width: 0.4, height: 0.4 },
 ];
 

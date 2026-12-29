@@ -198,21 +198,19 @@ function Partition({ partition }: { partition: GlassPartition }) {
   const { from, to } = partition;
   const length = Math.hypot(to.x - from.x, to.z - from.z);
   const angle = Math.atan2(-(to.z - from.z), to.x - from.x);
-  const H = PARTITION.height;
   const t = PARTITION.thickness;
-  const posts = Math.max(1, Math.round(length / 1.2));
+  // Near-frameless glass, floor to ceiling (photos 1 and 2): slim rails at floor and ceiling, a thin post only at each end.
+  const G = WALL.height;
   return (
     <group name={`glass:${partition.id}`} position={[(from.x + to.x) / 2, 0, (from.z + to.z) / 2]} rotation-y={angle}>
-      <mesh geometry={GEOMETRIES.box} material={LIFT_MATERIALS.glass} position-y={H / 2} scale={[length, H, 0.012]} />
+      <mesh geometry={GEOMETRIES.box} material={LIFT_MATERIALS.glass} position-y={G / 2} scale={[length, G, 0.012]} />
       {/* Frosted privacy band at eye level. */}
       <mesh geometry={GEOMETRIES.box} material={LIFT_MATERIALS.frosted} position-y={1.25} scale={[length, 0.28, 0.014]} />
-      <Solid material={LIFT_MATERIALS.frame} position={[0, 0.03, 0]} scale={[length, 0.06, t]} castShadow={false} />
-      <Solid material={LIFT_MATERIALS.frame} position={[0, H + 0.03, 0]} scale={[length, 0.06, t]} castShadow={false} />
-      {Array.from({ length: posts + 1 }, (_, i) => (
-        <Solid key={i} material={LIFT_MATERIALS.frame} position={[-length / 2 + (length * i) / posts, H / 2, 0]} scale={[0.035, H, t]} castShadow={false} />
+      <Solid material={LIFT_MATERIALS.frame} position={[0, 0.015, 0]} scale={[length, 0.03, t]} castShadow={false} />
+      <Solid material={LIFT_MATERIALS.frame} position={[0, G - 0.015, 0]} scale={[length, 0.03, t]} castShadow={false} />
+      {[-1, 1].map((end) => (
+        <Solid key={end} material={LIFT_MATERIALS.frame} position={[(end * length) / 2, G / 2, 0]} scale={[0.02, G, t]} castShadow={false} />
       ))}
-      {/* Head channel up to the ceiling. */}
-      <Solid material={LIFT_MATERIALS.frame} position={[0, (H + WALL.height) / 2 + 0.03, 0]} scale={[length, WALL.height - H - 0.06, 0.02]} castShadow={false} />
     </group>
   );
 }
