@@ -18,10 +18,10 @@
   --fv-shadow-md: 0 4px 14px rgba(15, 17, 21, 0.14), 0 1px 3px rgba(15, 17, 21, 0.08);
   --fv-shadow-lg: 0 24px 60px rgba(10, 12, 16, 0.32), 0 4px 14px rgba(10, 12, 16, 0.14);
   /* Smoked glass for the HUD over the office. */
-  --fv-glass: rgba(18, 20, 24, 0.58);
-  --fv-glass-strong: rgba(18, 20, 24, 0.78);
+  --fv-glass: rgba(18, 20, 24, 0.72);
+  --fv-glass-strong: rgba(18, 20, 24, 0.86);
   --fv-glass-edge: rgba(255, 255, 255, 0.12);
   --fv-glass-text: #f3f2ef;
   --fv-glass-muted: rgba(243, 242, 239, 0.68);
-  --fv-panel: rgba(250, 250, 248, 0.94);
+  --fv-panel: rgba(250, 250, 248, 0.97);
 }
