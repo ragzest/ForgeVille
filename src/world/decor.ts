@@ -240,22 +240,6 @@ export function framedArtParts(index: number, width: number, height: number): Pa
   ];
 }
 
-/** A round station clock at ten past ten. */
-export function wallClockParts(): Part[] {
-  return [
-    { geometry: 'cylinder', material: BLACK_PLASTIC, position: [0, 0, 0.02], scale: [0.4, 0.04, 0.4], rotation: [Math.PI / 2, 0, 0], castShadow: false },
-    { geometry: 'cylinder', material: PAPER, position: [0, 0, 0.041], scale: [0.36, 0.002, 0.36], rotation: [Math.PI / 2, 0, 0], castShadow: false },
-    // Hour marks at 12, 3, 6 and 9.
-    ...[0, 1, 2, 3].map(
-      (q): Part => ({ material: BLACK_PLASTIC, position: [Math.sin((q * Math.PI) / 2) * 0.15, Math.cos((q * Math.PI) / 2) * 0.15, 0.043], scale: [0.012, 0.035, 0.003], rotation: [0, 0, (-q * Math.PI) / 2], castShadow: false }),
-    ),
-    // Hour hand towards 10, minute hand towards 2.
-    { material: BLACK_PLASTIC, position: [-0.042, 0.024, 0.045], scale: [0.1, 0.014, 0.003], rotation: [0, 0, -Math.PI / 6 + Math.PI], castShadow: false },
-    { material: BLACK_PLASTIC, position: [0.06, 0.035, 0.047], scale: [0.14, 0.01, 0.003], rotation: [0, 0, Math.PI / 6], castShadow: false },
-    { geometry: 'cylinder', material: surface('#b8312f', 'plastic'), position: [0, 0, 0.05], scale: [0.018, 0.006, 0.018], rotation: [Math.PI / 2, 0, 0], castShadow: false },
-  ];
-}
-
 /** An open bookcase: four shelves of books, a few lying flat, and a pot on top. */
 export function bookshelfParts(materials: ThemeMaterials, width: number, depth: number, height: number): Part[] {
   const parts: Part[] = [];
@@ -402,11 +386,8 @@ function meetingDecor(): PlacedProp[] {
 }
 
 function wallDecor(): PlacedProp[] {
-  const clock = wallClockParts();
-  return [
-    ...ARTWORKS.map((a, i) => ({ placement: onWall(a.side, a.along, a.y), parts: framedArtParts(i, a.width, a.height) })),
-    ...CLOCKS.map((c) => ({ placement: onWall(c.side, c.along, c.y), parts: clock })),
-  ];
+  // Clocks are a real model (`WallClocks.tsx`).
+  return ARTWORKS.map((a, i) => ({ placement: onWall(a.side, a.along, a.y), parts: framedArtParts(i, a.width, a.height) }));
 }
 
 function floorDecor(materials: ThemeMaterials): PlacedProp[] {
