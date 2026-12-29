@@ -115,3 +115,42 @@ describe('projects panel', () => {
     expect(repoSyncStore.getState().token).toBeNull();
   });
 });
+
+describe('mission control portfolio', () => {
+  it('lists each live project with its counts, and is absent in the demo', async () => {
+    const { MissionControlPanel } = await import('../mission-control/MissionControlPanel.tsx');
+    const { unmount } = render(
+      <WorkflowProvider store={createWorkflowStore()}>
+        <MissionControlPanel />
+      </WorkflowProvider>,
+    );
+    expect(screen.queryByRole('heading', { name: /Your projects/ })).not.toBeInTheDocument();
+    unmount();
+
+    projectsStore.getState().create({ name: 'Portal', repo: 'acme/portal' });
+    projectsStore.getState().create({ name: 'Docs' });
+    repoSyncStore.setState({
+      repos: {
+        'acme/portal': {
+          status: 'ok',
+          data: {
+            fetchedAt: new Date().toISOString(),
+            issues: [{ number: 1, title: 'Stuck', state: 'open', labels: ['blocked'], assignees: [], author: null, url: '', createdAt: '', updatedAt: '', closedAt: null }],
+            pulls: [],
+          },
+        },
+      },
+    });
+    render(
+      <WorkflowProvider store={createWorkflowStore()}>
+        <MissionControlPanel />
+      </WorkflowProvider>,
+    );
+    const table = screen.getByRole('table');
+    const portal = within(table).getByRole('row', { name: /Portal/ });
+    expect(portal).toHaveAttribute('data-attention', 'true');
+    expect(within(portal).getByText('1 blocked')).toBeInTheDocument();
+    const docs = within(table).getByRole('row', { name: /Docs/ });
+    expect(within(docs).getByText('No repository connected')).toBeInTheDocument();
+  });
+});

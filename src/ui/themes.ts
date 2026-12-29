@@ -14,8 +14,6 @@ export type FloorMood = 'morning' | 'noon' | 'night' | 'sunset';
 
 export interface SceneColors {
   readonly floor: string;
-  /** Plank seams and the darker boards in the floor pattern. */
-  readonly floorSeam: string;
   readonly wall: string;
   /** Chair rail along the walls at dado height. */
   readonly wallStripe: string;
@@ -80,6 +78,8 @@ export interface FloorTheme {
   readonly accentSoft: string;
   /** Extra greenery: hanging planters and more pots. */
   readonly lush: boolean;
+  /** What the floor is laid with. */
+  readonly flooring: 'wood' | 'concrete';
   readonly scene: SceneColors;
   readonly sky: SkySettings;
 }
@@ -95,9 +95,9 @@ export const FLOOR_THEMES: Readonly<Record<FloorThemeId, FloorTheme>> = {
     onAccent: '#0d2233',
     accentSoft: '#d8effb',
     lush: false,
+    flooring: 'wood',
     scene: {
       floor: '#a7825c',
-      floorSeam: '#7f6044',
       wall: '#e8e5de',
       wallStripe: '#d4d0c8',
       skirting: '#f3f1ec',
@@ -148,9 +148,9 @@ export const FLOOR_THEMES: Readonly<Record<FloorThemeId, FloorTheme>> = {
     onAccent: '#0b2421',
     accentSoft: '#d5f5f1',
     lush: true,
+    flooring: 'wood',
     scene: {
       floor: '#c9b08a',
-      floorSeam: '#a08866',
       wall: '#e2e8dd',
       wallStripe: '#c8d3c4',
       skirting: '#f2f4ef',
@@ -201,9 +201,9 @@ export const FLOOR_THEMES: Readonly<Record<FloorThemeId, FloorTheme>> = {
     onAccent: '#1a1030',
     accentSoft: '#efdcff',
     lush: false,
+    flooring: 'wood',
     scene: {
       floor: '#6b4630',
-      floorSeam: '#4a3020',
       wall: '#434a5e',
       wallStripe: '#545b70',
       skirting: '#262a33',
@@ -254,9 +254,9 @@ export const FLOOR_THEMES: Readonly<Record<FloorThemeId, FloorTheme>> = {
     onAccent: '#1f1410',
     accentSoft: '#ffe3d3',
     lush: false,
+    flooring: 'concrete',
     scene: {
       floor: '#9b958d',
-      floorSeam: '#837d75',
       wall: '#8a6052',
       wallStripe: '#74503f',
       skirting: '#2e2624',

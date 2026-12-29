@@ -162,7 +162,7 @@ const WORLD = new Vector3();
 const NEAR_TAG = 2;
 
 /** Name tag always; a status mark and its label above it when the agent needs attention. */
-function Overhead({ look, tag, accent }: { look: PresenceLook; tag: string; accent: string }) {
+export function Overhead({ look, tag, accent, height = 1.62 }: { look: PresenceLook; tag: string; accent: string; height?: number }) {
   const nameTag = floorLabel(tag, { background: COLORS.paper, text: COLORS.ink, border: accent });
   const tagHeight = 0.15;
   const tone = look.mark === 'none' || look.tone === 'none' ? null : look.tone;
@@ -176,7 +176,7 @@ function Overhead({ look, tag, accent }: { look: PresenceLook; tag: string; acce
     mesh.visible = camera.position.distanceTo(WORLD) > NEAR_TAG;
   });
   return (
-    <Billboard position={[0, 1.62, 0]}>
+    <Billboard position={[0, height, 0]}>
       <mesh ref={tagRef} geometry={GEOMETRIES.plane} material={nameTag.material} scale={[tagHeight * nameTag.aspect, tagHeight, 1]} renderOrder={2} />
       {tone && label && (
         <group position={[0, 0.5, 0]}>

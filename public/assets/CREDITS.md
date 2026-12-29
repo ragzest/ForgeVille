@@ -1,13 +1,40 @@
 # Third-party assets
 
-Every file here is free to use and redistribute. Each line names the file, its source, its authors, and its licence.
+Every file here is redistributable in this public repository. Sizes are as committed.
 
-## Trees (`trees/`)
+## People: `people/`
 
-Billboard strips baked from Poly Haven models: four views each, rendered in daylight at 512 px a view and saved as WebP. The bake script is `scripts/assets/bake-trees.mjs`.
+Built from the [Microsoft Rocketbox Avatar Library](https://github.com/microsoft/Microsoft-Rocketbox) by
+`scripts/assets/build-people.mjs` (see `scripts/assets/people.config.mjs` for the exact source files).
+Licence: MIT, © Microsoft Corporation (full text in `people/LICENSE-Rocketbox.md`). Meshes kept as shipped; textures resized to 1024 px WebP, roughness
+derived from the specular maps; motion clips trimmed, held in place, and resampled.
 
-| File | Source | Authors | Licence |
-| --- | --- | --- | --- |
-| `trees/tree_small_02.webp` | [Tree Small 02](https://polyhaven.com/a/tree_small_02) | Rico Cilliers | CC0 |
-| `trees/island_tree_01.webp` | [Island Tree 01](https://polyhaven.com/a/island_tree_01) | Rob Tuytel, Rico Cilliers | CC0 |
-| `trees/jacaranda_tree.webp` | [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) | Rob Tuytel, Rico Cilliers | CC0 |
+| File | Source |
+| --- | --- |
+| `m-shirt.glb` | `Assets/Avatars/Adults/Male_Adult_08` |
+| `f-cardigan.glb` | `Assets/Avatars/Adults/Female_Adult_09` |
+| `m-denim.glb` | `Assets/Avatars/Adults/Male_Adult_12` |
+| `f-pink.glb` | `Assets/Avatars/Adults/Female_Adult_01` |
+| `m-sweater.glb` | `Assets/Avatars/Adults/Male_Adult_02` |
+| `f-blouse.glb` | `Assets/Avatars/Adults/Female_Adult_05` |
+| `m-argyle.glb` | `Assets/Avatars/Adults/Male_Adult_13` |
+| `f-jacket.glb` | `Assets/Avatars/Professions/Business_Female_02` |
+| `m-tee.glb` | `Assets/Avatars/Adults/Male_Adult_16` |
+| `f-blazer.glb` | `Assets/Avatars/Adults/Female_Adult_14` |
+| `clips-m.glb`, `clips-f.glb` | `Assets/Animations/all_animations_max_motextr_static` and `_xy` (walks): sit at a table (neutral, thoughtful, scratch head), sit relaxed, stand, walk, talk, text on a phone, drink, stretch, cheer |
+
+## Light: `env/`
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `office.hdr` | [Unfinished Office](https://polyhaven.com/a/unfinished_office) by Sergej Majboroda, Poly Haven; 1K HDR averaged down to 512 × 256 | CC0 |
+
+## Trees: `trees/`
+
+Billboard strips baked from Poly Haven models by `scripts/assets/bake-trees.mjs`: four views each, rendered in daylight at 512 px a view, saved as WebP.
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `tree_small_02.webp` | [Tree Small 02](https://polyhaven.com/a/tree_small_02) by Rico Cilliers, Poly Haven | CC0 |
+| `island_tree_01.webp` | [Island Tree 01](https://polyhaven.com/a/island_tree_01) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |
+| `jacaranda_tree.webp` | [Jacaranda Tree](https://polyhaven.com/a/jacaranda_tree) by Rob Tuytel and Rico Cilliers, Poly Haven | CC0 |
