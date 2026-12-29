@@ -1,6 +1,6 @@
 import { useGLTF } from '@react-three/drei';
 import { useLayoutEffect, useMemo, useRef } from 'react';
-import type { BufferGeometry, InstancedMesh, Material, Matrix4, Mesh } from 'three';
+import type { BufferGeometry, InstancedMesh, Material, Matrix4, Mesh, MeshStandardMaterial } from 'three';
 
 interface Part {
   readonly geometry: BufferGeometry;
@@ -28,7 +28,41 @@ function PartInstances({ part, placements, castShadow }: { part: Part; placement
  * placement as instances: one draw call per mesh of the model, however many
  * copies. Suspends while loading, so wrap it in `<Suspense>`.
  */
-export function InstancedModel({ url, placements, castShadow = true }: { url: string; placements: readonly Matrix4[]; castShadow?: boolean }) {
+/** Material name in the GLB -> a new base colour (sRGB hex). */
+export type Recolor = Readonly<Record<string, string>>;
+
+const recolorCache = new Map<string, Material>();
+
+/**
+ * The model's own material with its colour texture swapped for a flat colour.
+ * Normal and roughness maps stay, so fabric and wood keep their surface.
+ */
+function recolored(material: Material, color: string, url: string): Material {
+  const key = `${url}|${material.name}|${color}`;
+  let out = recolorCache.get(key);
+  if (!out) {
+    const copy = material.clone() as MeshStandardMaterial;
+    copy.map = null;
+    copy.color.set(color);
+    copy.needsUpdate = true;
+    out = copy;
+    recolorCache.set(key, out);
+  }
+  return out;
+}
+
+export function InstancedModel({
+  url,
+  placements,
+  castShadow = true,
+  recolor,
+}: {
+  url: string;
+  placements: readonly Matrix4[];
+  castShadow?: boolean;
+  /** Optional new colours for some of the model's materials, by material name. */
+  recolor?: Recolor | undefined;
+}) {
   // Meshopt only; no Draco, so nothing is fetched from a decoder CDN.
   const { scene } = useGLTF(url, false, true);
   const parts = useMemo(() => {
@@ -37,10 +71,12 @@ export function InstancedModel({ url, placements, castShadow = true }: { url: st
     scene.traverse((o) => {
       const mesh = o as Partial<Mesh>;
       if (!mesh.isMesh || !mesh.geometry || !mesh.material) return;
-      out.push({ geometry: mesh.geometry, material: mesh.material as Material, local: o.matrixWorld.clone() });
+      const material = mesh.material as Material;
+      const color = recolor?.[material.name];
+      out.push({ geometry: mesh.geometry, material: color ? recolored(material, color, url) : material, local: o.matrixWorld.clone() });
     });
     return out;
-  }, [scene]);
+  }, [scene, recolor, url]);
   if (placements.length === 0) return null;
   return (
     <>

@@ -468,7 +468,7 @@ export function Rooftop() {
       <Lounge />
       <Bar />
       <Planters />
-      <PottedPlants spots={ROOF_PLANTS} />
+      <PottedPlants spots={ROOF_PLANTS} potColor="#2A2A2A" />
       <Suspense fallback={null}>
         <InstancedModel url={assetUrl('furniture', 'outdoor_table_chair_set_01')} placements={dining} />
       </Suspense>
