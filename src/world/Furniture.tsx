@@ -8,8 +8,8 @@ import { onGlowLayer } from './glow.ts';
 import { InstancedProps } from './InstancedProps.tsx';
 import { KanbanWall } from './board/KanbanWall.tsx';
 import { DESK, FLOOR, LANDMARKS, MEETING_TABLE, QA_STATION, QA_STATIONS, type LandmarkId, type Point2 } from './layout.ts';
-import { GEOMETRIES, MATERIALS, glow, surface } from './materials.ts';
-import { paintQa, paintStatus, type QaDisplay, type StatusTile } from './screens/displays.ts';
+import { GEOMETRIES, MATERIALS, WORKSTATION, glow, surface } from './materials.ts';
+import { paintQa, paintStatus, paintTablet, type QaDisplay, type StatusTile } from './screens/displays.ts';
 import type { OfficeBoard } from './board/officeBoard.ts';
 import type { DeskView } from './deskViews.ts';
 import { paintScreen } from './screens/drawTerminal.ts';
@@ -90,6 +90,7 @@ function DeskClutter({ index, top }: { index: number; top: number }) {
   const { materials } = useFloorScene();
   const mug = surface(['#f4f2ee', '#2f3b4a', '#b5543a', '#d9d4c7'][index % 4] ?? '#f4f2ee', 'gloss');
   const parts: Part[] = [
+    ...tabletParts(top),
     { geometry: 'cylinder', material: mug, position: [0.6, top + 0.05, 0.12], scale: [0.08, 0.1, 0.08] },
     { geometry: 'ring', material: mug, position: [0.65, top + 0.05, 0.12], scale: [0.06, 0.06, 0.06], rotation: [0, Math.PI / 2, 0], castShadow: false },
   ];
@@ -106,6 +107,45 @@ function DeskClutter({ index, top }: { index: number; top: number }) {
     );
   }
   return <Merged parts={parts} />;
+}
+
+/**
+ * The desk tablet: leans back on an aluminium stand to the right of the monitor,
+ * facing the chair. Its screen is a separate mesh; it paints the office state.
+ */
+const TABLET = { x: 0.53, z: -0.05, width: 0.28, height: 0.2, depth: 0.008, lean: 0.35 } as const;
+const TABLET_SCREEN = { width: 0.262, height: 0.188 } as const;
+
+/** Where the tablet's centre sits and which way its face points, in desk space. */
+function tabletPose(top: number) {
+  const { lean, height } = TABLET;
+  const bottom = top + 0.014;
+  const center: Vec3 = [TABLET.x, bottom + (height / 2) * Math.cos(lean), TABLET.z - (height / 2) * Math.sin(lean)];
+  const normal: Vec3 = [0, Math.sin(lean), Math.cos(lean)];
+  return { center, normal };
+}
+
+function tabletParts(top: number): Part[] {
+  const { center } = tabletPose(top);
+  const { lean } = TABLET;
+  return [
+    { material: MATERIALS.bezel, position: center, scale: [TABLET.width, TABLET.height, TABLET.depth], rotation: [-lean, 0, 0] },
+    // Front lip and back strut of the stand.
+    { material: WORKSTATION.aluminium, position: [TABLET.x, top + 0.007, TABLET.z + 0.012], scale: [0.16, 0.014, 0.03], castShadow: false },
+    { material: WORKSTATION.aluminium, position: [TABLET.x, top + 0.055, center[2] - 0.05], scale: [0.1, 0.11, 0.006], rotation: [0.55, 0, 0] },
+  ];
+}
+
+function DeskTablet({ view, top }: { view: DeskView; top: number }) {
+  const { center, normal } = tabletPose(top);
+  const face = view.tablet;
+  const texture = usePaintedTexture(view.desk ? face.key : 'tablet:off', () => (view.desk ? paintTablet(face) : null));
+  const position: Vec3 = [center[0] + normal[0] * 0.0045, center[1] + normal[1] * 0.0045, center[2] + normal[2] * 0.0045];
+  return (
+    <mesh ref={texture ? onGlowLayer : null} geometry={GEOMETRIES.plane} position={position} rotation-x={-TABLET.lean} scale={[TABLET_SCREEN.width, TABLET_SCREEN.height, 1]}>
+      {texture ? <meshBasicMaterial map={texture} toneMapped={false} /> : <meshBasicMaterial color="#0b0c0f" />}
+    </mesh>
+  );
 }
 
 const BOOKS = [surface('#7a2e2a', 'satin'), surface('#2e4a62', 'satin'), surface('#d8cfbd', 'matte')] as const;
@@ -126,6 +166,7 @@ function Desk({ view, index }: { view: DeskView; index: number }) {
       <Solid geometry="rounded" material={materials.deskTop} position={[0, top - 0.015, 0]} scale={[DESK.width, 0.03, DESK.depth]} />
       <MonitorScreen position={[DESK_MONITOR.x, top, DESK_MONITOR.z]} model={view.screen} />
       <DeskClutter index={index} top={top} />
+      <DeskTablet view={view} top={top} />
       {/* Light from the screen pooling on the desk. */}
       <mesh geometry={GEOMETRIES.plane} material={materials.screenPool} rotation-x={-Math.PI / 2} position={[0, top + 0.002, 0.05]} scale={[1.5, 0.9, 1]} />
     </group>

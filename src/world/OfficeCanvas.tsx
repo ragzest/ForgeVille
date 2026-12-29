@@ -38,6 +38,7 @@ const PHONE =
 import { QualityContext } from './qualityContext.ts';
 import { boardForLevel, boardKey } from './board/officeBoard.ts';
 import { useOfficeState } from '../office/useOfficeState.ts';
+import { tabletFace } from './screens/tablet.ts';
 import { projectOnFloor } from '../office/officeState.ts';
 import { liveScreen, liveTeam } from './liveFloor.ts';
 import { liveStatusTiles, qaDisplay, statusTiles } from './screens/displays.ts';
@@ -80,13 +81,19 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     const here = floorSnapshot(snapshot, floorId);
     // Live floors seat the people GitHub shows on open work; their monitors say what they are on.
     const team = liveProject ? liveTeam(liveProject) : here.agents;
+    const officeDesks = projectOnFloor(office, floor.level)?.desks ?? [];
     const desks = floorDesks(
-      deskAssignments(team).map((desk) => ({
-        slot: desk.slot,
-        desk,
-        name: team.find((a) => a.id === desk.agentId)?.name ?? desk.agentId,
-        screen: liveProject ? liveScreen(here, liveProject, desk.agentId) : screenModel(here, desk.agentId),
-      })),
+      deskAssignments(team).map((desk) => {
+        const name = team.find((a) => a.id === desk.agentId)?.name ?? desk.agentId;
+        return {
+          slot: desk.slot,
+          desk,
+          name,
+          screen: liveProject ? liveScreen(here, liveProject, desk.agentId) : screenModel(here, desk.agentId),
+          // Desk ids are `desk:<agent>` and `desk:gh:<login>`, the same on both sides.
+          tablet: tabletFace(officeDesks.find((d) => d.id === `desk:${desk.agentId}`)?.tablet ?? null, name),
+        };
+      }),
     );
     const qa = vacant ? { heading: null, rows: [] } : qaDisplay(here);
     const row = liveProject ? portfolio(office).rows.find((r) => r.projectId === liveProject.id) : undefined;

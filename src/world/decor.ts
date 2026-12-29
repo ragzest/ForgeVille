@@ -315,11 +315,11 @@ export const CLOCKS: readonly WallPiece[] = [
   { side: 'east', along: 3.0, y: 2.15, width: 0.4, height: 0.4 },
 ];
 
-/** Desk-local offsets: clear of the monitor, keyboard, mug, and the plant or books on the left. */
+/** Desk-local offsets: clear of the monitor, tablet, keyboard, mug, and the plant or books on the left. */
 export const DESK_DECOR = {
   notebook: { x: -0.36, z: 0.16 },
-  lamp: { x: 0.62, z: -0.26 },
-  penPot: { x: 0.62, z: -0.22 },
+  lamp: { x: 0.7, z: -0.31 },
+  penPot: { x: 0.7, z: -0.3 },
   phone: { x: 0.34, z: 0.18 },
 } as const;
 
