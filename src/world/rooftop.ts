@@ -41,9 +41,9 @@ export const PERGOLA = { minX: 8.4, maxX: 11.8, minZ: -2.4, maxZ: 2.4, height: 2
 
 /** Long planters along the south edge (either side of the lift core) and the east edge. */
 export const PLANTERS: readonly Rect[] = [
-  { center: { x: -6.5, z: 7.45 }, width: 10, depth: 0.6 },
-  { center: { x: 10.4, z: 7.45 }, width: 3, depth: 0.6 },
-  { center: { x: 11.45, z: 5 }, width: 0.6, depth: 4 },
+  { center: { x: -6.5, z: 7.45 }, width: 10, depth: 0.9 },
+  { center: { x: 10.4, z: 7.45 }, width: 3, depth: 0.9 },
+  { center: { x: 11.45, z: 5 }, width: 0.9, depth: 4 },
 ];
 
 /** Outdoor dining: teak table-and-chair sets between the loungers and the lift core (Poly Haven model, 0.78 × 1.83 m). */

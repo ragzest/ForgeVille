@@ -53,6 +53,8 @@ export const BOARD_CHAIRS: readonly { readonly at: Point2; readonly rotationY: n
 /** Reception desk facing north into the lobby, the company name on the wall behind. */
 export const RECEPTION_DESK = { center: { x: 1.6, z: 5.6 }, width: 2.8, depth: 0.8, height: 1.08 } as const;
 export const BRAND_WALL = { x: 1.6, width: 3.6, height: 0.8, y: 1.9 } as const;
+/** Oak-slat feature wall behind reception, on the south wall; the name sits on it. */
+export const FEATURE_WALL = { x: 1.6, width: 5.6 } as const;
 /** Building directory beside the lifts. */
 export const DIRECTORY = { x: 10.3, width: 1.4, height: 1.9, bottom: 0.7 } as const;
 
@@ -73,6 +75,9 @@ export const PLANTS: readonly Point2[] = [
   { x: 6.4, z: -4.2 },
   { x: -5.4, z: 7.4 },
   { x: -4.4, z: -7.4 },
+  // Big planting either side of reception.
+  { x: -0.6, z: 6.9 },
+  { x: 3.9, z: 6.9 },
 ];
 
 const box = (center: Point2, width: number, depth: number, pad = 0): Box2 => ({
@@ -107,6 +112,7 @@ const WALNUT = surface('#C8A57A', 'satin');
 const WHITE_OAK = surface('#D9BE98', 'satin');
 const STEEL = surface('#1E1F22', 'satin');
 const LEATHER = surface('#3A3B3E', 'fabric');
+const CHARCOAL = surface('#2E2F31', 'fabric');
 const STONE = surface('#E7E3DB', 'satin');
 
 /** A desk on two slab legs, facing -z, with a monitor pair or a laptop. */
@@ -176,17 +182,42 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
     ],
   });
   for (const c of BOARD_CHAIRS) props.push({ placement: { position: [c.at.x, 0, c.at.z], rotationY: c.rotationY }, parts: chair });
-  // Reception: a stone-topped counter with a raised front, a chair and a monitor behind it.
+  // Reception: a white-stone counter with a fluted oak front on a recessed black plinth,
+  // a stone transaction ledge, and an oak work surface behind it.
+  const rw = RECEPTION_DESK.width;
+  const rh = RECEPTION_DESK.height;
+  const flutes = Math.round(rw / 0.07);
   props.push({
     placement: { position: [RECEPTION_DESK.center.x, 0, RECEPTION_DESK.center.z] },
     parts: [
-      { material: WHITE_OAK, position: [0, RECEPTION_DESK.height / 2, -0.3], scale: [RECEPTION_DESK.width, RECEPTION_DESK.height, 0.12] },
-      { material: STONE, position: [0, RECEPTION_DESK.height + 0.015, -0.3], scale: [RECEPTION_DESK.width + 0.06, 0.03, 0.3] },
-      { material: WALNUT, position: [0, DESK_TOP.height - 0.02, 0.05], scale: [RECEPTION_DESK.width - 0.1, 0.04, 0.6] },
-      { material: STEEL, position: [-RECEPTION_DESK.width / 2 + 0.06, DESK_TOP.height / 2, 0.1], scale: [0.04, DESK_TOP.height, 0.5] },
-      { material: STEEL, position: [RECEPTION_DESK.width / 2 - 0.06, DESK_TOP.height / 2, 0.1], scale: [0.04, DESK_TOP.height, 0.5] },
-      ...shift(monitor, 0.5, DESK_TOP.height, -0.05, Math.PI),
-      ...shift(chair, 0, 0, 0.75, Math.PI),
+      { material: STEEL, position: [0, 0.05, -0.22], scale: [rw - 0.12, 0.1, 0.3] },
+      { material: STONE, position: [0, 0.1 + (rh - 0.1) / 2, -0.24], scale: [rw, rh - 0.1, 0.34] },
+      ...Array.from({ length: flutes }, (_, i): Part => ({
+        geometry: 'cylinder',
+        material: WALNUT,
+        position: [-rw / 2 + 0.035 + i * (rw / flutes), 0.12 + (rh - 0.32) / 2, -0.42],
+        scale: [0.055, rh - 0.32, 0.03],
+      })),
+      { material: STONE, position: [0, rh + 0.02, -0.3], scale: [rw + 0.1, 0.04, 0.42] },
+      { material: WALNUT, position: [0, DESK_TOP.height - 0.02, 0.15], scale: [rw - 0.1, 0.04, 0.6] },
+      { material: STEEL, position: [-rw / 2 + 0.06, DESK_TOP.height / 2, 0.2], scale: [0.04, DESK_TOP.height, 0.5] },
+      { material: STEEL, position: [rw / 2 - 0.06, DESK_TOP.height / 2, 0.2], scale: [0.04, DESK_TOP.height, 0.5] },
+      ...shift(monitor, 0.5, DESK_TOP.height, 0.05, Math.PI),
+      ...shift(chair, 0, 0, 0.85, Math.PI),
+    ],
+  });
+  // Feature wall behind reception: full-height white-oak slats on a charcoal backing.
+  const slats = Math.round(FEATURE_WALL.width / 0.12);
+  props.push({
+    placement: { position: [FEATURE_WALL.x, 0, FLOOR.depth / 2] },
+    parts: [
+      { material: CHARCOAL, position: [0, WALL.height / 2, -0.015], scale: [FEATURE_WALL.width, WALL.height, 0.03], castShadow: false },
+      ...Array.from({ length: slats }, (_, i): Part => ({
+        material: WALNUT,
+        position: [-FEATURE_WALL.width / 2 + 0.06 + i * (FEATURE_WALL.width / slats), WALL.height / 2, -0.05],
+        scale: [0.05, WALL.height, 0.045],
+        castShadow: false,
+      })),
     ],
   });
   return props;
@@ -260,6 +291,7 @@ export const MISSION_MODELS: readonly ModelPlacement[] = [
   { model: 'modern_arm_chair_01', x: LOUNGE.chairs[0].x, z: LOUNGE.chairs[0].z, rotationY: Math.PI / 2 },
   { model: 'modern_arm_chair_01', x: LOUNGE.chairs[1].x, z: LOUNGE.chairs[1].z, rotationY: -Math.PI / 2 },
   { model: 'modern_ceiling_lamp_01', x: LOUNGE.table.x, y: WALL.height - PENDANT_HEIGHT, z: LOUNGE.table.z, rotationY: 0 },
+  ...[-0.9, 0, 0.9].map((dx) => ({ model: 'modern_ceiling_lamp_01', x: RECEPTION_DESK.center.x + dx, y: WALL.height - PENDANT_HEIGHT, z: RECEPTION_DESK.center.z - 0.3, rotationY: 0 })),
   ...CEO_GUEST_CHAIRS.map((c) => ({ model: 'mid_century_lounge_chair', x: c.x, z: c.z, rotationY: Math.PI })),
   ...[-0.9, 0.9].map((dx) => ({ model: 'modern_ceiling_lamp_01', x: BOARD_TABLE.center.x + dx, y: WALL.height - PENDANT_HEIGHT, z: BOARD_TABLE.center.z, rotationY: 0 })),
 ];

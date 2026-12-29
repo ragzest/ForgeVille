@@ -233,9 +233,9 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
         <mesh ref={glowLayerWhen(true)} geometry={GEOMETRIES.plane} material={wallMaterial} position={[x + 0.065, bottom + height / 2, z]} rotation-y={Math.PI / 2} scale={[width, height, 1]} />
       </group>
       {/* Company name behind reception, on the south wall. */}
-      <Solid material={DARK_PANEL} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.04]} scale={[BRAND_WALL.width + 0.1, BRAND_WALL.height + 0.1, 0.06]} castShadow={false} />
-      <mesh geometry={GEOMETRIES.plane} material={brandMaterial} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.075]} rotation-y={Math.PI} scale={[BRAND_WALL.width, BRAND_WALL.height, 1]} />
-      <Solid material={BRASS} position={[BRAND_WALL.x, BRAND_WALL.y - BRAND_WALL.height / 2 - 0.08, HD - 0.06]} scale={[BRAND_WALL.width + 0.1, 0.03, 0.08]} castShadow={false} />
+      <Solid material={DARK_PANEL} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.1]} scale={[BRAND_WALL.width + 0.1, BRAND_WALL.height + 0.1, 0.06]} castShadow={false} />
+      <mesh geometry={GEOMETRIES.plane} material={brandMaterial} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.135]} rotation-y={Math.PI} scale={[BRAND_WALL.width, BRAND_WALL.height, 1]} />
+      <Solid material={BRASS} position={[BRAND_WALL.x, BRAND_WALL.y - BRAND_WALL.height / 2 - 0.08, HD - 0.12]} scale={[BRAND_WALL.width + 0.1, 0.03, 0.08]} castShadow={false} />
       {/* Building directory beside the lifts. */}
       <Solid material={BEZEL} position={[DIRECTORY.x, DIRECTORY.bottom + DIRECTORY.height / 2, HD - 0.04]} scale={[DIRECTORY.width + 0.06, DIRECTORY.height + 0.06, 0.05]} castShadow={false} />
       <mesh geometry={GEOMETRIES.plane} material={directoryMaterial} position={[DIRECTORY.x, DIRECTORY.bottom + DIRECTORY.height / 2, HD - 0.07]} rotation-y={Math.PI} scale={[DIRECTORY.width, DIRECTORY.height, 1]} />
