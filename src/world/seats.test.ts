@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DECOR_FOOTPRINTS, FLOOR, LANDMARKS, playerColliders, type Footprint } from './layout.ts';
+import { DECOR_FOOTPRINTS, FLOOR, LANDMARKS, playerColliders, WINDOWS, type Footprint } from './layout.ts';
 import { SEATS } from './seats.ts';
 import { GAME_SPOTS } from '../games/catalog.ts';
 
@@ -32,17 +32,23 @@ describe('seats outside the workstations', () => {
     }
   });
 
-  it('face their table or the room, not a wall', () => {
+  it('face their table, the room or a window, never a blank wall', () => {
+    const northGlass = WINDOWS.filter((w) => w.wall === 'north');
     for (const seat of SEATS) {
       const ahead = { x: seat.position.x - Math.sin(seat.yaw) * 1.2, z: seat.position.z - Math.cos(seat.yaw) * 1.2 };
       expect(Math.abs(ahead.x), seat.id).toBeLessThan(FLOOR.width / 2);
-      expect(Math.abs(ahead.z), seat.id).toBeLessThan(FLOOR.depth / 2);
+      if (ahead.z < -FLOOR.depth / 2) {
+        // Looking out: only through the north glass.
+        expect(northGlass.some((w) => Math.abs(seat.position.x - w.offset) < w.width / 2), seat.id).toBe(true);
+      } else {
+        expect(ahead.z, seat.id).toBeLessThan(FLOOR.depth / 2);
+      }
     }
   });
 
-  it('keep the cafe and reception seating clear of the games and landmarks', () => {
-    const { cafeWest, cafeEast, receptionSeating } = DECOR_FOOTPRINTS;
-    for (const f of [cafeWest, cafeEast, receptionSeating]) {
+  it('keep the cafe, reception, window and booth seating clear of the games and landmarks', () => {
+    const { cafeWest, cafeEast, receptionSeating, windowBarWest, windowBarEast, boothNorth, boothSouth } = DECOR_FOOTPRINTS;
+    for (const f of [cafeWest, cafeEast, receptionSeating, windowBarWest, windowBarEast, boothNorth, boothSouth]) {
       for (const g of GAME_SPOTS) expect(overlaps(rect(f), rect(g.footprint)), g.id).toBe(false);
       for (const l of LANDMARKS) expect(overlaps(rect(f), rect(l.footprint)), l.id).toBe(false);
     }

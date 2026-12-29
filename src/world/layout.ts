@@ -396,7 +396,7 @@ export const PLANTS: readonly Point2[] = [
   { x: -6.4, z: -6.9 },
   { x: -3.75, z: -6.9 },
   { x: 0.75, z: -6.9 },
-  { x: 3.4, z: -6.9 },
+  { x: 4.85, z: -6.9 },
   { x: -11.4, z: 7.4 },
   { x: 11.4, z: 7.4 },
   { x: 11.4, z: 1.8 },
@@ -419,6 +419,12 @@ export const DECOR_FOOTPRINTS = {
   cafeEast: { center: { x: 8.4, z: 1.5 }, width: 1.9, depth: 1.9 },
   /** Waiting seats by reception: a sofa facing east, a round table and an armchair (`cafe.ts`). */
   receptionSeating: { center: { x: 6.15, z: 4.85 }, width: 2.1, depth: 2.3 },
+  /** Bar counters along the north glass with their stools (`booths.ts`). */
+  windowBarWest: { center: { x: -1.5, z: -7.35 }, width: 2.9, depth: 1.1 },
+  windowBarEast: { center: { x: 3.0, z: -7.35 }, width: 2.9, depth: 1.1 },
+  /** Two phone booths against the west wall (`booths.ts`). */
+  boothNorth: { center: { x: -11.35, z: 1.3 }, width: 1.1, depth: 1.1 },
+  boothSouth: { center: { x: -11.35, z: 2.55 }, width: 1.1, depth: 1.1 },
   /** Sofa, armchairs and coffee table by the north windows (`lounge.ts`). */
   lounge: { center: { x: -5.1, z: -5.4 }, width: 3.5, depth: 1.95 },
   readingChair: { center: { x: -10.7, z: -5.0 }, width: 0.9, depth: 0.9 },
