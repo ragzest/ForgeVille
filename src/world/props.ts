@@ -1,6 +1,6 @@
 import type { DeskView } from './deskViews.ts';
 import type { PlacedProp, Part, Placement } from './instancing.ts';
-import { DESK, LANDMARKS, MEETING_TABLE, PLANTS, QA_STATION, QA_STATIONS } from './layout.ts';
+import { DESK, LANDMARKS, MEETING_TABLE, QA_STATION, QA_STATIONS } from './layout.ts';
 import { MATERIALS, type ThemeMaterials } from './materials.ts';
 
 /**
@@ -99,13 +99,12 @@ export function monitorPlacements(desks: readonly DeskView[]): Placement[] {
   ];
 }
 
-/** Every instanced prop on a floor. */
+/** Every instanced prop on a floor. Potted plants are real models (`PottedPlants.tsx`). */
 export function floorProps(materials: ThemeMaterials, desks: readonly DeskView[]): PlacedProp[] {
   const chair = chairParts(materials);
   const monitor = monitorBodyParts();
   return [
     ...chairPlacements(desks).map((placement) => ({ placement, parts: chair })),
     ...monitorPlacements(desks).map((placement) => ({ placement, parts: monitor })),
-    ...PLANTS.map((at, i) => ({ placement: { position: [at.x, 0, at.z] as const, scale: plantScale(i) }, parts: plantParts(materials, i) })),
   ];
 }

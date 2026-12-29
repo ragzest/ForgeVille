@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { vacantDesks } from './deskViews.ts';
 import { GLOW_LAYER, glowIntensity, glowLayerWhen, onGlowLayer } from './glow.ts';
 import { batchParts, partMatrix, type Part } from './instancing.ts';
-import { DESK, DESK_SLOTS, MEETING_TABLE, PLANTS, QA_STATIONS } from './layout.ts';
+import { DESK, DESK_SLOTS, MEETING_TABLE, QA_STATIONS } from './layout.ts';
 import { MATERIALS, surface, themeMaterials } from './materials.ts';
 import { chairParts, chairPlacements, floorProps, monitorPlacements } from './props.ts';
 import { FLOORS } from './building.ts';
@@ -105,7 +105,8 @@ describe('floor props', () => {
     const props = floorProps(materials, desks);
     const meshes = props.reduce((n, p) => n + p.parts.length, 0);
     const batches = batchParts(props, true);
-    expect(props.filter((p) => p.parts.some((part) => part.geometry === 'blob'))).toHaveLength(PLANTS.length);
+    // Potted plants are real models now, drawn by PottedPlants.
+    expect(props.filter((p) => p.parts.some((part) => part.geometry === 'blob'))).toHaveLength(0);
     expect(meshes).toBeGreaterThan(100);
     expect(batches.length).toBeLessThan(20);
   });
