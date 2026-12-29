@@ -1,3 +1,4 @@
+import { GAME_SPOTS } from '../games/catalog.ts';
 import type { Box2 } from './player/movement.ts';
 
 /**
@@ -434,7 +435,8 @@ export function playerColliders(): Box2[] {
   const coffee = boxOf(COFFEE_CART);
   const decor = Object.values(DECOR_FOOTPRINTS).map(boxOf);
   const glass = GLASS_PARTITIONS.map(partitionBox);
-  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...decor, ...glass];
+  const games = GAME_SPOTS.map((g) => boxOf(g.footprint));
+  return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...decor, ...glass, ...games];
 }
 
 /** A partition's footprint in plan: a thin box along its run. */
