@@ -38,7 +38,7 @@ export function PottedPlants({
   return <TerracottaPlants spots={spots} castShadow={tier === 'high'} potColor={potColor} lift={lift} />;
 }
 
-function TerracottaPlants({ spots, castShadow, potColor, lift }: { spots?: readonly Point2[]; castShadow: boolean; potColor?: string; lift: number }) {
+function TerracottaPlants({ spots, castShadow, potColor, lift }: { spots?: readonly Point2[] | undefined; castShadow: boolean; potColor?: string | undefined; lift: number }) {
   const byModel = useMemo(() => {
     const plants = pottedPlants(spots);
     return PLANT_MODELS.map((_, m) => plants.filter((p) => p.model === m).map((p) => plantMatrix(p).premultiply(new Matrix4().makeTranslation(0, lift, 0))));
@@ -57,7 +57,7 @@ function TerracottaPlants({ spots, castShadow, potColor, lift }: { spots?: reado
 
 const UP = new Vector3(0, 1, 0);
 
-function OfficePlants({ spots, castShadow }: { spots?: readonly Point2[]; castShadow: boolean }) {
+function OfficePlants({ spots, castShadow }: { spots?: readonly Point2[] | undefined; castShadow: boolean }) {
   const { batches, models } = useMemo(() => {
     const plants = officePlants(spots);
     const planters = plants.map((p) => {
