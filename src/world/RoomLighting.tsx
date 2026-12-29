@@ -6,7 +6,7 @@ import { HDRLoader } from 'three/examples/jsm/loaders/HDRLoader.js';
 import { useLiveSky } from './liveSky.ts';
 
 /** Environment light per unit of sky fill: the room map is bright, so it stays a soft fill. */
-export const ENVIRONMENT_PER_HEMI = 1.1;
+export const ENVIRONMENT_PER_HEMI = 1.3;
 
 /** A photographed office interior (Poly Haven, CC0; see `public/assets/CREDITS.md`), 512 × 256. */
 export const OFFICE_HDRI = `${import.meta.env.BASE_URL}assets/env/office.hdr`;

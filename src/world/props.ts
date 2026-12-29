@@ -1,7 +1,8 @@
 import type { DeskView } from './deskViews.ts';
 import type { PlacedProp, Part, Placement } from './instancing.ts';
 import { DESK, LANDMARKS, MEETING_TABLE, PLANTS, QA_STATION, QA_STATIONS } from './layout.ts';
-import { MATERIALS, type ThemeMaterials } from './materials.ts';
+import { MATERIALS, WORKSTATION, workstationMaterials, type ThemeMaterials } from './materials.ts';
+import { MONITOR, MONITOR_SCREEN_Y } from './workstationGeometry.ts';
 
 
 /**
@@ -13,52 +14,43 @@ import { MATERIALS, type ThemeMaterials } from './materials.ts';
 
 /** Brushed aluminium for chair bases and desk frames: the shared metal. */
 const FRAME = MATERIALS.metal;
-/** Black plastic and rubber: casters, arm pads, monitor casings. */
-const PLASTIC = MATERIALS.bezel;
 
 /**
- * A task chair facing -z: five-star base on casters, gas lift, cushioned seat
- * and back on a spine, and two armrests. Seat height stays at 0.46 m, where
- * the characters sit.
+ * A mesh-back task chair facing -z, modelled (`workstationGeometry.ts`): a
+ * polished five-star base on twin-wheel casters, gas lift, contoured seat, a
+ * curved mesh back with lumbar support on a spine, and two armrests. Seat
+ * height stays at 0.46 m, where the characters sit.
  */
 export function chairParts(materials: ThemeMaterials): Part[] {
-  const star: Part[] = [];
-  for (let k = 0; k < 5; k++) {
-    const a = (k / 5) * Math.PI * 2 + Math.PI / 5;
-    const [sx, sz] = [Math.sin(a), Math.cos(a)];
-    star.push(
-      { material: FRAME, position: [sx * 0.15, 0.075, sz * 0.15], scale: [0.045, 0.035, 0.3], rotation: [0, a, 0] },
-      { geometry: 'pebble', material: PLASTIC, position: [sx * 0.29, 0.03, sz * 0.29], scale: [0.055, 0.055, 0.045], rotation: [0, a + Math.PI / 2, 0], castShadow: false },
-    );
-  }
+  const w = workstationMaterials(materials);
+  const back: Pick<Part, 'position' | 'rotation'> = { position: [0, 0.9, 0.31], rotation: [0.12, 0, 0] };
   return [
-    ...star,
-    { geometry: 'cylinder', material: FRAME, position: [0, 0.25, 0], scale: [0.05, 0.34, 0.05] },
-    { material: PLASTIC, position: [0, 0.415, 0], scale: [0.3, 0.03, 0.28] },
-    { geometry: 'rounded', material: materials.fabric, position: [0, 0.46, 0], scale: [0.5, 0.075, 0.48] },
-    { material: PLASTIC, position: [0, 0.62, 0.27], scale: [0.06, 0.32, 0.03], rotation: [0.12, 0, 0] },
-    { geometry: 'rounded', material: materials.fabric, position: [0, 0.86, 0.29], scale: [0.46, 0.5, 0.06], rotation: [0.12, 0, 0] },
-    { material: PLASTIC, position: [-0.26, 0.56, 0.02], scale: [0.03, 0.2, 0.04] },
-    { material: PLASTIC, position: [0.26, 0.56, 0.02], scale: [0.03, 0.2, 0.04] },
-    { geometry: 'rounded', material: PLASTIC, position: [-0.26, 0.67, 0], scale: [0.06, 0.03, 0.26] },
-    { geometry: 'rounded', material: PLASTIC, position: [0.26, 0.67, 0], scale: [0.06, 0.03, 0.26] },
+    { geometry: 'chairBase', material: FRAME },
+    { geometry: 'cylinder', material: w.black, position: [0, 0.27, 0], scale: [0.05, 0.3, 0.05] },
+    { material: w.black, position: [0, 0.41, 0.02], scale: [0.24, 0.045, 0.22] },
+    { geometry: 'chairSeat', material: w.seat, position: [0, 0.462, 0] },
+    { geometry: 'chairSpine', material: w.black, position: [0, 0.42, 0], castShadow: false },
+    { geometry: 'chairBack', material: w.mesh, ...back },
+    { geometry: 'chairBackFrame', material: w.black, ...back, castShadow: false },
+    { geometry: 'chairArm', material: w.black, position: [-0.262, 0.43, 0], castShadow: false },
+    { geometry: 'chairArm', material: w.black, position: [0.262, 0.43, 0], castShadow: false },
   ];
 }
 
-/** A slim monitor: round foot, a narrow neck, and a thin casing. The screen itself stays a separate mesh: each one paints its own picture. */
+/** A thin-bezel monitor on a plate foot. The screen itself stays a separate mesh: each one paints its own picture. */
 export function monitorBodyParts(): Part[] {
   return [
-    { geometry: 'cylinder', material: FRAME, position: [0, 0.008, -0.02], scale: [0.22, 0.016, 0.16] },
-    { material: FRAME, position: [0, 0.16, -0.05], scale: [0.05, 0.3, 0.018], rotation: [-0.08, 0, 0] },
-    { geometry: 'rounded', material: PLASTIC, position: [0, MONITOR_SCREEN_Y, -0.012], scale: [MONITOR_SCREEN.width + 0.024, MONITOR_SCREEN.height + 0.024, 0.026] },
+    { geometry: 'monitorStand', material: WORKSTATION.aluminium, castShadow: false },
+    { geometry: 'monitorShell', material: WORKSTATION.bezel, position: [0, MONITOR_SCREEN_Y, 0] },
   ];
 }
 
-/** Keyboard and mouse in front of a monitor. */
+/** A low-profile aluminium keyboard and a mouse, in front of a monitor. */
 export function keyboardParts(): Part[] {
   return [
-    { geometry: 'rounded', material: PLASTIC, position: [0, 0.009, 0], scale: [0.43, 0.018, 0.13] },
-    { geometry: 'rounded', material: PLASTIC, position: [0.32, 0.015, 0.02], scale: [0.06, 0.03, 0.1] },
+    { geometry: 'keyboard', material: WORKSTATION.aluminium },
+    { geometry: 'keyField', material: WORKSTATION.keys, castShadow: false },
+    { geometry: 'mouse', material: WORKSTATION.white, position: [0.3, 0, 0.02] },
   ];
 }
 
@@ -68,33 +60,43 @@ export function keyboardParts(): Part[] {
  * `width` and `depth` are the top's; the top itself stays with the desk.
  */
 export function deskFrameParts(materials: ThemeMaterials, width: number, depth: number, height: number, pedestal = true): Part[] {
+  const frame = WORKSTATION.frame;
   const legH = height - 0.03;
-  const legX = width / 2 - 0.1;
+  const legX = width / 2 - 0.12;
   const parts: Part[] = [];
   for (const x of [-legX, legX]) {
     parts.push(
-      { material: FRAME, position: [x, legH / 2, 0], scale: [0.05, legH, 0.05] },
-      { material: FRAME, position: [x, 0.015, 0], scale: [0.06, 0.03, depth - 0.08] },
-      { material: FRAME, position: [x, legH - 0.02, 0], scale: [0.05, 0.04, depth - 0.1] },
+      // Sit-stand column: a wider lower stage and a slimmer upper one.
+      { material: frame, position: [x, 0.3, 0], scale: [0.08, 0.56, 0.06] },
+      { material: frame, position: [x, legH - 0.12, 0], scale: [0.065, 0.24, 0.05] },
+      { geometry: 'rounded', material: frame, position: [x, 0.02, 0], scale: [0.075, 0.04, depth - 0.06] },
+      { material: frame, position: [x, legH - 0.015, 0], scale: [0.06, 0.03, depth - 0.12] },
     );
   }
   parts.push(
-    { material: FRAME, position: [0, legH - 0.04, -depth / 2 + 0.08], scale: [width - 0.25, 0.05, 0.03] },
-    { material: materials.trim, position: [0, legH - 0.22, -depth / 2 + 0.06], scale: [width - 0.3, 0.3, 0.012], castShadow: false },
+    { material: frame, position: [0, legH - 0.035, 0], scale: [width - 0.3, 0.05, 0.08] },
+    // A cable tray under the top, toward the back.
+    { material: WORKSTATION.black, position: [0, legH - 0.1, -depth / 2 + 0.12], scale: [width - 0.5, 0.06, 0.12], castShadow: false },
   );
   if (pedestal) {
-    const px = -width / 2 + 0.36;
-    parts.push({ geometry: 'rounded', material: materials.skirting, position: [px, 0.3, -0.04], scale: [0.4, 0.58, depth - 0.2] });
-    for (const y of [0.15, 0.33, 0.5]) {
-      parts.push({ material: FRAME, position: [px, y, depth / 2 - 0.135], scale: [0.16, 0.012, 0.012], castShadow: false });
+    // A white mobile pedestal with an oak top and shadow-gap drawer fronts.
+    const px = -width / 2 + 0.34;
+    parts.push(
+      { geometry: 'rounded', material: WORKSTATION.white, position: [px, 0.31, -0.02], scale: [0.42, 0.56, 0.56] },
+      { geometry: 'rounded', material: materials.deskTop, position: [px, 0.6, -0.02], scale: [0.42, 0.02, 0.56] },
+    );
+    for (const y of [0.22, 0.4]) {
+      parts.push({ material: WORKSTATION.black, position: [px, y, 0.261], scale: [0.4, 0.004, 0.004], castShadow: false });
+    }
+    for (const y of [0.17, 0.35, 0.53]) {
+      parts.push({ material: FRAME, position: [px, y, 0.262], scale: [0.14, 0.008, 0.006], castShadow: false });
     }
   }
   return parts;
 }
 
-export const MONITOR_SCREEN = { width: 0.78, height: 0.47 } as const;
-/** Height of the screen's centre above the monitor's foot. */
-export const MONITOR_SCREEN_Y = 0.42;
+export const MONITOR_SCREEN = MONITOR;
+export { MONITOR_SCREEN_Y };
 
 function landmarkCenter(id: (typeof LANDMARKS)[number]['id']) {
   const found = LANDMARKS.find((l) => l.id === id);
