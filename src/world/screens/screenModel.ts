@@ -6,6 +6,7 @@ import {
   type WorkflowSnapshot,
 } from '../../domain/index.ts';
 import { runtimeStyle, type RuntimeStyle } from '../../ui/runtimes.ts';
+import { cliFlavor, cliFooter, cliHeader, cliRows, cliSpinner, type CliFlavor, type CliRow } from './cli.ts';
 
 /**
  * What a desk monitor shows, derived from the snapshot. Pure data, so it is
@@ -43,6 +44,16 @@ export interface ScreenModel {
   readonly banner: ScreenBanner;
   /** Whether the prompt cursor blinks: only while the session is running. */
   readonly live: boolean;
+  /** Which CLI the session is drawn as: Claude Code, Codex, or a plain shell. */
+  readonly flavor: CliFlavor;
+  /** CLI header box lines (Claude Code and Codex only). */
+  readonly header: readonly [string, string];
+  /** The whole session as CLI rows, oldest first; the monitor shows the newest that fit. Empty for the shell. */
+  readonly rows: readonly CliRow[];
+  /** CLI spinner line, empty when the session is not running. */
+  readonly spinner: string;
+  /** CLI footer under the prompt. */
+  readonly footer: string;
   /** Changes whenever the drawn pixels would change; a texture cache key. */
   readonly key: string;
 }
@@ -88,9 +99,14 @@ export function screenModel(snapshot: WorkflowSnapshot, agentId: string, options
   const title = `${runtime.label.toLowerCase()} · ${handle}`;
   const name = agent?.name ?? agentId;
   const status = live && input.task ? `Working on ${input.task.issueKey}` : '';
-  const key = [agentId, mode, presence, session?.state ?? '-', String(session?.transcript.length ?? 0), banner?.text ?? '', title, status].join('|');
+  const flavor = cliFlavor(agent?.runtimeLabel ?? '');
+  const header = cliHeader(flavor, agent?.modelLabel ?? '', `~/${project.toLowerCase().replace(/\s+/g, '-')}`, input.task?.branch ?? null);
+  const rows = cliRows(flavor, input.task ? { key: input.task.issueKey, title: input.task.title } : null, all);
+  const spinner = status ? cliSpinner(flavor, status) : '';
+  const footer = cliFooter(flavor);
+  const key = [agentId, mode, flavor, input.task?.issueKey ?? '-', presence, session?.state ?? '-', String(session?.transcript.length ?? 0), banner?.text ?? '', title, status].join('|');
 
-  return { mode, name, status, title, runtime, presence, lines, banner, live, key };
+  return { mode, name, status, title, runtime, presence, lines, banner, live, flavor, header, rows, spinner, footer, key };
 }
 
 /** A desk on a floor no project has moved into yet. */
@@ -104,5 +120,10 @@ export const VACANT_SCREEN: ScreenModel = {
   lines: [],
   banner: null,
   live: false,
+  flavor: 'shell',
+  header: ['', ''],
+  rows: [],
+  spinner: '',
+  footer: '',
   key: 'vacant',
 };

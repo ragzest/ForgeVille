@@ -916,6 +916,18 @@ kbd {
 
 /* ---------------------------------------------------------------- terminal */
 
+/* Claude Code and Codex sessions open with their header box, as on the desk monitor. */
+.terminal-header {
+  margin: 0 0 0.6rem;
+  padding: 0.4rem 0.7rem;
+  border: 1.5px solid var(--term-accent);
+  border-radius: 6px;
+}
+.terminal-header[data-flavor='codex'] { border-color: var(--term-dim); }
+.terminal-header-title { margin: 0; color: var(--term-accent); font-weight: 600; }
+.terminal-header[data-flavor='codex'] .terminal-header-title { color: var(--term-fg); }
+.terminal-header-sub { margin: 0; color: var(--term-dim); }
+
 /* The desk monitor, scaled up. Colours come from TERMINAL_COLORS via inline custom properties. */
 .panel.desk-panel.is-terminal {
   width: min(42rem, calc(100vw - 2rem));
