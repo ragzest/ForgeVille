@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { useMemo, useRef, useState } from 'react';
-import { AgXToneMapping, PCFShadowMap } from 'three';
+import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
 import { useWorkflow } from '../store/context.ts';
 import { interactionStore, useInteraction } from '../store/interaction.ts';
 import { useEffectiveTier, useQuality } from '../store/quality.ts';
@@ -117,7 +117,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
       frameloop={playing ? 'never' : 'always'}
       shadows={{ type: PCFShadowMap }}
       dpr={effectiveDpr(rules.dpr, software)}
-      gl={{ toneMapping: AgXToneMapping, antialias: true }}
+      gl={{ toneMapping: ACESFilmicToneMapping, antialias: true }}
       camera={{ position: [PLAYER_SPAWN.x, EYE_HEIGHT, PLAYER_SPAWN.z], fov: 72, near: 0.05, far: 900 }}
       onCreated={(state) => {
         canvasRef.current = state.gl.domElement;

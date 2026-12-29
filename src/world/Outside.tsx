@@ -270,12 +270,19 @@ function City({ y }: { y: number }) {
   return <mesh name="city" position-y={y} geometry={geometry} material={material} />;
 }
 
+/**
+ * ACES filmic tone mapping (warmer, with more contrast than AgX) runs a little
+ * brighter at the same exposure, so the sky's exposure is scaled to match.
+ */
+export const ACES_EXPOSURE = 0.82;
+
 /** Applies the live sky's exposure, fog, and background to the renderer. */
 function Atmosphere() {
   const { sky } = useFloorScene();
   const live = useLiveSky();
   useFrame(({ gl, scene }) => {
-    if (gl.toneMappingExposure !== live.exposure) gl.toneMappingExposure = live.exposure;
+    const exposure = live.exposure * ACES_EXPOSURE;
+    if (gl.toneMappingExposure !== exposure) gl.toneMappingExposure = exposure;
     if (scene.background instanceof Color) scene.background.copy(live.horizon);
     if (scene.fog instanceof Fog) {
       scene.fog.color.copy(live.fog);
@@ -361,8 +368,8 @@ export function Outside() {
  * the flat hemisphere and ambient lights are turned down: shade and contrast
  * come from the sun and the room, as in a real office.
  */
-export const HEMI_SHARE = 0.5;
-export const AMBIENT_SHARE = 0.35;
+export const HEMI_SHARE = 0.35;
+export const AMBIENT_SHARE = 0.1;
 
 export function Lights() {
   const { sky } = useFloorScene();

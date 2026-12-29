@@ -366,6 +366,9 @@ export function ceilingFixtureMaterials(theme: FloorTheme) {
     // Lamps stay on through the day, as in most offices; brightest after dark.
     panel: glow(theme.sky.lampsOn ? theme.scene.lamp : '#fbfcff'),
     chrome: surface('#c9ccd1', 'metal'),
+    pendantBody: surface('#1e1f22', 'satin'),
+    // Warm-neutral office light (about 4000 K) by day, the floor's lamp colour after dark.
+    pendantDiffuser: glow(theme.sky.lampsOn ? theme.scene.lamp : '#fff4e5'),
     grille: new MeshStandardMaterial({ color: paint, map: grilleTexture(), roughness: 0.7, metalness: 0 }),
   };
 }
