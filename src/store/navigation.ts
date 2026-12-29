@@ -23,6 +23,8 @@ export interface NavigationState {
   readonly selectedTaskId: TaskId | null;
   /** "Follow the clock": the sky follows the scenario time instead of each floor's mood. Off by default. */
   readonly followClock: boolean;
+  /** Walking with a shoulder camera behind a visible visitor instead of first person. Off by default. */
+  readonly thirdPerson: boolean;
   readonly setView: (view: OfficeView) => void;
   /** Highlights a zone without moving the player (the 2D list). */
   readonly selectZone: (zone: ZoneId) => void;
@@ -32,6 +34,7 @@ export interface NavigationState {
   /** Rides the elevator: same spot in the floor plan, different floor. */
   readonly goToFloor: (floor: FloorId) => void;
   readonly setFollowClock: (on: boolean) => void;
+  readonly setThirdPerson: (on: boolean) => void;
 }
 
 export const INITIAL_NAVIGATION = {
@@ -41,6 +44,7 @@ export const INITIAL_NAVIGATION = {
   travel: null,
   selectedTaskId: null,
   followClock: false,
+  thirdPerson: false,
 } as const;
 
 export function createNavigationStore() {
@@ -64,6 +68,9 @@ export function createNavigationStore() {
     },
     setFollowClock: (on) => {
       if (get().followClock !== on) set({ followClock: on });
+    },
+    setThirdPerson: (on) => {
+      if (get().thirdPerson !== on) set({ thirdPerson: on });
     },
   }));
 }

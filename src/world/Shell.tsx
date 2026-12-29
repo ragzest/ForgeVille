@@ -112,7 +112,8 @@ function Ceiling() {
   return (
     <group name="ceiling">
       {/* Faces down: invisible from the overview camera above. */}
-      <mesh geometry={GEOMETRIES.plane} material={materials.ceiling} rotation-x={Math.PI / 2} position-y={WALL.height} scale={[FLOOR.width + T * 2, FLOOR.depth + T * 2, 1]} />
+      {/* It also shades the room from the sun, so sunlight comes in only through the windows. */}
+      <mesh geometry={GEOMETRIES.plane} material={materials.ceiling} rotation-x={Math.PI / 2} position-y={WALL.height} scale={[FLOOR.width + T * 2, FLOOR.depth + T * 2, 1]} castShadow />
       {CEILING_LAMPS.map((p) => (
         <group key={`${String(p.x)}:${String(p.z)}`} position={[p.x, 0, p.z]}>
           {/* Lit lamps join the glow layer; by day they are just pale panels. */}

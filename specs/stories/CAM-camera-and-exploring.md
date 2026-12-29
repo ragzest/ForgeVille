@@ -23,4 +23,5 @@ Part of the photoreal brief (sections 7 "Camera" and 8 "Interactive office exper
 
 ## CAM-04 Third-person camera
 
-- A toggle switches between first person and a shoulder camera behind a visible avatar; collisions keep the camera inside the room.
+- A toolbar toggle (or V) switches between first person and a shoulder camera behind the visitor, a real rigged person who walks and stands; the camera stays inside the room's walls.
+- The visitor's body also replaces the old green cone marker in the overview.

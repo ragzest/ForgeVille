@@ -25,8 +25,8 @@ export const QUALITY_LABELS: Readonly<Record<QualitySetting, string>> = {
 
 export const QUALITY_HINTS: Readonly<Record<QualitySetting, string>> = {
   auto: 'Starts on High and steps down if the office gets choppy',
-  low: 'Fewer shadows, a smaller shadow map, standard pixel density',
-  medium: 'The usual look',
+  low: 'Fewer shadows, a smaller shadow map, no ambient occlusion, standard pixel density',
+  medium: 'The usual look, with soft ambient occlusion',
   high: 'Screens and lamps glow softly',
 };
 
@@ -39,12 +39,14 @@ export interface TierRules {
   readonly dpr: number | readonly [number, number];
   /** Selective glow on screens and lamps. */
   readonly glow: boolean;
+  /** Screen-space ambient occlusion: soft shade in corners, under desks, where things meet. */
+  readonly ao: boolean;
 }
 
 export const TIER_RULES: Readonly<Record<QualityTier, TierRules>> = {
-  low: { smallPropShadows: false, shadowMapSize: 1024, dpr: 1, glow: false },
-  medium: { smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: false },
-  high: { smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: true },
+  low: { smallPropShadows: false, shadowMapSize: 1024, dpr: 1, glow: false, ao: false },
+  medium: { smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: false, ao: true },
+  high: { smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: true, ao: true },
 };
 
 /** One tier down, or null when already on Low. */
@@ -171,12 +173,17 @@ export function wantsPerfReadout(search: string): boolean {
   return new URLSearchParams(search).getAll('debug').some((v) => v.split(',').includes('perf'));
 }
 
+/** `?debug=ao` keeps ambient occlusion on even under software rendering, for screenshots. */
+export function forcesAmbientOcclusion(search: string): boolean {
+  return new URLSearchParams(search).getAll('debug').some((v) => v.split(',').includes('ao'));
+}
+
 /** Pixel ratio cap for renderers without a GPU: the office fills the window, and a CPU shades every pixel. */
 export const SOFTWARE_DPR = 0.7;
 
 /** True for CPU-only WebGL renderers (SwiftShader, llvmpipe), from the unmasked renderer string. */
 export function isSoftwareRenderer(renderer: string): boolean {
-  return /swiftshader|llvmpipe|softpipe|software/i.test(renderer);
+  return /swiftshader|llvmpipe|softpipe|software|basic render driver/i.test(renderer);
 }
 
 /** The tier's pixel ratio, capped on software renderers. */
