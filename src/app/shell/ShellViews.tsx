@@ -1,5 +1,6 @@
 import { lazy, Suspense } from 'react';
 import { FloorBanner } from '../../features/building/FloorBanner.tsx';
+import { LiftRide } from '../../features/building/LiftRide.tsx';
 import { ControlHint } from '../../features/navigation/ControlHint.tsx';
 import { fontsReady } from '../../ui/fonts.ts';
 import { InteractHint } from '../../features/navigation/InteractHint.tsx';
@@ -84,6 +85,7 @@ export function OfficeView({ mounted, reducedMotion, onReady, onError }: OfficeV
               </Suspense>
             </CanvasErrorBoundary>
           </div>
+          {mounted && !reducedMotion && <LiftRide />}
           {mounted && <FloorBanner />}
           {mounted && <InteractHint />}
           {mounted && <ControlHint />}

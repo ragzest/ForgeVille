@@ -5,7 +5,11 @@ import { useWorkflow } from '../store/context.ts';
 import { interactionStore, useInteraction } from '../store/interaction.ts';
 import { useEffectiveTier, useQuality } from '../store/quality.ts';
 import { navigationStore, useNavigation } from '../store/navigation.ts';
-import { floorById, floorSnapshot, floorTitle, occupantOf } from './building.ts';
+import { BUILDING, floorById, floorSnapshot, floorTitle, occupantOf } from './building.ts';
+import { MissionControlFloor } from './MissionControl.tsx';
+import { VIDEO_WALL_FOOTPRINT, missionControlColliders, wallModel } from './missionControl.ts';
+import { portfolio } from '../office/portfolio.ts';
+import { STATUS_TARGET } from '../features/mission-control/missionControl.ts';
 import { floorSky } from './dayCycle.ts';
 import { Characters } from './characters/Characters.tsx';
 import { MeetingRoom } from './meeting/MeetingRoom.tsx';
@@ -20,7 +24,9 @@ import { GlowPass } from './GlowPass.tsx';
 import { interactionTargets } from './interaction.ts';
 import { lockPointer } from './interactable.ts';
 import { LiveSkyProvider } from './LiveSkyProvider.tsx';
-import { PLAYER_SPAWN, VACANT_FLOOR_LANDMARKS, deskAssignments } from './layout.ts';
+import { PLAYER_SPAWN, VACANT_FLOOR_LANDMARKS, deskAssignments, playerColliders } from './layout.ts';
+import { Rooftop } from './Rooftop.tsx';
+import { rooftopColliders } from './rooftop.ts';
 import { Lights, Outside } from './Outside.tsx';
 import { EYE_HEIGHT } from './player/movement.ts';
 import { PlayerRig } from './player/PlayerRig.tsx';
@@ -29,6 +35,7 @@ import { TIER_RULES, effectiveDpr, forcesAmbientOcclusion, isSoftwareRenderer } 
 import { QualityContext } from './qualityContext.ts';
 import { boardForLevel, boardKey } from './board/officeBoard.ts';
 import { useOfficeState } from '../office/useOfficeState.ts';
+import { projectOnFloor } from '../office/officeState.ts';
 import { qaDisplay, statusTiles } from './screens/displays.ts';
 import { screenModel } from './screens/screenModel.ts';
 import { SceneAudit } from './SceneAudit.tsx';
@@ -78,8 +85,13 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     return {
       desks,
       characters: vacant ? [] : characterModels(here, reducedMotion),
-      meetingRoom: vacant ? null : meetingRoomModel(here),
-      targets: vacant ? interactionTargets([], VACANT_FLOOR_LANDMARKS) : [...interactionTargets(team), ...gameTargets()],
+      meetingRoom: vacant || floor.kind !== 'project' ? null : meetingRoomModel(here),
+      targets:
+        floor.kind === 'mission-control'
+          ? [...interactionTargets([], VACANT_FLOOR_LANDMARKS), { id: STATUS_TARGET.id, label: 'Mission control wall', footprint: VIDEO_WALL_FOOTPRINT }]
+          : vacant || floor.kind !== 'project'
+            ? interactionTargets([], VACANT_FLOOR_LANDMARKS)
+            : [...interactionTargets(team), ...gameTargets()],
       plaque: project?.name ?? `${floor.theme.name} · vacant`,
       qa: { display: qa, key: `${floor.id}|${JSON.stringify(qa)}` },
       status: { title: statusTitle, tiles, key: `${floor.id}|${statusTitle}|${JSON.stringify(tiles)}` },
@@ -91,6 +103,20 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     const b = boardForLevel(office, floor.level, floor.theme.name);
     return { board: b, key: `${floor.id}|${boardKey(b)}` };
   }, [office, floor]);
+
+  // Mission control reads every project from OfficeState, the same source as each floor's board.
+  const mission = useMemo(() => {
+    const wall = wallModel(portfolio(office));
+    const occupants: Record<string, string> = {};
+    for (const f of BUILDING) {
+      const p = f.kind === 'project' ? projectOnFloor(office, f.level) : null;
+      if (p) occupants[f.id] = p.name;
+    }
+    return { wall, occupants };
+  }, [office]);
+
+  // The roof has its own obstacles; every other floor shares the office plan.
+  const colliders = useMemo(() => (floor.kind === 'rooftop' ? rooftopColliders() : floor.kind === 'mission-control' ? missionControlColliders() : playerColliders()), [floor.kind]);
 
   // The selected card is outlined on the wall too; only the board repaints when it changes.
   const selectedTaskId = useNavigation((s) => s.selectedTaskId);
@@ -146,13 +172,19 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
           <RoomLighting />
           <Lights />
           <Outside />
-          <RoomShell />
-          <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
-          <Decor desks={scene.desks} />
-          <GameProps />
-          {scene.meetingRoom ? <MeetingRoom model={scene.meetingRoom} /> : null}
-          <Characters characters={scene.characters} />
-          <PlayerRig targets={scene.targets} />
+          {floor.kind === 'rooftop' && <Rooftop />}
+          {floor.kind === 'mission-control' && <MissionControlFloor wall={mission.wall} occupants={mission.occupants} />}
+          {floor.kind === 'project' && (
+            <>
+              <RoomShell />
+              <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
+              <Decor desks={scene.desks} />
+              <GameProps />
+              {scene.meetingRoom ? <MeetingRoom model={scene.meetingRoom} /> : null}
+              <Characters characters={scene.characters} />
+            </>
+          )}
+          <PlayerRig targets={scene.targets} colliders={colliders} />
           <SceneAudit />
           <PerfProbe auto={auto} tier={tier} />
           {/* Software rendering (no GPU) would pay double for a subtle effect: skip it there, unless `?debug=ao`. */}

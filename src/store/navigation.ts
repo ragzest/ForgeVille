@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { TaskId } from '../domain/index.ts';
-import { DEFAULT_FLOOR, type FloorId } from '../world/building.ts';
+import { BUILDING, DEFAULT_FLOOR, type FloorId } from '../world/building.ts';
 import type { ZoneId } from '../world/layout.ts';
 
 /**
@@ -23,6 +23,12 @@ export interface NavigationState {
   readonly selectedTaskId: TaskId | null;
   /** "Follow the clock": the sky follows the scenario time instead of each floor's mood. Off by default. */
   readonly followClock: boolean;
+  /** A lift ride in progress, while the lift animation plays it. */
+  readonly ride: { readonly from: FloorId; readonly to: FloorId; readonly seq: number } | null;
+  /** Bumped when a ride arrives, so the player steps out in front of the lifts. */
+  readonly arrivalSeq: number;
+  /** True while something on screen can play lift rides (the 3D office, motion allowed). */
+  readonly liftAnimated: boolean;
   /** Walking with a shoulder camera behind a visible visitor instead of first person. Off by default. */
   readonly thirdPerson: boolean;
   readonly setView: (view: OfficeView) => void;
@@ -33,6 +39,15 @@ export interface NavigationState {
   readonly selectTask: (taskId: TaskId | null) => void;
   /** Rides the elevator: same spot in the floor plan, different floor. */
   readonly goToFloor: (floor: FloorId) => void;
+  /**
+   * Takes the lift to a floor: a ride the lift animation plays out, which
+   * changes floor while the doors are shut. Without one (2D view, reduced
+   * motion, tests) it changes floor at once.
+   */
+  readonly rideTo: (floor: FloorId) => void;
+  /** The doors are open again; the ride is over. */
+  readonly finishRide: () => void;
+  readonly setLiftAnimated: (on: boolean) => void;
   readonly setFollowClock: (on: boolean) => void;
   readonly setThirdPerson: (on: boolean) => void;
 }
@@ -44,12 +59,23 @@ export const INITIAL_NAVIGATION = {
   travel: null,
   selectedTaskId: null,
   followClock: false,
+  ride: null,
+  arrivalSeq: 0,
+  liftAnimated: false,
   thirdPerson: false,
 } as const;
+
+/** Dev only: `?floor=roof` (any floor id) starts on that floor, for screenshots. */
+function debugFloor(): FloorId | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined' || import.meta.env.MODE === 'test') return null;
+  const raw = new URLSearchParams(window.location.search).get('floor');
+  return raw && BUILDING.some((f) => f.id === raw) ? (raw as FloorId) : null;
+}
 
 export function createNavigationStore() {
   return createStore<NavigationState>()((set, get) => ({
     ...INITIAL_NAVIGATION,
+    floor: debugFloor() ?? INITIAL_NAVIGATION.floor,
     setView: (view) => {
       if (get().view !== view) set({ view });
     },
@@ -65,6 +91,27 @@ export function createNavigationStore() {
     },
     goToFloor: (floor) => {
       if (get().floor !== floor) set({ floor });
+    },
+    rideTo: (floor) => {
+      const { floor: current, liftAnimated, arrivalSeq } = get();
+      if (current === floor) return;
+      if (!liftAnimated) {
+        // Still a lift: the visitor steps out at the lifts, even without the ride.
+        set({ floor, arrivalSeq: get().arrivalSeq + 1 });
+        return;
+      }
+      // The floor changes at once, behind shut doors: the new floor loads
+      // while the lantern counts the levels, and the doors open onto it.
+      // A new floor mid-ride simply starts a new ride from here.
+      set({ floor, arrivalSeq: arrivalSeq + 1, ride: { from: current, to: floor, seq: arrivalSeq + 1 } });
+    },
+    finishRide: () => {
+      if (get().ride) set({ ride: null });
+    },
+    setLiftAnimated: (on) => {
+      if (get().liftAnimated === on) return;
+      // Leaving mid-ride (2D view, motion turned off) finishes the ride at once.
+      set(on || !get().ride ? { liftAnimated: on } : { liftAnimated: on, ride: null });
     },
     setFollowClock: (on) => {
       if (get().followClock !== on) set({ followClock: on });

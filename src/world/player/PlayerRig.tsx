@@ -5,21 +5,22 @@ import { interactionStore } from '../../store/interaction.ts';
 import { navigationStore } from '../../store/navigation.ts';
 import { nearestTarget, type InteractionTarget } from '../interaction.ts';
 import { useFloorScene } from '../floorScene.ts';
-import { PLAYER_SPAWN, playerColliders, zoneById } from '../layout.ts';
+import { LIFT_ARRIVAL, PLAYER_SPAWN, playerColliders, zoneById } from '../layout.ts';
 import { NO_INPUT, isKeyCaptureTarget, trackMovementKeys, type KeyTracker } from './input.ts';
 import { EASE, defaultOrbit, dragOrbit, easeFactor, eyeShot, glideLift, overviewShot, thirdPersonShot, zoomOrbit, type Orbit, type Shot } from './camera.ts';
 import { Visitor } from './Visitor.tsx';
 import { visitorBody } from './visitorBody.ts';
 import { frameBesidePanel, type InspectShot } from './inspect.ts';
-import { EYE_HEIGHT, look, stepPlayer, yawToward, type PlayerPose } from './movement.ts';
+import { EYE_HEIGHT, look, stepPlayer, yawToward, type Box2, type PlayerPose } from './movement.ts';
 
 /**
  * Where the player was and which travel request was last applied. Kept outside
  * the component so switching to the 2D view and back keeps the player in place.
  */
-const persisted: { pose: PlayerPose; travelSeq: number; orbit: Orbit | null } = {
+const persisted: { pose: PlayerPose; travelSeq: number; arrivalSeq: number; orbit: Orbit | null } = {
   pose: debugPose() ?? { ...PLAYER_SPAWN },
   travelSeq: 0,
+  arrivalSeq: 0,
   orbit: null,
 };
 
@@ -57,9 +58,10 @@ const ARRIVAL_PITCH = -0.15;
  * wants (eye level, or the overview orbit) and eases towards it, so zone jumps
  * and view changes glide. Reduced motion snaps instead.
  */
-export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }) {
+export function PlayerRig({ targets, colliders: given }: { targets: readonly InteractionTarget[]; colliders?: readonly Box2[] }) {
   const canvas = useThree((s) => s.gl.domElement);
-  const colliders = useMemo(() => playerColliders(), []);
+  const office = useMemo(() => playerColliders(), []);
+  const colliders = given ?? office;
   const pose = useRef<PlayerPose>(persisted.pose);
   const keys = useRef<KeyTracker | null>(null);
   const reported = useRef('');
@@ -153,6 +155,12 @@ export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }
       glide.current = EASE.glideSeconds;
       const zone = zoneById(nav.travel.zone);
       next = { x: zone.anchor.x, z: zone.anchor.z, yaw: yawToward(zone.anchor, zone.center), pitch: ARRIVAL_PITCH };
+    }
+
+    // A lift ride ends with the visitor stepping out in front of the lifts, facing the office.
+    if (nav.arrivalSeq !== persisted.arrivalSeq) {
+      persisted.arrivalSeq = nav.arrivalSeq;
+      next = { ...LIFT_ARRIVAL };
     }
 
     const overview = nav.view === 'overview';

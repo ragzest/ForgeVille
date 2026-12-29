@@ -27,10 +27,18 @@ beforeEach(() => {
 });
 
 describe('floors and the elevator', () => {
-  it('starts on the ground floor, where the project team works', () => {
+  it('starts on floor 1, where the project team works, with mission control below and the rooftop above', () => {
     renderBuilding();
     const floors = screen.getByRole('group', { name: 'Floor' });
-    expect(within(floors).getAllByRole('button')).toHaveLength(4);
+    expect(within(floors).getAllByRole('button')).toHaveLength(6);
+    expect(within(floors).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+      'Ground · Mission control',
+      'Floor 1 · Workshop',
+      'Floor 2 · Greenhouse',
+      'Floor 3 · Night Studio',
+      'Floor 4 · Ember Forge',
+      'Rooftop',
+    ]);
     expect(within(floors).getByRole('button', { name: 'Floor 1 · Workshop' })).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -54,12 +62,16 @@ describe('floors and the elevator', () => {
     });
     const panel = screen.getByRole('dialog', { name: 'Elevator' });
     const floors = within(panel).getAllByRole('listitem');
-    expect(floors).toHaveLength(4);
-    // Top floor first, like an elevator panel.
-    expect(floors[0]).toHaveTextContent('Ember Forge');
-    expect(floors[3]).toHaveTextContent('Lantern team');
-    expect(floors[0]).toHaveTextContent('Vacant');
-    expect(floors[2]).toHaveTextContent('Sprout team');
+    expect(floors).toHaveLength(6);
+    // Top floor first, like an elevator panel: the rooftop, the project floors, then mission control.
+    expect(floors[0]).toHaveTextContent('Rooftop');
+    expect(floors[0]).toHaveTextContent('Open to everyone');
+    expect(floors[1]).toHaveTextContent('Ember Forge');
+    expect(floors[1]).toHaveTextContent('Vacant');
+    expect(floors[3]).toHaveTextContent('Sprout team');
+    expect(floors[4]).toHaveTextContent('Lantern team');
+    expect(floors[5]).toHaveTextContent('Mission control');
+    expect(floors[5]).toHaveTextContent('CEO and owner');
     expect(within(panel).getByRole('button', { name: 'Floor 1 · Workshop, you are here' })).toBeDisabled();
 
     await user.click(within(panel).getByRole('button', { name: 'Go to Floor 2 · Greenhouse' }));

@@ -1,7 +1,7 @@
 import { useInteraction } from '../../store/interaction.ts';
 import { useNavigation } from '../../store/navigation.ts';
 import { useWorkflow } from '../../store/context.ts';
-import { buildingDirectory, floorSummary, floorSummaryText, floorTitle } from '../../world/building.ts';
+import { GROUND_FLOOR, ROOFTOP, buildingDirectory, floorAudience, floorBadge, floorSummary, floorSummaryText, floorTitle } from '../../world/building.ts';
 
 /**
  * The elevator: every floor, its theme, who works there, and a live summary
@@ -11,10 +11,10 @@ import { buildingDirectory, floorSummary, floorSummaryText, floorTitle } from '.
 export function ElevatorPanel({ title }: { title: string }) {
   const snapshot = useWorkflow((s) => s.snapshot);
   const current = useNavigation((s) => s.floor);
-  const goToFloor = useNavigation((s) => s.goToFloor);
+  const rideTo = useNavigation((s) => s.rideTo);
   const close = useInteraction((s) => s.close);
   // Top floor first, like a real elevator panel.
-  const floors = [...buildingDirectory(snapshot)].reverse();
+  const floors = [{ floor: ROOFTOP, project: null }, ...[...buildingDirectory(snapshot)].reverse(), { floor: GROUND_FLOOR, project: null }];
 
   return (
     <section className="panel elevator-panel" role="dialog" aria-modal="false" aria-labelledby="interaction-panel-title">
@@ -24,7 +24,7 @@ export function ElevatorPanel({ title }: { title: string }) {
           ×
         </button>
       </header>
-      <p className="panel-note">Each floor has its own look. Projects move in from the ground floor up.</p>
+      <p className="panel-note">Mission control is on the ground floor, one project per floor above it, and the rooftop terrace on top.</p>
       <ol className="elevator-floors" aria-label="Floors">
         {floors.map(({ floor, project }) => {
           const here = floor.id === current;
@@ -32,13 +32,13 @@ export function ElevatorPanel({ title }: { title: string }) {
           return (
             <li key={floor.id} className="elevator-floor" style={{ '--floor-accent': floor.theme.accent } as React.CSSProperties}>
               <span className="elevator-level" aria-hidden="true">
-                {floor.level}
+                {floorBadge(floor)}
               </span>
               <span className="elevator-copy">
                 <strong>{floor.theme.name}</strong>
                 <span className="two-d-muted">{floor.theme.tagline}</span>
-                <span className={project ? 'elevator-occupant' : 'elevator-occupant is-vacant'}>
-                  {project ? `${project.name} team` : 'Vacant'}
+                <span className={project || floorAudience(floor) ? 'elevator-occupant' : 'elevator-occupant is-vacant'}>
+                  {project ? `${project.name} team` : (floorAudience(floor) ?? 'Vacant')}
                 </span>
                 {summary && (
                   <span className={summary.blockedTasks > 0 ? 'elevator-summary is-blocked' : 'elevator-summary'} data-floor-summary={floor.id}>
@@ -53,7 +53,7 @@ export function ElevatorPanel({ title }: { title: string }) {
                 aria-label={here ? `${floorTitle(floor)}, you are here` : `Go to ${floorTitle(floor)}`}
                 onClick={() => {
                   close();
-                  goToFloor(floor.id);
+                  rideTo(floor.id);
                 }}
               >
                 {here ? 'You are here' : 'Go'}

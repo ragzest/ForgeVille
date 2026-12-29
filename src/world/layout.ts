@@ -136,6 +136,9 @@ export const LIFT_DOORS_X: readonly number[] = [6.2, 7.8];
 /** Stone cladding around the bank, along the south wall. */
 export const LIFT_BANK = { center: 7, width: 3 } as const;
 
+/** Where a visitor stands after a lift ride: just out of the first lift, facing north into the office. */
+export const LIFT_ARRIVAL = { x: 6.2, z: 7.1, yaw: 0, pitch: -0.08 } as const;
+
 /** Door openings cut into walls, floor to door head. */
 export interface WallDoor {
   readonly wall: WallSide;
@@ -456,6 +459,11 @@ export function playerColliders(): Box2[] {
   const glass = GLASS_PARTITIONS.map(partitionBox);
   const games = GAME_SPOTS.map((g) => boxOf(g.footprint));
   return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, whiteboard, coffee, ...plants, ...decor, ...glass, ...games];
+}
+
+/** The ground floor before its own furniture: walls, the lift bank, and the glass rooms. */
+export function lobbyColliders(): Box2[] {
+  return [...WALL_COLLIDERS, ...LANDMARKS.filter((l) => l.id === 'elevator').map((l) => boxOf(l.footprint)), ...GLASS_PARTITIONS.map(partitionBox)];
 }
 
 /** A partition's footprint in plan: a thin box along its run. */

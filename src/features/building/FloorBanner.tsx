@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigation } from '../../store/navigation.ts';
-import { floorById, floorTitle } from '../../world/building.ts';
+import { floorBadge, floorById, floorTitle } from '../../world/building.ts';
 
 /** How long the arrival banner stays up after the elevator stops. */
 export const BANNER_MS = 2200;
@@ -30,7 +30,7 @@ export function FloorBanner() {
   const floor = floorById(floorId);
   return (
     <div key={floorId} className="floor-banner" role="status">
-      <span className="floor-banner-level">{floor.level}</span>
+      <span className="floor-banner-level">{floorBadge(floor)}</span>
       <span>
         <strong>{floorTitle(floor)}</strong>
         <span className="floor-banner-tagline">{floor.theme.tagline}</span>

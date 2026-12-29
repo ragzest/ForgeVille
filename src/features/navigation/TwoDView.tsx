@@ -36,7 +36,7 @@ export function TwoDView() {
   const selectedTaskId = useNavigation((s) => s.selectedTaskId);
   const openId = useInteraction((s) => s.open?.id ?? null);
   const floorId = useNavigation((s) => s.floor);
-  const goToFloor = useNavigation((s) => s.goToFloor);
+  const rideTo = useNavigation((s) => s.rideTo);
   // A vacant floor lists the first occupied floor's team, and says so.
   const listed = floorById(boardFloor(snapshot, floorId));
   const home = occupantOf(snapshot, listed.id);
@@ -60,7 +60,7 @@ export function TwoDView() {
             type="button"
             className="btn"
             onClick={() => {
-              goToFloor(listed.id);
+              rideTo(listed.id);
             }}
           >
             Go to {floorTitle(listed)}

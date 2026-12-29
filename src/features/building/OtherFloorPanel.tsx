@@ -13,7 +13,7 @@ import { deskId } from '../desks/deskDetails.ts';
 export function OtherFloorPanel({ agentId }: { agentId: string }) {
   const snapshot = useWorkflow((s) => s.snapshot);
   const current = floorById(useNavigation((s) => s.floor));
-  const goToFloor = useNavigation((s) => s.goToFloor);
+  const rideTo = useNavigation((s) => s.rideTo);
   const close = useInteraction((s) => s.close);
   const activate = useInteraction((s) => s.activate);
   const agent = snapshot.agents.find((a) => a.id === agentId);
@@ -40,7 +40,7 @@ export function OtherFloorPanel({ agentId }: { agentId: string }) {
               type="button"
               className="btn"
               onClick={() => {
-                goToFloor(floor.id);
+                rideTo(floor.id);
                 activate({ id: deskId(agentId), label: deskLabel(name) });
               }}
             >

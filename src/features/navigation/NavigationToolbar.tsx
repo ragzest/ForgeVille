@@ -3,7 +3,7 @@ import { openBoard } from '../board/openBoard.ts';
 import { openQa } from '../qa/openQa.ts';
 import { openMissionControl } from '../mission-control/missionControl.ts';
 import { useNavigation, type OfficeView } from '../../store/navigation.ts';
-import { FLOORS, floorTitle } from '../../world/building.ts';
+import { BUILDING, floorBadge, floorById, floorTitle } from '../../world/building.ts';
 import { TRAVEL_ZONES, zoneById } from '../../world/layout.ts';
 import { QualityMenu } from '../quality/QualityMenu.tsx';
 
@@ -29,7 +29,7 @@ export function NavigationToolbar({ webgl }: Props) {
   const travelTo = useNavigation((s) => s.travelTo);
   const selectZone = useNavigation((s) => s.selectZone);
   const floor = useNavigation((s) => s.floor);
-  const goToFloor = useNavigation((s) => s.goToFloor);
+  const rideTo = useNavigation((s) => s.rideTo);
   const followClock = useNavigation((s) => s.followClock);
   const setFollowClock = useNavigation((s) => s.setFollowClock);
   const thirdPerson = useNavigation((s) => s.thirdPerson);
@@ -46,6 +46,8 @@ export function NavigationToolbar({ webgl }: Props) {
           ))}
         </div>
       )}
+      {/* Office zones exist on project floors only; the 2D lists always show the team's floor. */}
+      {(floorById(floor).kind === 'project' || !webgl || view === '2d') && (
       <div className="nav-group" role="group" aria-label={webgl && view !== '2d' ? 'Go to zone' : 'Select zone'}>
         {TRAVEL_ZONES.map((id) => (
           <button
@@ -68,6 +70,7 @@ export function NavigationToolbar({ webgl }: Props) {
           </button>
         ))}
       </div>
+      )}
       {/* Floors and settings stay together at the right end, even when the toolbar wraps. */}
       <div className="nav-cluster">
         {webgl && view === 'walk' && (
@@ -85,7 +88,7 @@ export function NavigationToolbar({ webgl }: Props) {
           </div>
         )}
       <div className="nav-group nav-floors" role="group" aria-label="Floor">
-        {FLOORS.map((f) => (
+        {BUILDING.map((f) => (
           <button
             key={f.id}
             type="button"
@@ -98,10 +101,10 @@ export function NavigationToolbar({ webgl }: Props) {
               if (floor === f.id) return;
               // A panel from the old floor makes no sense on the new one.
               interactionStore.getState().close();
-              goToFloor(f.id);
+              rideTo(f.id);
             }}
           >
-            <span className="floor-button-level">{f.level}</span>
+            <span className="floor-button-level">{floorBadge(f)}</span>
             <span className="floor-button-name">{f.theme.name}</span>
           </button>
         ))}
