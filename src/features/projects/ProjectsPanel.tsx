@@ -95,6 +95,23 @@ function ProjectBoard({ project }: { project: OfficeProject }) {
   }
   return (
     <div className="project-board" aria-label={`${project.name} board`}>
+      {project.desks.length > 0 && (
+        <section className="project-column" aria-label="Desk tablets">
+          <h4>
+            At their desks <span className="two-d-muted">{project.desks.length}</span>
+          </h4>
+          <ul>
+            {project.desks.map((desk) => (
+              <li key={desk.id} className="project-card project-tablet" data-status={desk.tablet.status}>
+                <span>
+                  <strong>{desk.tablet.name}</strong> · {desk.tablet.statusLabel}
+                </span>
+                <span className="project-card-meta">{desk.tablet.activity}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {OFFICE_COLUMNS.map((column) => {
         const cards = cardsInColumn(project, column);
         if (!cards.length) return null;

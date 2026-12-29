@@ -2182,3 +2182,12 @@ kbd {
   color: #a3361f;
   font-weight: 700;
 }
+
+.project-tablet {
+  background: #fff;
+  border: 2px solid var(--fv-accent-soft);
+}
+
+.project-tablet[data-status='blocked'] {
+  border-color: #a3361f;
+}

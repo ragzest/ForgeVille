@@ -7,6 +7,7 @@ import {
   columnOfPull,
   DONE_LIMIT,
   priorityFromLabels,
+  githubDesks,
   repoCards,
   selectOfficeState,
   type OfficeInputs,
@@ -117,6 +118,7 @@ describe('live mode', () => {
     expect(office.mode).toBe('live');
     expect(office.projects.map((p) => p.name)).toEqual(['Customer Portal']);
     expect(office.projects[0]).toMatchObject({ source: 'github', desks: [], cards: [], sync: { status: 'loading' } });
+    expect(office.projects.flatMap((p) => p.desks).every((d) => d.occupant === 'github-user')).toBe(true);
     expect(office.projects[0]?.repo).toMatchObject({ slug: 'acme/portal', url: 'https://github.com/acme/portal' });
   });
 
@@ -206,6 +208,30 @@ describe('GitHub board rules', () => {
     const board = repoCards(data(closed));
     expect(board.cards).toHaveLength(DONE_LIMIT);
     expect(board.hiddenDone).toBe(5);
+  });
+
+  it('gives each person on open work a desk whose tablet shows their most active card', () => {
+    const board = repoCards(
+      data(
+        [issue(1, { assignees: ['carol'] }), issue(2, { assignees: ['carol'], labels: ['wip'] }), issue(3, { assignees: ['dan'], labels: ['blocked'] })],
+        [pull(10, { author: 'erin' })],
+      ),
+    );
+    const desks = githubDesks('Portal', board.cards, board.people);
+    const byName = Object.fromEntries(desks.map((d) => [d.agentId, d]));
+    expect(byName.carol).toMatchObject({
+      id: 'desk:gh:carol',
+      occupant: 'github-user',
+      behaviour: 'working',
+      tablet: { status: 'working', statusLabel: 'In Progress', activity: 'Working on #2 (+1 more)', task: { key: '#2' }, stage: { step: 3 }, source: 'github', project: 'Portal' },
+    });
+    expect(byName.dan).toMatchObject({ behaviour: 'blocked', tablet: { activity: 'Blocked on #3', stage: null } });
+    expect(byName.erin).toMatchObject({ behaviour: 'awaiting_review', tablet: { activity: 'Waiting on review of PR #10' } });
+  });
+
+  it('shows a person whose work all closed as available with no assignment', () => {
+    const desks = githubDesks('Portal', [], [{ id: 'zoe', name: 'zoe', kind: 'github-user', url: null }]);
+    expect(desks[0]?.tablet).toMatchObject({ status: 'available', activity: 'No open assignment', task: null });
   });
 
   it('finds closing keywords in PR bodies', () => {
