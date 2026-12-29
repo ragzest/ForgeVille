@@ -124,6 +124,14 @@ function buildThemeMaterials(theme: FloorTheme) {
     floor,
     wall: surface(c.wall),
     wallStripe: surface(c.wallStripe, 'satin'),
+    /** The lift wall: a deep, muted shade of the floor's accent. */
+    accentWall: surface('#' + new Color(theme.accent).lerp(new Color('#2c2e33'), 0.78).getHexString()),
+    finish: {
+      slat: textured(c.deskTop, SURFACE_SETS.oakVeneer, 0.05, 2.9, 0.6),
+      backing: surface('#17181b', 'fabric'),
+      felt: surface('#' + new Color(c.wall).lerp(new Color('#4b4d52'), 0.75).getHexString(), 'fabric'),
+      feltAlt: surface('#' + new Color(theme.accent).lerp(new Color('#3a3d44'), 0.65).getHexString(), 'fabric'),
+    },
     skirting: surface(c.skirting, 'satin'),
     // Ceilings catch light bounced up off the floor and desks; a faint glow stands in for it.
     ceiling: new MeshStandardMaterial({

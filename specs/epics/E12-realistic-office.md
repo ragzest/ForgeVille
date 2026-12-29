@@ -23,6 +23,7 @@ Each story is one small pull request, merged once its checks pass.
 | S12-05 | Sky, city, and light polish | planned |
 | S12-08 | Ambient occlusion on Medium and High; ceiling shades the room so sun enters through windows | done |
 | S12-09 | Ceiling detail: recessed 600 × 1200 LED panels in a bezel, lit by day too; 2 × 2-tile T-bar texture; sprinkler heads and return-air grilles, merged (+3 draw calls) | done |
+| S12-10 | Wall finishes (`world/wallFinish.ts`): vertical oak slats on black felt (west), tall felt acoustic panels (east), deep accent paint on the lift wall, chair rail removed, zone names no longer printed on the floor | done |
 | S12-06 | Speed pass: merged static geometry and load size | planned |
 
 ## Done when
