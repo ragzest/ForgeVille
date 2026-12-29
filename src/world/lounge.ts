@@ -15,6 +15,8 @@ export interface ModelPlacement {
   readonly z: number;
   /** Turn about y; 0 faces south (+z), π faces the north windows. */
   readonly rotationY: number;
+  /** Uniform scale; 1 keeps the model's real size. */
+  readonly scale?: number;
 }
 
 const { lounge, readingChair } = DECOR_FOOTPRINTS;
@@ -40,7 +42,7 @@ export const LOUNGE_RUG = { x: cx, z: cz - 0.15, width: 3.3, depth: 2.3 } as con
 const UP = new Vector3(0, 1, 0);
 
 export function placementMatrix(p: ModelPlacement): Matrix4 {
-  return new Matrix4().compose(new Vector3(p.x, p.y ?? 0, p.z), new Quaternion().setFromAxisAngle(UP, p.rotationY), new Vector3(1, 1, 1));
+  return new Matrix4().compose(new Vector3(p.x, p.y ?? 0, p.z), new Quaternion().setFromAxisAngle(UP, p.rotationY), new Vector3(1, 1, 1).multiplyScalar(p.scale ?? 1));
 }
 
 /** Placements grouped by model, in first-seen order. */

@@ -5,6 +5,7 @@ import { useFloorScene } from './floorScene.ts';
 import { batchParts } from './instancing.ts';
 import { InstancedBatch } from './InstancedProps.tsx';
 import { Lounge } from './Lounge.tsx';
+import { WallClocks } from './WallClocks.tsx';
 import { PottedPlants } from './PottedPlants.tsx';
 import { useSceneQuality } from './qualityContext.ts';
 
@@ -28,6 +29,7 @@ export function Decor({ desks }: { desks: readonly DeskView[] }) {
       ))}
       <PottedPlants />
       <Lounge />
+      <WallClocks />
     </group>
   );
 }

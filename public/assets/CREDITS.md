@@ -69,3 +69,9 @@ Poly Haven glTF models, lightly simplified with meshoptimizer, textures resized 
 | `modern_coffee_table_01.glb` | [Modern Coffee Table 01](https://polyhaven.com/a/modern_coffee_table_01) by Amin, Poly Haven | CC0 |
 | `mid_century_lounge_chair.glb` | [Mid Century Lounge Chair](https://polyhaven.com/a/mid_century_lounge_chair) by Kuutti Siitonen, Poly Haven | CC0 |
 | `modern_ceiling_lamp_01.glb` | [Modern Ceiling Lamp 01](https://polyhaven.com/a/modern_ceiling_lamp_01) by James Ray Cock, Poly Haven | CC0 |
+
+## Decor: `decor/`
+
+| File | Source | Licence |
+| --- | --- | --- |
+| `wall_clock.glb` | [Wall Clock](https://polyhaven.com/a/wall_clock) by PierreB3D, Poly Haven | CC0 |
