@@ -1,9 +1,10 @@
 import { useGLTF } from '@react-three/drei';
 import { useFrame } from '@react-three/fiber';
 import { useEffect, useMemo, useRef, type RefObject } from 'react';
-import { AnimationMixer, Bone, LoopRepeat, Mesh, MeshStandardMaterial, type AnimationAction, type Material, type Object3D } from 'three';
+import { AnimationMixer, Bone, LoopRepeat, Mesh, MeshStandardMaterial, Quaternion, Vector3, type AnimationAction, type Material, type Object3D } from 'three';
 import { clone } from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { clipsUrl, personUrl, type Activity, type Clip, type PersonAsset } from './cast.ts';
+import { blinkAt, ease, EYE_BONES, eyesFor, gazeTarget, HEAD_BONE, LID_BONES, LID_TRAVEL, NECK_BONE, splitGaze, type Gaze } from './face.ts';
 import { typingPose, TYPING_BONES } from './typing.ts';
 
 /** Seconds to blend from one clip to the next. */
@@ -17,6 +18,38 @@ interface PersonProps {
   phase: number;
   /** Reduced motion: hold the clip's first frame. */
   still: boolean;
+}
+
+// Scratch objects for the face, shared by everyone (frames run one at a time).
+const UP = new Vector3(0, 1, 0);
+const LEFT = new Vector3(1, 0, 0);
+const axis = new Vector3();
+const eye = new Vector3();
+const parentTurn = new Quaternion();
+const rootTurn = new Quaternion();
+const turn = new Quaternion();
+
+/** Turns `bone` by yaw and pitch about the person's own up and left axes. */
+function look(bone: Bone | undefined, root: Object3D, by: Gaze) {
+  if (!bone?.parent) return;
+  bone.parent.getWorldQuaternion(parentTurn).invert();
+  root.getWorldQuaternion(rootTurn);
+  axis.copy(UP).applyQuaternion(rootTurn).applyQuaternion(parentTurn);
+  bone.quaternion.premultiply(turn.setFromAxisAngle(axis, by.yaw));
+  axis.copy(LEFT).applyQuaternion(rootTurn).applyQuaternion(parentTurn);
+  bone.quaternion.premultiply(turn.setFromAxisAngle(axis, -by.pitch));
+  bone.updateMatrixWorld(true);
+}
+
+interface Lid {
+  readonly bone: Bone;
+  readonly rest: number;
+  readonly travel: number;
+}
+
+/** Slides the eyelids `shut` of the way closed (0 open, 1 shut). */
+function closeLids(lids: readonly Lid[], shut: number) {
+  for (const lid of lids) lid.bone.position.setX(lid.rest + lid.travel * shut);
 }
 
 /**
@@ -43,7 +76,7 @@ export function Person({ person, activity, phase, still }: PersonProps) {
   const model = useGLTF(personUrl(person));
   const clips = useGLTF(clipsUrl(person.body));
 
-  const { root, bones } = useMemo(() => {
+  const { root, bones, lids } = useMemo(() => {
     const root = clone(model.scene);
     const bones = new Map<string, Bone>();
     root.traverse((o: Object3D) => {
@@ -56,8 +89,14 @@ export function Person({ person, activity, phase, still }: PersonProps) {
       }
       if (o instanceof Bone) bones.set(o.name, o as Bone);
     });
-    return { root, bones };
+    const lids: Lid[] = [...LID_BONES.top, ...LID_BONES.bottom].flatMap((name) => {
+      const bone = bones.get(name);
+      return bone ? [{ bone, rest: bone.position.x, travel: name.endsWith('Top') ? LID_TRAVEL.top : LID_TRAVEL.bottom }] : [];
+    });
+    return { root, bones, lids };
   }, [model.scene]);
+  /** Where they are looking now, eased toward where they want to look. */
+  const gaze = useRef({ yaw: 0, pitch: 0 });
 
   const mixer = useMemo(() => new AnimationMixer(root), [root]);
   const actions = useMemo(() => {
@@ -73,7 +112,7 @@ export function Person({ person, activity, phase, still }: PersonProps) {
     current.current = null;
   }, [mixer]);
 
-  useFrame(({ clock }, delta) => {
+  useFrame(({ clock, camera }, delta) => {
     const { clip, typing } = activity.current;
     const next = actions.get(clip);
     if (next && current.current !== next) {
@@ -95,6 +134,28 @@ export function Person({ person, activity, phase, still }: PersonProps) {
         if (bone && turn) bone.rotateX(turn);
       }
     }
+    if (still) return;
+    // The face: look toward the player when they are close and in front, glance around otherwise.
+    const t = clock.elapsedTime + phase * 3.1;
+    const head = bones.get(HEAD_BONE);
+    let toPlayer = null;
+    if (head) {
+      root.worldToLocal(head.getWorldPosition(eye));
+      const at = root.worldToLocal(camera.getWorldPosition(axis)).sub(eye);
+      toPlayer = { x: at.x, y: at.y, z: at.z };
+    }
+    const want = gazeTarget(toPlayer, t, phase, typing);
+    const dt = Math.min(delta, 0.1);
+    gaze.current.yaw = ease(gaze.current.yaw, want.yaw, dt, 0.25);
+    gaze.current.pitch = ease(gaze.current.pitch, want.pitch, dt, 0.25);
+    const split = splitGaze(gaze.current);
+    look(bones.get(NECK_BONE), root, { yaw: split.head.yaw * 0.35, pitch: split.head.pitch * 0.35 });
+    look(head, root, { yaw: split.head.yaw * 0.65, pitch: split.head.pitch * 0.65 });
+    // Eyes jump straight to their target, as eyes do; the head follows more slowly.
+    const eyes = eyesFor(want, split.head);
+    for (const name of EYE_BONES) look(bones.get(name), root, eyes);
+    const shut = blinkAt(t, phase);
+    closeLids(lids, shut);
   });
 
   return <primitive object={root} />;
