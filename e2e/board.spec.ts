@@ -26,13 +26,13 @@ test('walking to the whiteboard and pressing E opens the board overlay', async (
   const board = page.getByRole('dialog', { name: 'Kanban board' });
   await expect(board).toBeVisible();
   const headings = board.getByRole('heading', { level: 3 });
-  await expect(headings).toHaveText([/^Backlog/, /^Ready/, /^In Progress/, /^In Review/, /^QA/, /^Blocked/, /^Merged/]);
+  await expect(headings).toHaveText([/^Backlog/, /^Ready/, /^In Progress/, /^In Review/, /^Done/, /^Blocked/]);
 
   const blocked = board.getByRole('region', { name: /^Blocked ·/ });
   const note = blocked.getByRole('button', { name: /LN-4/ });
   await expect(note).toContainText('Chen');
-  await expect(note).toContainText('Blocked (from In Progress)');
-  await expect(board.getByRole('region', { name: /^QA ·/ })).toContainText('Nothing in QA. The test bench is quiet.');
+  await expect(note).toContainText('Blocked · from In Progress');
+  await expect(board.getByRole('region', { name: /^In Review ·/ })).toContainText('Nothing in In Review. No pull request needs eyes.');
 
   await note.click();
   await expect(board.getByRole('region', { name: /^LN-4 · / })).toContainText('Depends on');
@@ -55,9 +55,9 @@ test('the board overlay stacks its columns on a phone without sideways scroll', 
   expect(box.x + box.width).toBeLessThanOrEqual(390);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
 
-  const merged = board.getByRole('region', { name: /^Merged ·/ });
-  await merged.scrollIntoViewIfNeeded();
-  await expect(merged).toBeInViewport();
+  const done = board.getByRole('region', { name: /^Blocked ·/ });
+  await done.scrollIntoViewIfNeeded();
+  await expect(done).toBeInViewport();
   await board.getByRole('button', { name: 'Close panel' }).click();
   await expect(board).toBeHidden();
 });

@@ -1,4 +1,5 @@
 import type { TaskColumn, TaskPriority } from '../../domain/index.ts';
+import type { OfficeColumn, OfficePullRequest } from '../../office/officeState.ts';
 import type { BoardColumn } from '../screens/board.ts';
 
 /**
@@ -114,3 +115,19 @@ export function wrapTitle(title: string, fits: (text: string) => boolean, lines 
   }
   return out.slice(0, lines);
 }
+
+/** The same ink and paper for the six office columns; Done uses the merged colours. */
+export const OFFICE_INK: Readonly<Record<OfficeColumn, string>> = { ...pick(MARKER_INK), done: MARKER_INK.merged };
+export const OFFICE_PAPER: Readonly<Record<OfficeColumn, string>> = { ...pick(NOTE_PAPER), done: NOTE_PAPER.merged };
+
+function pick(r: Readonly<Record<TaskColumn, string>>): Omit<Record<OfficeColumn, string>, 'done'> {
+  return { backlog: r.backlog, ready: r.ready, in_progress: r.in_progress, in_review: r.in_review, blocked: r.blocked };
+}
+
+/** Pull request state as a short tag and its colour. */
+export const PR_TAG: Readonly<Record<OfficePullRequest['state'], { label: string; color: string }>> = {
+  draft: { label: 'Draft', color: '#6b7280' },
+  open: { label: 'Open', color: '#1f7a4d' },
+  merged: { label: 'Merged', color: '#6b2fa0' },
+  closed: { label: 'Closed', color: '#b42318' },
+};

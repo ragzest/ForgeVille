@@ -7,8 +7,9 @@ import { INITIAL_INTERACTION, interactionStore } from '../../store/interaction.t
 import { INITIAL_NAVIGATION, navigationStore } from '../../store/navigation.ts';
 import { WorkflowProvider } from '../../store/WorkflowProvider.tsx';
 import { createWorkflowStore, type WorkflowStore } from '../../store/workflowStore.ts';
-import { floorBoard } from '../../world/screens/board.ts';
-import { MARKER_INK, NOTE_PAPER } from '../../world/board/whiteboard.ts';
+import { buildOfficeState } from '../../office/officeState.ts';
+import { boardForLevel } from '../../world/board/officeBoard.ts';
+import { OFFICE_INK, OFFICE_PAPER } from '../../world/board/whiteboard.ts';
 import { InteractionPanel } from '../navigation/InteractionPanel.tsx';
 import { NavigationToolbar } from '../navigation/NavigationToolbar.tsx';
 import { TwoDView } from '../navigation/TwoDView.tsx';
@@ -59,7 +60,7 @@ beforeEach(() => {
 });
 
 describe('BoardPanel', () => {
-  it('shows all seven columns with both cards in the right places', () => {
+  it('shows the six board columns with both cards in the right places', () => {
     renderBoard();
     const headings = within(panel()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent);
     expect(headings).toEqual([
@@ -67,9 +68,8 @@ describe('BoardPanel', () => {
       'Ready · 0',
       'In Progress · 0',
       'In Review · 1',
-      'QA · 0',
+      'Done · 0',
       'Blocked · 0',
-      'Merged · 0',
     ]);
 
     const login = within(column('In Review')).getByRole('button');
@@ -85,23 +85,24 @@ describe('BoardPanel', () => {
   it('labels empty columns instead of leaving a gap', () => {
     renderBoard();
     expect(column('Ready')).toHaveTextContent('Nothing in Ready. No task is waiting to be picked up.');
-    expect(column('Merged')).toHaveTextContent('Nothing in Merged yet. The first merge lands here.');
+    expect(column('Done')).toHaveTextContent('Nothing in Done yet. The first finished task lands here.');
   });
 
   it('uses the whiteboard note colours for each column', () => {
     renderBoard();
-    expect(column('Blocked').style.getPropertyValue('--note')).toBe(NOTE_PAPER.blocked);
-    expect(column('Backlog').style.getPropertyValue('--ink')).toBe(MARKER_INK.backlog);
+    expect(column('Blocked').style.getPropertyValue('--note')).toBe(OFFICE_PAPER.blocked);
+    expect(column('Backlog').style.getPropertyValue('--ink')).toBe(OFFICE_INK.backlog);
   });
 
   it('matches the wall model card for card', () => {
     renderBoard();
-    const wall = floorBoard(twoTasks(), 'workshop');
+    const office = buildOfficeState({ simulated: twoTasks(), projects: [], repos: {} });
+    const wall = boardForLevel(office, 1, 'Workshop');
     for (const col of wall.columns) {
       const keys = within(column(col.label))
         .queryAllByRole('button')
-        .map((b) => b.querySelector('.board-note-key')?.textContent);
-      expect(keys).toEqual(col.cards.map((c) => c.issueKey));
+        .map((b) => b.querySelector('.board-note-key')?.firstChild?.textContent);
+      expect(keys).toEqual(col.cards.map((c) => c.key));
     }
   });
 
@@ -110,16 +111,17 @@ describe('BoardPanel', () => {
     const twoD = screen.getByRole('region', { name: 'Board' });
     const twoDColumn = (label: string) =>
       [...twoD.querySelectorAll('.two-d-column')].find((el) => el.querySelector('h3')?.textContent.startsWith(label));
-    expect(twoDColumn('Merged')).toHaveTextContent('Nothing in Merged yet. The first merge lands here.');
+    expect(twoDColumn('Done')).toHaveTextContent('Nothing in Done yet. The first finished task lands here.');
 
     act(() => {
       const s = store.getState().snapshot;
       store.setState({ snapshot: { ...s, tasks: s.tasks.map((t) => (t.id === 'task-login' ? { ...t, column: 'merged' as const } : t)) } });
     });
 
-    expect(within(column('Merged')).getByRole('button')).toHaveTextContent('FV-1');
+    expect(within(column('Done')).getByRole('button')).toHaveTextContent('FV-1');
+    expect(within(column('Done')).getByRole('button')).toHaveTextContent('Done · Merged');
     expect(column('In Review')).toHaveTextContent('Nothing in In Review. No pull request needs eyes.');
-    expect(twoDColumn('Merged')).toHaveTextContent('FV-1');
+    expect(twoDColumn('Done')).toHaveTextContent('FV-1');
     expect(twoDColumn('In Review')).toHaveTextContent('Nothing in In Review. No pull request needs eyes.');
   });
 

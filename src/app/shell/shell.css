@@ -1163,6 +1163,32 @@ kbd {
   to { transform: none; opacity: 1; }
 }
 
+.board-sync {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #eceef1;
+  color: #3a4357;
+  font-weight: 600;
+}
+
+.board-sync.is-ok { background: #e2f5e9; color: #14552f; }
+.board-sync.is-busy { background: #e3eefc; color: #1a4f8c; }
+.board-sync.is-error { background: #fde2e2; color: #8f1f1f; }
+
+.board-pr-tag {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.02rem 0.4rem;
+  border-radius: 999px;
+  color: #fff;
+  font: 700 0.68rem/1.4 var(--fv-font);
+  vertical-align: middle;
+}
+
+.board-links {
+  margin: 0.6rem 0 0.2rem;
+}
+
 /* A real whiteboard: white melamine with a soft sheen, in a brushed aluminium frame. */
 .board-surface {
   position: relative;

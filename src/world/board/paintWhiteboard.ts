@@ -1,7 +1,8 @@
 import { CanvasTexture, SRGBColorSpace } from 'three';
 import { MONO_FONT, UI_FONT } from '../../ui/fonts.ts';
-import { wallNotes, type BoardColumn } from '../screens/board.ts';
-import { MARKER_INK, NOTE_PAPER, PRIORITY_MAGNET, avatarColor, hash, initials, noteJitter, sprintProgress, wrapTitle } from './whiteboard.ts';
+import type { OfficePullRequest } from '../../office/officeState.ts';
+import { assigneeLine, progress, type OfficeBoard } from './officeBoard.ts';
+import { OFFICE_INK, OFFICE_PAPER, PRIORITY_MAGNET, PR_TAG, avatarColor, hash, initials, noteJitter, wrapTitle } from './whiteboard.ts';
 
 /**
  * Paints the realistic whiteboard: glossy board with faint ghosting from old
@@ -14,7 +15,10 @@ export const BOARD_PX = { width: 2048, height: 732 } as const;
 
 const font = (size: number, weight = 600, family = UI_FONT) => `${String(weight)} ${String(size)}px ${family}`;
 
-export function paintWhiteboard(columns: readonly BoardColumn[], heading: string, selected: string | null = null): CanvasTexture | null {
+/** Notes per column that fit on the wall; the rest read "+N more". */
+export const WALL_CARDS = 4;
+
+export function paintWhiteboard(board: OfficeBoard, selected: string | null = null): CanvasTexture | null {
   if (typeof document === 'undefined') return null;
   const canvas = document.createElement('canvas');
   canvas.width = BOARD_PX.width;
@@ -29,14 +33,15 @@ export function paintWhiteboard(columns: readonly BoardColumn[], heading: string
   ctx.textBaseline = 'middle';
 
   paintSurface(ctx);
-  paintHeader(ctx, columns, heading);
+  paintHeader(ctx, board);
 
   const top = 96;
   const left = 18;
-  const lane = (BOARD_PX.width - left * 2) / columns.length;
-  columns.forEach((col, i) => {
+  const lane = (BOARD_PX.width - left * 2) / board.columns.length;
+  board.columns.forEach((col, i) => {
     const x = left + i * lane;
-    const ink = MARKER_INK[col.column];
+    const ink = OFFICE_INK[col.column];
+    const count = col.cards.length + (col.column === 'done' ? board.hiddenDone : 0);
     // Column heading in marker, underlined with a slightly wavy stroke.
     ctx.fillStyle = ink;
     ctx.font = font(30, 650);
@@ -50,8 +55,8 @@ export function paintWhiteboard(columns: readonly BoardColumn[], heading: string
     ctx.beginPath();
     ctx.ellipse(cx, top + 6, 17, 15, 0.2, 0, Math.PI * 2);
     ctx.stroke();
-    ctx.font = font(22, 700);
-    ctx.fillText(String(col.cards.length), cx, top + 7);
+    ctx.font = font(count > 99 ? 16 : 22, 700);
+    ctx.fillText(String(count), cx, top + 7);
     ctx.textAlign = 'left';
     marker(ctx, ink, 4, [
       [x + 22, top + 30],
@@ -64,31 +69,32 @@ export function paintWhiteboard(columns: readonly BoardColumn[], heading: string
       ], hash(col.label));
     }
 
-    const { notes, more } = wallNotes(col, selected);
-    if (notes.length === 0) {
+    const shown = col.cards.slice(0, WALL_CARDS);
+    const more = count - shown.length;
+    if (shown.length === 0) {
       ctx.fillStyle = 'rgba(60,70,90,0.35)';
       ctx.font = font(24, 500);
       ctx.textAlign = 'center';
       ctx.fillText('— clear —', x + lane / 2, top + 110);
       ctx.textAlign = 'left';
     }
-    notes.forEach(({ card, selected: isSelected }, k) => {
-      const size = Math.min(lane - 34, 124);
-      const { tilt, dx } = noteJitter(card.taskId);
-      const cxNote = x + lane / 2 + dx;
-      const cyNote = top + 58 + k * 134 + size / 2;
+    shown.forEach((card, k) => {
+      const size = 124;
+      const { tilt, dx } = noteJitter(card.id);
       paintNote(ctx, {
-        cx: cxNote,
-        cy: cyNote,
-        w: lane - 34,
+        cx: x + lane / 2 + dx,
+        cy: top + 58 + k * 134 + size / 2,
+        w: lane - 40,
         h: size,
         tilt,
-        paper: NOTE_PAPER[col.column],
-        key: card.issueKey,
+        paper: OFFICE_PAPER[col.column],
+        key: card.detail ? `${card.key} · ${card.detail}` : card.key,
         title: card.title,
-        assignee: card.assignee,
-        magnet: PRIORITY_MAGNET[card.priority],
-        selected: isSelected,
+        assignee: assigneeLine(card),
+        avatarName: card.assignees[0]?.name ?? 'Unassigned',
+        magnet: card.priority ? PRIORITY_MAGNET[card.priority] : null,
+        pr: card.pullRequest && card.kind !== 'pull-request' ? card.pullRequest : null,
+        selected: card.id === selected,
         blocked: col.column === 'blocked',
       });
     });
@@ -135,29 +141,39 @@ function paintSurface(ctx: CanvasRenderingContext2D) {
   }
 }
 
-function paintHeader(ctx: CanvasRenderingContext2D, columns: readonly BoardColumn[], heading: string) {
+const SYNC_INK: Readonly<Record<OfficeBoard['syncTone'], string>> = { neutral: '#55607a', ok: '#1f7a4d', busy: '#1f5fa8', error: '#c22f2f' };
+
+function paintHeader(ctx: CanvasRenderingContext2D, board: OfficeBoard) {
   const { width } = BOARD_PX;
-  ctx.fillStyle = '#1d2a44';
-  ctx.font = font(40, 700);
-  ctx.fillText(heading, 30, 40);
-  // Sprint progress, drawn by hand: "Shipped 1 of 7" and a filled bar.
-  const progress = sprintProgress(columns);
-  const barW = 320;
+  const done = progress(board);
+  const barW = 260;
   const barX = width - barW - 36;
-  ctx.font = font(26, 600);
+  ctx.font = font(24, 600);
   ctx.textAlign = 'right';
   ctx.fillStyle = '#1f7a4d';
-  ctx.fillText(progress.label, barX - 22, 40);
+  ctx.fillText(done.label, barX - 18, 40);
+  const doneW = ctx.measureText(done.label).width;
+  ctx.fillStyle = SYNC_INK[board.syncTone];
+  ctx.font = font(22, 500);
+  const syncRight = barX - 18 - doneW - 30;
+  ctx.fillText(board.syncLabel, syncRight, 40);
+  const syncW = ctx.measureText(board.syncLabel).width;
   ctx.textAlign = 'left';
+  ctx.fillStyle = '#1d2a44';
+  ctx.font = font(38, 700);
+  const maxHeading = syncRight - syncW - 60;
+  let heading = board.heading;
+  while (heading.length > 4 && ctx.measureText(heading).width > maxHeading) heading = `${heading.slice(0, -2)}…`;
+  ctx.fillText(heading, 30, 40);
   ctx.lineWidth = 3;
   ctx.strokeStyle = '#1f7a4d';
   ctx.beginPath();
   ctx.roundRect(barX, 26, barW, 28, 14);
   ctx.stroke();
-  if (progress.ratio > 0) {
+  if (done.ratio > 0) {
     ctx.save();
     ctx.beginPath();
-    ctx.roundRect(barX + 4, 30, Math.max(20, (barW - 8) * progress.ratio), 20, 10);
+    ctx.roundRect(barX + 4, 30, Math.max(20, (barW - 8) * done.ratio), 20, 10);
     ctx.clip();
     // Hatched fill, like someone coloured it in with a marker.
     ctx.strokeStyle = 'rgba(31,122,77,0.85)';
@@ -200,7 +216,9 @@ interface NoteSpec {
   key: string;
   title: string;
   assignee: string;
+  avatarName: string;
   magnet: string | null;
+  pr: OfficePullRequest | null;
   selected: boolean;
   blocked: boolean;
 }
@@ -269,18 +287,32 @@ function paintNote(ctx: CanvasRenderingContext2D, n: NoteSpec) {
 
   // Assignee avatar dot and name along the bottom.
   const ay = y0 + h - 22;
-  ctx.fillStyle = avatarColor(n.assignee);
+  ctx.fillStyle = avatarColor(n.avatarName);
   ctx.beginPath();
   ctx.arc(x0 + pad + 12, ay, 13, 0, Math.PI * 2);
   ctx.fill();
   ctx.fillStyle = '#ffffff';
   ctx.font = font(13, 700);
   ctx.textAlign = 'center';
-  ctx.fillText(initials(n.assignee), x0 + pad + 12, ay + 1);
+  ctx.fillText(initials(n.avatarName), x0 + pad + 12, ay + 1);
   ctx.textAlign = 'left';
   ctx.fillStyle = 'rgba(30,30,40,0.7)';
   ctx.font = font(17, 500);
   ctx.fillText(n.assignee, x0 + pad + 32, ay + 1);
+
+  if (n.pr && !n.blocked) {
+    // The linked pull request as a small tag in the top corner.
+    const tag = PR_TAG[n.pr.state];
+    const text = `PR #${String(n.pr.number)}`;
+    ctx.font = font(15, 700);
+    const tw = ctx.measureText(text).width + 16;
+    ctx.fillStyle = tag.color;
+    ctx.beginPath();
+    ctx.roundRect(x0 + w - tw - 10, y0 + 9, tw, 22, 11);
+    ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(text, x0 + w - tw - 2, y0 + 21);
+  }
 
   if (n.blocked) {
     // A red marker stamp across the corner.
