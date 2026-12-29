@@ -366,7 +366,6 @@ export const QA_STATION = { width: 1.8, depth: 0.8, height: 0.75 } as const;
 
 export const MEETING_TABLE = { center: { x: -8, z: 5.5 }, radius: 1.1, height: 0.74, chairs: 6 } as const;
 
-/** A coffee cart against the south wall, between the status display and reception. Idle agents walk here. */
 /** The meeting room's 75-inch display: on the solid stretch of south wall west of the window. */
 export const MEETING_DISPLAY = { x: -10.7, y: 1.45, width: 1.66, height: 0.94 } as const;
 
@@ -382,7 +381,11 @@ export const MEETING_WHITEBOARD = {
   bottom: 0.82,
 } as const;
 
-export const COFFEE_CART = { center: { x: 3.9, z: 7.55 }, width: 0.9, depth: 0.5, height: 0.9 } as const;
+/**
+ * The coffee end of the kitchen counter on the south wall (`kitchen.ts`), with
+ * the espresso machine. Idle agents walk here for a coffee.
+ */
+export const COFFEE_CART = { center: { x: 1.2, z: 7.59 }, width: 1.2, depth: 0.62, height: 0.92 } as const;
 
 /** Potted plants: under the north windows and in a few corners. */
 export const PLANTS: readonly Point2[] = [
@@ -399,12 +402,14 @@ export const PLANTS: readonly Point2[] = [
 
 /**
  * Floor-standing decor (`decor.ts`): a bookshelf against the west wall, and a
- * water cooler and recycling bins along the south wall beside the coffee cart.
+ * kitchen on the south wall, a lounge by the north windows, and a reading chair.
  */
 export const DECOR_FOOTPRINTS = {
   bookshelf: { center: { x: -11.82, z: -5.8 }, width: 0.36, depth: 1.2 },
-  waterCooler: { center: { x: 1.35, z: 7.8 }, width: 0.34, depth: 0.34 },
-  bins: { center: { x: 2.25, z: 7.82 }, width: 0.74, depth: 0.3 },
+  /** The rest of the kitchen counter, east of the coffee end, and the island with its stools (`kitchen.ts`). */
+  kitchenCounter: { center: { x: 3.1, z: 7.59 }, width: 2.6, depth: 0.62 },
+  kitchenIsland: { center: { x: 3.3, z: 4.85 }, width: 2.2, depth: 0.9 },
+  islandStools: { center: { x: 3.35, z: 4.05 }, width: 2.3, depth: 0.5 },
   /** Sofa, armchairs and coffee table by the north windows (`lounge.ts`). */
   lounge: { center: { x: -5.1, z: -5.4 }, width: 3.5, depth: 1.95 },
   readingChair: { center: { x: -10.7, z: -5.0 }, width: 0.9, depth: 0.9 },

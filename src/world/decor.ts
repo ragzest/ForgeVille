@@ -25,12 +25,10 @@ const HALF_D = FLOOR.depth / 2;
 
 const PAPER = surface('#f3f0e8', 'matte');
 const BLACK_PLASTIC = surface('#1d1f22', 'plastic');
-const WHITE_PLASTIC = surface('#e9e7e2', 'plastic');
 const STEEL = MATERIALS.metal;
 const BRASS = surface('#b08d57', 'metal');
 const BOOK_COLORS = ['#7a2e2a', '#2e4a62', '#d8cfbd', '#3f5a40', '#c9a14a', '#2b2b2e'] as const;
 const NOTE_COLORS = ['#f6d55c', '#f28fad', '#8fd3c7'] as const;
-const BIN_COLORS = ['#3d6fb6', '#4f8a4b', '#6b6e73'] as const;
 
 let clearGlass: MeshStandardMaterial | undefined;
 /** Drinking glasses and the cooler bottle: faintly blue, see-through, glossy. */
@@ -278,31 +276,6 @@ export function bookshelfParts(materials: ThemeMaterials, width: number, depth: 
   return parts;
 }
 
-/** A bottled water cooler with a cup dispenser on its side. */
-export function waterCoolerParts(): Part[] {
-  return [
-    { material: WHITE_PLASTIC, position: [0, 0.48, 0], scale: [0.32, 0.96, 0.32] },
-    { material: BLACK_PLASTIC, position: [0, 0.78, 0.162], scale: [0.18, 0.12, 0.01], castShadow: false },
-    { geometry: 'cylinder', material: surface('#3b78c2', 'plastic'), position: [-0.04, 0.76, 0.17], scale: [0.03, 0.03, 0.03], rotation: [Math.PI / 2, 0, 0], castShadow: false },
-    { geometry: 'cylinder', material: surface('#c23b3b', 'plastic'), position: [0.04, 0.76, 0.17], scale: [0.03, 0.03, 0.03], rotation: [Math.PI / 2, 0, 0], castShadow: false },
-    { geometry: 'cylinder', material: waterMaterial(), position: [0, 1.17, 0], scale: [0.27, 0.38, 0.27] },
-    { geometry: 'sphere', material: waterMaterial(), position: [0, 1.36, 0], scale: [0.27, 0.1, 0.27], castShadow: false },
-    { geometry: 'cylinder', material: WHITE_PLASTIC, position: [0.19, 0.7, 0], scale: [0.06, 0.26, 0.06], castShadow: false },
-  ];
-}
-
-/** Recycling bins in a row: paper, glass, general. */
-export function binParts(width: number): Part[] {
-  const gap = width / BIN_COLORS.length;
-  return BIN_COLORS.flatMap((color, i): Part[] => {
-    const x = -width / 2 + gap * (i + 0.5);
-    return [
-      { material: surface(color, 'plastic'), position: [x, 0.3, 0], scale: [gap - 0.02, 0.6, 0.28] },
-      { material: BLACK_PLASTIC, position: [x, 0.61, 0], scale: [gap - 0.01, 0.025, 0.29], castShadow: false },
-    ];
-  });
-}
-
 // ---------------------------------------------------------------------------
 // Placements
 
@@ -391,14 +364,11 @@ function wallDecor(): PlacedProp[] {
 }
 
 function floorDecor(materials: ThemeMaterials): PlacedProp[] {
-  const { bookshelf, waterCooler, bins } = DECOR_FOOTPRINTS;
+  const { bookshelf } = DECOR_FOOTPRINTS;
   const shelfAt: Vec3 = [bookshelf.center.x, 0, bookshelf.center.z];
   return [
     // Against the west wall, facing east: the shelf's width runs along z.
     { placement: { position: shelfAt, rotationY: Math.PI / 2 }, parts: bookshelfParts(materials, bookshelf.depth, bookshelf.width, 1.85) },
-    // Along the south wall, facing north.
-    { placement: { position: [waterCooler.center.x, 0, waterCooler.center.z], rotationY: Math.PI }, parts: waterCoolerParts() },
-    { placement: { position: [bins.center.x, 0, bins.center.z], rotationY: Math.PI }, parts: binParts(bins.width) },
   ];
 }
 

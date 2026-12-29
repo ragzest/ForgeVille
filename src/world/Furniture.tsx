@@ -7,7 +7,7 @@ import { floorLabel } from './labels.ts';
 import { onGlowLayer } from './glow.ts';
 import { InstancedProps } from './InstancedProps.tsx';
 import { KanbanWall } from './board/KanbanWall.tsx';
-import { COFFEE_CART, DESK, FLOOR, LANDMARKS, MEETING_TABLE, QA_STATION, QA_STATIONS, type LandmarkId, type Point2 } from './layout.ts';
+import { DESK, FLOOR, LANDMARKS, MEETING_TABLE, QA_STATION, QA_STATIONS, type LandmarkId, type Point2 } from './layout.ts';
 import { GEOMETRIES, MATERIALS, glow, surface } from './materials.ts';
 import { paintQa, paintStatus, type QaDisplay, type StatusTile } from './screens/displays.ts';
 import type { OfficeBoard } from './board/officeBoard.ts';
@@ -229,22 +229,6 @@ function MeetingArea() {
   );
 }
 
-/** A coffee point: a cabinet, a steel espresso machine with a lit button, and a stack of cups. */
-function CoffeeCart() {
-  const { materials, floor } = useFloorScene();
-  const { center, width, depth, height } = COFFEE_CART;
-  return (
-    <group name="coffee-cart" position={[center.x, 0, center.z]}>
-      <Solid geometry="rounded" material={materials.skirting} position={[0, height / 2, 0]} scale={[width, height, depth]} />
-      <Solid geometry="rounded" material={materials.deskTop} position={[0, height + 0.015, 0]} scale={[width + 0.04, 0.03, depth + 0.04]} />
-      <Solid geometry="rounded" material={MATERIALS.metal} position={[-0.15, height + 0.24, 0.02]} scale={[0.34, 0.42, 0.3]} />
-      <mesh geometry={GEOMETRIES.sphere} material={glow(floor.theme.accent)} position={[-0.15, height + 0.34, -0.14]} scale={[0.05, 0.05, 0.02]} />
-      <Solid geometry="cylinder" material={surface('#fffdf6')} position={[0.22, height + 0.1, 0]} scale={[0.12, 0.16, 0.12]} />
-      <Solid geometry="cylinder" material={surface('#fffdf6')} position={[0.22, height + 0.2, 0]} scale={[0.12, 0.04, 0.12]} />
-    </group>
-  );
-}
-
 /** Greenhouse floors: planters hung from the ceiling. Above head height, so nothing to walk around. */
 const HANGING_PLANTERS: readonly Point2[] = [
   { x: -7.4, z: -5.4 },
@@ -276,7 +260,7 @@ const POSTERS = ['Ship small, ship often', 'Tests are love letters', 'Be kind in
 function Posters() {
   const { floor } = useFloorScene();
   const z = FLOOR.depth / 2 - 0.13;
-  const xs = [-4.4, 3.4, 10.4];
+  const xs = [-4.4, 2.3, 10.4];
   return (
     <group name="posters">
       {POSTERS.map((text, i) => (
@@ -315,7 +299,6 @@ export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) 
       <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} />
       <Reception plaque={plaque} />
       <MeetingArea />
-      <CoffeeCart />
       <Posters />
       <InstancedProps desks={desks} />
       {floor.theme.lush && HANGING_PLANTERS.map((p) => <HangingPlanter key={`${String(p.x)}:${String(p.z)}`} at={p} />)}
