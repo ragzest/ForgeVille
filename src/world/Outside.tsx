@@ -390,6 +390,14 @@ export function Outside() {
 }
 
 /** Sun (or moon) and sky fill, following the live sky. */
+/**
+ * The photographed office light (`RoomLighting`) now does most of the fill, so
+ * the flat hemisphere and ambient lights are turned down: shade and contrast
+ * come from the sun and the room, as in a real office.
+ */
+export const HEMI_SHARE = 0.5;
+export const AMBIENT_SHARE = 0.35;
+
 export function Lights() {
   const { sky } = useFloorScene();
   const { rules } = useSceneQuality();
@@ -401,9 +409,9 @@ export function Lights() {
     if (hemi.current) {
       hemi.current.color.copy(live.hemiSky);
       hemi.current.groundColor.copy(live.hemiGround);
-      hemi.current.intensity = live.hemiIntensity;
+      hemi.current.intensity = live.hemiIntensity * HEMI_SHARE;
     }
-    if (ambient.current) ambient.current.intensity = live.ambient;
+    if (ambient.current) ambient.current.intensity = live.ambient * AMBIENT_SHARE;
     if (sun.current) {
       sun.current.position.copy(live.sunDir).multiplyScalar(live.sunDistance);
       sun.current.color.copy(live.sun);
@@ -412,8 +420,8 @@ export function Lights() {
   });
   return (
     <>
-      <hemisphereLight ref={hemi} args={[sky.hemiSky, sky.hemiGround, sky.hemiIntensity]} />
-      <ambientLight ref={ambient} intensity={sky.ambient} />
+      <hemisphereLight ref={hemi} args={[sky.hemiSky, sky.hemiGround, sky.hemiIntensity * HEMI_SHARE]} />
+      <ambientLight ref={ambient} intensity={sky.ambient * AMBIENT_SHARE} />
       <directionalLight
         // The shadow map is allocated once per light, so a new size needs a new light.
         key={rules.shadowMapSize}

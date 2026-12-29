@@ -160,6 +160,7 @@ A scenario switcher replaces the snapshot. It does not mutate a hidden second st
 - Share geometries and materials for repeated desks, chairs, plants, and monitors. Materials are cached per colour and finish (`surface`, `glow`) and per floor theme (`themeMaterials`).
 - Chairs, potted plants, and monitor bodies are instanced (`props.ts` recipes, `batchParts`, `InstancedProps`): one instanced mesh per shared part and shadow setting. Monitor screens stay per desk and repaint by distance: at once within 6 m, later up to 16 m, not at all beyond.
 - Quality tiers change how things are drawn, never what is shown. Solids read the tier from `QualityContext`; small props (longest side under 35 cm) cast no shadow on Low.
+- Rigid assemblies (a desk's clutter) are baked into one mesh per material with `<Merged>` (`merge.ts`), one draw per material instead of one per part.
 - Lit solids use cached `surface()` materials, through `<Solid>` or instanced props. Do not create one-off materials per mesh.
 - In-world displays (monitors, whiteboard, QA screen, status display) are pure view models (`screenModel`, `boardColumns`, `qaDisplay`, `statusTiles`) plus canvas painters. Overlay panels must reuse the same view models so the wall and the panel cannot disagree.
 - Canvas textures are cached by a key derived from their view model and disposed when replaced.
