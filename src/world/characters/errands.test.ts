@@ -69,7 +69,7 @@ describe('errand schedule', () => {
     const inside = (p: Point2) => colliders.some((b) => p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
     for (const slot of DESK_SLOTS) {
       const seat = seatOf(slot);
-      for (const kind of ['coffee', 'chat'] as ErrandKind[]) {
+      for (const kind of ['coffee', 'chat', 'phone'] as ErrandKind[]) {
         const path = errandPath(kind, slot);
         expect(path[0]).toEqual(seat);
         const length = pathLength(path);
@@ -116,3 +116,25 @@ function findPlan(kind: ErrandKind) {
   }
   throw new Error(`no ${kind} plan found`);
 }
+
+describe('taking a call', () => {
+  it('stands at a north window, facing out, holding a phone', async () => {
+    const { PHONE_SPOTS } = await import('./errands.ts');
+    const { activityFor } = await import('../people/cast.ts');
+    const { presenceLook } = await import('./presentation.ts');
+    for (const slot of DESK_SLOTS) {
+      const path = errandPath('phone', slot);
+      expect(PHONE_SPOTS).toContainEqual(path[path.length - 1]);
+    }
+    const ids = Array.from({ length: 80 }, (_, i) => `agent-${String(i)}`);
+    const plan = ids.map((id) => errandPlan(id, SLOT, CLOCK)).find((p) => p.kind === 'phone');
+    expect(plan).toBeDefined();
+    if (!plan) return;
+    // Facing out of the north window: yaw near 0.
+    expect(Math.abs(plan.facing)).toBeLessThan(0.5);
+    const there = errandAt(plan, plan.start + pathLength(plan.path) / WALK_SPEED + 1);
+    expect(there?.stage).toBe('there');
+    const look = presenceLook('idle', { celebrating: false, reducedMotion: false });
+    expect(activityFor(look, there).clip).toBe('phone');
+  });
+});

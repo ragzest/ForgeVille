@@ -11,9 +11,9 @@ import { COFFEE_CART, MEETING_TABLE, type Point2 } from '../layout.ts';
  * panel never sees it.
  */
 
-export type ErrandKind = 'coffee' | 'stretch' | 'chat';
+export type ErrandKind = 'coffee' | 'stretch' | 'chat' | 'phone';
 
-export const ERRAND_KINDS: readonly ErrandKind[] = ['coffee', 'stretch', 'chat'];
+export const ERRAND_KINDS: readonly ErrandKind[] = ['coffee', 'stretch', 'chat', 'phone'];
 
 /** Walking pace, metres per second. */
 export const WALK_SPEED = 1.1;
@@ -110,10 +110,40 @@ export function seatToSouthAisle(slot: Point2): Point2[] {
   return toAisle;
 }
 
+/** Gaps between the north row of desks, for getting through to the windows. */
+const NORTH_GAPS_X: readonly number[] = [-4.275, -1.425, 1.425, 4.45];
+/** Where people stand to take a call: in front of the north windows, clear of the desks. */
+export const PHONE_SPOTS: readonly Point2[] = [
+  { x: -1.5, z: -5.7 },
+  { x: 2.1, z: -5.7 },
+];
+/** Behind the south row's chairs, for getting along to a gap. */
+const SOUTH_ROW_BACK_Z = 1.7;
+
+const nearest = (xs: readonly number[], x: number) => xs.reduce((best, v) => (Math.abs(v - x) < Math.abs(best - x) ? v : best));
+
+/** Chair to a window to take a call: to the middle aisle, through a gap in the north row, and up to the glass. */
+export function phonePath(slot: Point2): Point2[] {
+  const seat = seatOf(slot);
+  const toAisle: Point2[] = [seat];
+  if (seat.z < FRONT_ROW_SEAT_Z) {
+    toAisle.push({ x: seat.x, z: MID_AISLE_Z });
+  } else {
+    // South row: back out behind the chairs, along to a gap, and north past the desks.
+    const gap = nearest(ROW_GAPS_X, seat.x);
+    toAisle.push({ x: seat.x, z: SOUTH_ROW_BACK_Z }, { x: gap, z: SOUTH_ROW_BACK_Z }, { x: gap, z: MID_AISLE_Z });
+  }
+  const last = toAisle[toAisle.length - 1] ?? seat;
+  const through = nearest(NORTH_GAPS_X, last.x);
+  const spot = PHONE_SPOTS.reduce((best, p) => (Math.abs(p.x - through) < Math.abs(best.x - through) ? p : best));
+  return dedupe([...toAisle, { x: through, z: MID_AISLE_Z }, { x: through, z: spot.z }, spot]);
+}
+
 /** Chair to the spot for an errand, keeping to the aisles. */
 export function errandPath(kind: ErrandKind, slot: Point2): Point2[] {
   const seat = seatOf(slot);
   if (kind === 'stretch') return [seat, { x: seat.x, z: seat.z + 0.4 }];
+  if (kind === 'phone') return phonePath(slot);
   const toAisle = seatToSouthAisle(slot);
   const spot = kind === 'coffee' ? COFFEE_SPOT : CHAT_SPOT;
   return dedupe([...toAisle, { x: spot.x, z: SOUTH_AISLE_Z }, spot]);
@@ -160,14 +190,17 @@ export function errandPlan(agentId: string, slot: Point2, clock: Timestamp): Err
   const random = seededRandom(hashString(`${agentId}|${clock}`));
   const kind = ERRAND_KINDS[Math.floor(random() * ERRAND_KINDS.length)] ?? 'stretch';
   const path = errandPath(kind, slot);
-  const dwell = kind === 'stretch' ? 3.5 + random() * 1.5 : 5 + random() * 4;
+  const dwell = kind === 'stretch' ? 3.5 + random() * 1.5 : kind === 'phone' ? 8 + random() * 6 : 5 + random() * 4;
   const busy = errandDuration({ path, dwell });
   // Most of the time is spent at the desk: an errand every 35–60 s plus its own length.
   const period = busy + 35 + random() * 25;
   const start = 4 + random() * (period - busy - 8);
   const spot = path[path.length - 1] ?? seatOf(slot);
   const facing =
-    kind === 'coffee'
+    kind === 'phone'
+      ? // Looking out of the window, turned a little as people do on a call.
+        yawToward((random() - 0.5) * 0.8, -1)
+      : kind === 'coffee'
       ? yawToward(0, 1)
       : kind === 'chat'
         ? yawToward(MEETING_TABLE.center.x - spot.x, MEETING_TABLE.center.z - spot.z)
