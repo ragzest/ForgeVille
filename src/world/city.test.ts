@@ -27,3 +27,31 @@ describe('city facades', () => {
     }
   });
 });
+
+describe('skyline', () => {
+  it('adds a taller far ring that keeps clear of the near lots', async () => {
+    const { skylineTowers, towerLots, towerRect } = await import('./city.ts');
+    const near = towerLots();
+    const far = skylineTowers(44, near);
+    expect(far.length).toBeGreaterThan(30);
+    expect(Math.max(...far.map((t) => t.h))).toBeGreaterThan(Math.max(...near.map((t) => t.h)));
+    for (const t of far) {
+      const a = towerRect(t);
+      for (const n of near) {
+        const b = towerRect(n);
+        expect(a.minX < b.maxX && b.minX < a.maxX && a.minZ < b.maxZ && b.minZ < a.maxZ).toBe(false);
+      }
+    }
+  });
+
+  it('gives each tower a shaft, an optional setback, and a plain plant room on top', async () => {
+    const { towerLots, towerMasses } = await import('./city.ts');
+    towerLots().forEach((t, i) => {
+      const masses = towerMasses(t, i);
+      const top = masses.filter((m) => !m.plain).reduce((h, m) => Math.max(h, m.y + m.h), 0);
+      expect(top).toBeCloseTo(t.h);
+      expect(masses.at(-1)?.plain).toBe(true);
+      for (const m of masses) expect(m.w).toBeLessThanOrEqual(t.w);
+    });
+  });
+});
