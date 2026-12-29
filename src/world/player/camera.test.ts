@@ -83,3 +83,27 @@ describe('close-ups', () => {
     expect(frameBesidePanel(north, 0, 72, 16 / 9)).toBe(north);
   });
 });
+
+describe('third-person shot', () => {
+  it('sits behind and above the visitor, looking past them', async () => {
+    const { thirdPersonShot } = await import('./camera.ts');
+    const shot = thirdPersonShot({ x: 0, z: 0, yaw: 0, pitch: 0 });
+    expect(shot.position.z).toBeGreaterThan(1.5); // facing north, so the camera is to the south
+    expect(shot.position.x).toBeGreaterThan(0); // over the right shoulder
+    expect(shot.position.y).toBeGreaterThan(1.6);
+    expect(shot.target.z).toBeLessThan(0);
+  });
+
+  it('stays inside the walls with its back to one', async () => {
+    const { thirdPersonShot } = await import('./camera.ts');
+    const shot = thirdPersonShot({ x: 0, z: 7.8, yaw: 0, pitch: 0 }, { halfWidth: 12, halfDepth: 8 });
+    expect(shot.position.z).toBeLessThanOrEqual(8 - 0.25);
+  });
+
+  it('rises when looking down', async () => {
+    const { thirdPersonShot } = await import('./camera.ts');
+    const level = thirdPersonShot({ x: 0, z: 0, yaw: 0, pitch: 0 });
+    const down = thirdPersonShot({ x: 0, z: 0, yaw: 0, pitch: -0.6 });
+    expect(down.position.y).toBeGreaterThan(level.position.y);
+  });
+});

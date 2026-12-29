@@ -121,8 +121,9 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
       onCreated={(state) => {
         canvasRef.current = state.gl.domElement;
         const ctx = state.gl.getContext();
+        // Recent Chrome reports the real renderer as RENDERER; older browsers need the debug extension.
         const info = ctx.getExtension('WEBGL_debug_renderer_info');
-        const renderer = info ? String(ctx.getParameter(info.UNMASKED_RENDERER_WEBGL)) : '';
+        const renderer = `${String(ctx.getParameter(ctx.RENDERER))} ${info ? String(ctx.getParameter(info.UNMASKED_RENDERER_WEBGL)) : ''}`;
         setSoftware(isSoftwareRenderer(renderer));
         onReady();
       }}

@@ -125,3 +125,50 @@ export function glideLift(remaining: number): number {
 function clamp(v: number, lo: number, hi: number): number {
   return Math.max(lo, Math.min(hi, v));
 }
+
+/** Shoulder camera distances, in metres. */
+export const THIRD_PERSON = {
+  /** Behind the visitor. */
+  back: 2.4,
+  /** Above the floor at level pitch. */
+  height: 1.95,
+  /** To the right, so the visitor does not block the middle of the view. */
+  side: 0.45,
+  /** How far ahead the camera aims. */
+  ahead: 2.2,
+  /** Never closer to a wall than this. */
+  wallMargin: 0.25,
+} as const;
+
+/**
+ * Over-the-shoulder shot behind the visitor. Looking down raises the camera
+ * and looking up lowers it, like a game camera on a boom. The camera stays
+ * inside the room's walls, so it never shows the outside of the building.
+ */
+export function thirdPersonShot(
+  pose: { x: number; z: number; yaw: number; pitch: number },
+  bounds: { halfWidth: number; halfDepth: number } = { halfWidth: FLOOR.width / 2, halfDepth: FLOOR.depth / 2 },
+): Shot {
+  const fx = -Math.sin(pose.yaw);
+  const fz = -Math.cos(pose.yaw);
+  // Right of forward (-sin, -cos) is (cos, -sin).
+  const rx = Math.cos(pose.yaw);
+  const rz = -Math.sin(pose.yaw);
+  const boom = clamp(-pose.pitch, -0.6, 1.1);
+  const back = THIRD_PERSON.back * (1 - 0.25 * Math.max(0, boom));
+  const m = THIRD_PERSON.wallMargin;
+  const position = {
+    x: clamp(pose.x - fx * back + rx * THIRD_PERSON.side, -bounds.halfWidth + m, bounds.halfWidth - m),
+    y: clamp(THIRD_PERSON.height + boom * 1.3, 1.1, 2.75),
+    z: clamp(pose.z - fz * back + rz * THIRD_PERSON.side, -bounds.halfDepth + m, bounds.halfDepth - m),
+  };
+  const ahead = THIRD_PERSON.ahead;
+  return {
+    position,
+    target: {
+      x: pose.x + fx * ahead + rx * THIRD_PERSON.side * 0.5,
+      y: 1.35 + Math.sin(pose.pitch) * ahead,
+      z: pose.z + fz * ahead + rz * THIRD_PERSON.side * 0.5,
+    },
+  };
+}
