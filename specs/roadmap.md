@@ -64,6 +64,16 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | 12 | [E12](epics/E12-realistic-office.md) | Realistic office | in progress |
 | 12.1 | S12-01 | Physically based materials and light | done |
 
+## Milestone 0.7 — projects and GitHub
+
+Users create projects, connect a GitHub repository to each, and each project gets a floor. Real data only: nothing about a connected repo is invented.
+
+| Order | Id | Title | Status |
+| --- | --- | --- | --- |
+| 13.1 | [PG-01](stories/PG-01-projects-and-office-state.md) | Projects and the OfficeState interface | done |
+| 13.2 | PG-02 | Sync issues and pull requests from GitHub | todo |
+| 13.3 | PG-03 | Create and manage projects in the app | todo |
+
 ## Milestone 1 — not started
 
 | Id | Title | Status |
