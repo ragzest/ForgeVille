@@ -1,6 +1,6 @@
 import { CanvasTexture, Color, MeshStandardMaterial, SRGBColorSpace, type Material } from 'three';
 import type { PlacedProp, Part, Placement, Vec3 } from './instancing.ts';
-import { DECOR_FOOTPRINTS, DESK, FLOOR, MEETING_TABLE, type Point2, type WallSide } from './layout.ts';
+import { DECOR_FOOTPRINTS, DESK, FLOOR, MEETING_CHAIRS, MEETING_TABLE, type Point2, type WallSide } from './layout.ts';
 import { MATERIALS, surface, type ThemeMaterials } from './materials.ts';
 
 /**
@@ -337,25 +337,26 @@ function deskDecor(slots: readonly Point2[]): PlacedProp[] {
   });
 }
 
-/** A notepad at every seat round the meeting table, with a glass or a laptop at some. */
+/** A notepad at every meeting chair, with a glass or a laptop at some, on the table edge in front of the sitter. */
 function meetingDecor(): PlacedProp[] {
-  const { center, height, chairs } = MEETING_TABLE;
+  const { height } = MEETING_TABLE;
   const glass = glassParts();
   const laptop = laptopParts();
-  return Array.from({ length: chairs }, (_, i): PlacedProp[] => {
-    const angle = (i / chairs) * Math.PI * 2;
-    const seat = (r: number, side: number, turn = 0): Placement => {
-      // `side` shifts along the table edge, to the sitter's right.
-      const x = center.x + Math.sin(angle) * r + Math.cos(angle) * side;
-      const z = center.z + Math.cos(angle) * r - Math.sin(angle) * side;
-      return { position: [x, height, z], rotationY: angle + turn };
-    };
+  return MEETING_CHAIRS.flatMap((chair, i): PlacedProp[] => {
+    // The sitter faces (-sin yaw, -cos yaw); `side` shifts to their right.
+    const fx = -Math.sin(chair.yaw);
+    const fz = -Math.cos(chair.yaw);
+    const reach = Math.abs(fz) > 0.5 ? 0.6 : 0.55;
+    const seat = (r: number, side: number, turn = 0): Placement => ({
+      position: [chair.x + fx * r - fz * side, height, chair.z + fz * r + fx * side],
+      rotationY: chair.yaw + turn,
+    });
     const items: PlacedProp[] = [];
-    if (i % 3 === 0) items.push({ placement: seat(0.78, 0), parts: laptop });
-    else items.push({ placement: seat(0.8, -0.05, 0.1), parts: notebookParts(i + 2) });
-    if (i % 2 === 1) items.push({ placement: seat(0.72, 0.25), parts: glass });
+    if (i % 3 === 0) items.push({ placement: seat(reach, 0), parts: laptop });
+    else items.push({ placement: seat(reach + 0.02, -0.05, 0.1), parts: notebookParts(i + 2) });
+    if (i % 2 === 1) items.push({ placement: seat(reach - 0.06, 0.25), parts: glass });
     return items;
-  }).flat();
+  });
 }
 
 function wallDecor(): PlacedProp[] {

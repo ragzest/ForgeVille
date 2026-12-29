@@ -1,6 +1,6 @@
 import type { DeskView } from './deskViews.ts';
 import type { PlacedProp, Part, Placement } from './instancing.ts';
-import { DESK, LANDMARKS, MEETING_TABLE, PLANTS, QA_STATION, QA_STATIONS } from './layout.ts';
+import { DESK, LANDMARKS, MEETING_CHAIRS, MEETING_TABLE, PLANTS, QA_STATION, QA_STATIONS } from './layout.ts';
 import { MATERIALS, WORKSTATION, workstationMaterials, type ThemeMaterials } from './materials.ts';
 import { MONITOR, MONITOR_SCREEN_Y } from './workstationGeometry.ts';
 
@@ -113,17 +113,11 @@ export const RECEPTION_CHAIR = { x: 0.9, z: 0, rotationY: -Math.PI / 2 } as cons
 
 export function chairPlacements(desks: readonly DeskView[]): Placement[] {
   const reception = landmarkCenter('reception');
-  const { center, radius, chairs } = MEETING_TABLE;
-  const r = radius + 0.45;
   return [
     ...desks.map(({ slot }): Placement => ({ position: [slot.x, 0, slot.z + DESK_CHAIR_OFFSET] })),
     ...QA_STATIONS.map((at): Placement => ({ position: [at.x, 0, at.z + DESK_CHAIR_OFFSET] })),
     { position: [reception.x + RECEPTION_CHAIR.x, 0, reception.z + RECEPTION_CHAIR.z], rotationY: RECEPTION_CHAIR.rotationY },
-    // Meeting chairs face the table: their backs point away from the centre.
-    ...Array.from({ length: chairs }, (_, i): Placement => {
-      const angle = (i / chairs) * Math.PI * 2;
-      return { position: [center.x + Math.sin(angle) * r, 0, center.z + Math.cos(angle) * r], rotationY: angle };
-    }),
+    // The meeting room's upholstered chairs are their own model (`meeting.ts`).
   ];
 }
 
@@ -174,12 +168,13 @@ export interface ContactShadow {
 }
 
 export function contactShadows(desks: readonly DeskView[]): ContactShadow[] {
-  const { center, radius } = MEETING_TABLE;
+  const { center, length, width } = MEETING_TABLE;
   return [
     ...desks.map(({ slot }) => ({ x: slot.x, z: slot.z, width: DESK.width + 0.5, depth: DESK.depth + 0.5 })),
     ...QA_STATIONS.map((at) => ({ x: at.x, z: at.z, width: QA_STATION.width + 0.5, depth: QA_STATION.depth + 0.5 })),
     ...chairPlacements(desks).map(({ position: [x, , z] }) => ({ x, z, width: 0.85, depth: 0.85 })),
+    ...MEETING_CHAIRS.map(({ x, z }) => ({ x, z, width: 0.75, depth: 0.75 })),
     ...PLANTS.map((at) => ({ x: at.x, z: at.z, width: 0.9, depth: 0.9 })),
-    { x: center.x, z: center.z, width: radius * 2 + 0.4, depth: radius * 2 + 0.4 },
+    { x: center.x, z: center.z, width: length + 0.3, depth: width + 0.3 },
   ];
 }

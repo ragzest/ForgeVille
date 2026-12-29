@@ -1,4 +1,6 @@
 import { Color, RepeatWrapping, SRGBColorSpace, TextureLoader, type Texture } from 'three';
+import boucleAlbedo from './textures/boucle_albedo.webp';
+import boucleNormal from './textures/boucle_normal.webp';
 import carpetAlbedo from './textures/carpet_albedo.webp';
 import carpetNormal from './textures/carpet_normal.webp';
 import concreteAlbedo from './textures/concrete_albedo.webp';
@@ -31,6 +33,8 @@ export const SURFACE_SETS = {
   concrete: { albedo: concreteAlbedo, normal: concreteNormal, roughness: concreteRough, size: 2.5 },
   /** Loop-pile office carpet. */
   carpet: { albedo: carpetAlbedo, normal: carpetNormal, size: 1 },
+  /** Bouclé wool upholstery. */
+  boucle: { albedo: boucleAlbedo, normal: boucleNormal, size: 0.6 },
   /** Oak veneer for desk tops and cabinets. */
   oakVeneer: { albedo: oakAlbedo, size: 1.2 },
 } as const satisfies Record<string, SurfaceSet>;

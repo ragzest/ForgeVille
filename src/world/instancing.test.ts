@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { vacantDesks } from './deskViews.ts';
 import { GLOW_LAYER, glowIntensity, glowLayerWhen, onGlowLayer } from './glow.ts';
 import { batchParts, partMatrix, type Part } from './instancing.ts';
-import { DESK, DESK_SLOTS, MEETING_TABLE, QA_STATIONS } from './layout.ts';
+import { DESK, DESK_SLOTS, QA_STATIONS } from './layout.ts';
 import { MATERIALS, surface, themeMaterials } from './materials.ts';
 import { chairParts, chairPlacements, deskFrameParts, floorProps, keyboardPlacements, monitorPlacements } from './props.ts';
 import { FLOORS } from './building.ts';
@@ -89,9 +89,9 @@ describe('batchParts', () => {
 describe('floor props', () => {
   const desks = vacantDesks();
 
-  it('seat every desk, QA bench, reception, and the meeting table', () => {
+  it('seat every desk, QA bench and reception (meeting chairs are their own model)', () => {
     const chairs = chairPlacements(desks);
-    expect(chairs).toHaveLength(DESK_SLOTS.length + QA_STATIONS.length + 1 + MEETING_TABLE.chairs);
+    expect(chairs).toHaveLength(DESK_SLOTS.length + QA_STATIONS.length + 1);
     // A desk chair sits just south of its desk.
     expect(at(chairs, 0).position).toEqual([at(DESK_SLOTS, 0).x, 0, at(DESK_SLOTS, 0).z + 0.75]);
   });

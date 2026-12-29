@@ -75,13 +75,18 @@ describe('getting to the meeting', () => {
   it('seats everyone round the table, facing its centre, on distinct chairs', () => {
     const seats = CHAIR_ORDER.map((_, i) => attendeeSeat(i));
     expect(new Set(seats.map((s) => s.chair)).size).toBe(MEETING_TABLE.chairs);
+    const { center, length, width } = MEETING_TABLE;
     for (const seat of seats) {
-      const d = Math.hypot(seat.position.x - MEETING_TABLE.center.x, seat.position.z - MEETING_TABLE.center.z);
-      expect(d).toBeGreaterThan(MEETING_TABLE.radius);
-      expect(d).toBeLessThan(MEETING_TABLE.radius + 0.6);
-      // Facing the centre: one step forward brings them closer to it.
+      // Just outside the table's edge, at a side or an end.
+      const dx = Math.abs(seat.position.x - center.x) - length / 2;
+      const dz = Math.abs(seat.position.z - center.z) - width / 2;
+      const gap = Math.max(dx, dz);
+      expect(gap).toBeGreaterThan(0);
+      expect(gap).toBeLessThan(0.5);
+      const d = Math.hypot(seat.position.x - center.x, seat.position.z - center.z);
+      // Facing the table: one step forward brings them closer to its centre.
       const ahead = { x: seat.position.x - Math.sin(seat.yaw) * 0.1, z: seat.position.z - Math.cos(seat.yaw) * 0.1 };
-      expect(Math.hypot(ahead.x - MEETING_TABLE.center.x, ahead.z - MEETING_TABLE.center.z)).toBeLessThan(d);
+      expect(Math.hypot(ahead.x - center.x, ahead.z - center.z)).toBeLessThan(d);
     }
   });
 
