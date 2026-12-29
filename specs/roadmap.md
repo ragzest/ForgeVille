@@ -71,7 +71,7 @@ Users create projects, connect a GitHub repository to each, and each project get
 | Order | Id | Title | Status |
 | --- | --- | --- | --- |
 | 13.1 | [PG-01](stories/PG-01-projects-and-office-state.md) | Projects and the OfficeState interface | done |
-| 13.2 | PG-02 | Sync issues and pull requests from GitHub | todo |
+| 13.2 | [PG-02](stories/PG-02-github-sync.md) | Sync issues and pull requests from GitHub | done |
 | 13.3 | PG-03 | Create and manage projects in the app | todo |
 
 ## Milestone 1 — not started
