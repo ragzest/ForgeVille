@@ -79,7 +79,10 @@ export function tiledTexture(url: string, rx: number, ry: number, color = false)
   texture = source.clone();
   texture.repeat.set(rx, ry);
   // A copy made after the image arrived must upload too; earlier copies upload from the load callback.
+  // Before then, cloning marked it for upload with no image yet, which logs a
+  // warning every frame; clear that mark until the load callback sets it.
   if (source.image) texture.needsUpdate = true;
+  else texture.version = 0;
   tiled.set(key, texture);
   copies.set(url, [...(copies.get(url) ?? []), texture]);
   return texture;
