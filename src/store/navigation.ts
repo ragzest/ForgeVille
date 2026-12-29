@@ -43,8 +43,6 @@ export interface NavigationState {
    * motion, tests) it changes floor at once.
    */
   readonly rideTo: (floor: FloorId) => void;
-  /** The ride reached its floor: change floor and step out at the lifts. */
-  readonly arrive: () => void;
   /** The doors are open again; the ride is over. */
   readonly finishRide: () => void;
   readonly setLiftAnimated: (on: boolean) => void;
@@ -83,24 +81,16 @@ export function createNavigationStore() {
       if (get().floor !== floor) set({ floor });
     },
     rideTo: (floor) => {
-      const { floor: current, ride, liftAnimated, arrivalSeq } = get();
-      if (ride) {
-        // A new floor mid-ride: before the doors open, the car just goes there
-        // instead; once it has arrived, a new ride starts from here.
-        if (ride.to === floor) return;
-        set({ ride: current === ride.from && arrivalSeq < ride.seq ? { ...ride, to: floor } : { from: current, to: floor, seq: arrivalSeq + 1 } });
-        return;
-      }
+      const { floor: current, liftAnimated, arrivalSeq } = get();
       if (current === floor) return;
       if (!liftAnimated) {
         set({ floor });
         return;
       }
-      set({ ride: { from: current, to: floor, seq: get().arrivalSeq + 1 } });
-    },
-    arrive: () => {
-      const { ride, arrivalSeq } = get();
-      if (ride) set({ floor: ride.to, arrivalSeq: arrivalSeq + 1 });
+      // The floor changes at once, behind shut doors: the new floor loads
+      // while the lantern counts the levels, and the doors open onto it.
+      // A new floor mid-ride simply starts a new ride from here.
+      set({ floor, arrivalSeq: arrivalSeq + 1, ride: { from: current, to: floor, seq: arrivalSeq + 1 } });
     },
     finishRide: () => {
       if (get().ride) set({ ride: null });
@@ -108,8 +98,7 @@ export function createNavigationStore() {
     setLiftAnimated: (on) => {
       if (get().liftAnimated === on) return;
       // Leaving mid-ride (2D view, motion turned off) finishes the ride at once.
-      const ride = get().ride;
-      set(on || !ride ? { liftAnimated: on } : { liftAnimated: on, ride: null, floor: ride.to });
+      set(on || !get().ride ? { liftAnimated: on } : { liftAnimated: on, ride: null });
     },
     setFollowClock: (on) => {
       if (get().followClock !== on) set({ followClock: on });

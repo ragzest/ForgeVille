@@ -453,7 +453,6 @@ kbd {
   transform: translateX(100%);
 }
 
-.lift-ride[data-phase='closing'] .lift-ride-door,
 .lift-ride[data-phase='moving'] .lift-ride-door {
   transform: translateX(0);
 }

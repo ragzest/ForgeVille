@@ -27,23 +27,17 @@ describe('rideTo', () => {
     expect(navigationStore.getState().ride).toBeNull();
   });
 
-  it('starts a ride when the lift animation is on, and changes floor on arrival', () => {
+  it('changes floor at once behind a ride when the lift animation is on', () => {
     const nav = () => navigationStore.getState();
     nav().setLiftAnimated(true);
     nav().rideTo('greenhouse');
-    expect(nav().floor).toBe('workshop');
-    expect(nav().ride).toMatchObject({ from: 'workshop', to: 'greenhouse' });
-    // Another floor before arrival: the car goes there instead.
-    nav().rideTo('ember-forge');
-    expect(nav().ride).toMatchObject({ from: 'workshop', to: 'ember-forge', seq: 1 });
-    nav().arrive();
-    expect(nav().floor).toBe('ember-forge');
-    expect(nav().arrivalSeq).toBe(1);
-    // Another floor after arrival, while the doors open: a new ride from here.
-    nav().rideTo('greenhouse');
-    expect(nav().ride).toMatchObject({ from: 'ember-forge', to: 'greenhouse', seq: 2 });
-    nav().arrive();
     expect(nav().floor).toBe('greenhouse');
+    expect(nav().arrivalSeq).toBe(1);
+    expect(nav().ride).toEqual({ from: 'workshop', to: 'greenhouse', seq: 1 });
+    // Another floor mid-ride: a new ride from here.
+    nav().rideTo('ember-forge');
+    expect(nav().floor).toBe('ember-forge');
+    expect(nav().ride).toEqual({ from: 'greenhouse', to: 'ember-forge', seq: 2 });
     nav().finishRide();
     expect(nav().ride).toBeNull();
   });
@@ -66,27 +60,24 @@ describe('LiftRide', () => {
     vi.useRealTimers();
   });
 
-  it('shuts the doors, counts the floors, arrives, and opens again', () => {
+  it('shows shut doors over the new floor, counts the levels, and opens again', () => {
     render(<LiftRide />);
     expect(screen.queryByTestId('lift-ride')).not.toBeInTheDocument();
     act(() => {
       navigationStore.getState().rideTo('night-studio');
     });
     const overlay = screen.getByTestId('lift-ride');
+    // Shut from the first frame, already on the new floor.
+    expect(overlay).toHaveAttribute('data-phase', 'moving');
+    expect(navigationStore.getState().floor).toBe('night-studio');
     act(() => {
-      vi.advanceTimersByTime(20);
-    });
-    expect(overlay).toHaveAttribute('data-phase', 'closing');
-    act(() => {
-      vi.advanceTimersByTime(DOOR_MS + FLOOR_MS);
+      vi.advanceTimersByTime(FLOOR_MS + 20);
     });
     expect(overlay).toHaveAttribute('data-phase', 'moving');
     expect(overlay).toHaveTextContent('2');
-    expect(navigationStore.getState().floor).toBe('workshop');
     act(() => {
       vi.advanceTimersByTime(FLOOR_MS);
     });
-    expect(navigationStore.getState().floor).toBe('night-studio');
     expect(overlay).toHaveAttribute('data-phase', 'opening');
     expect(overlay).toHaveTextContent('3');
     act(() => {
