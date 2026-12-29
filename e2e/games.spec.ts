@@ -34,3 +34,24 @@ test('paper toss: walk up to the bin, play, throw, and leave', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 });
+
+test('darts: step up to the oche, throw a round, and see it scored', async ({ page }) => {
+  await spawnAt(page, 9.2, -1.4, -Math.PI / 2);
+  await page.goto('/?seed=3');
+  await expect(page.locator('[data-shell-status="ready"]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.interact-hint')).toContainText('Darts', { timeout: 20_000 });
+
+  await page.keyboard.press('KeyE');
+  const dialog = page.getByRole('dialog', { name: 'Darts' });
+  await dialog.getByRole('button', { name: 'Play' }).click();
+  const box = await page.getByTestId('game-canvas').boundingBox();
+  if (!box) throw new Error('no game canvas');
+  for (let i = 0; i < 3; i++) {
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(600);
+    await page.mouse.up();
+    await expect(dialog.getByText(/^Darts \d/)).toHaveText(`Darts ${String(i === 2 ? 3 : 2 - i)}`, { timeout: 10_000 });
+  }
+  await expect(dialog.locator('.game-message')).toContainText('Round 1');
+});
