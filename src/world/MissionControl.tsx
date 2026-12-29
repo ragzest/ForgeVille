@@ -19,6 +19,29 @@ import { RoomShell } from './Shell.tsx';
 import { Solid } from './Solid.tsx';
 import { usePaintedTexture } from './useTexture.ts';
 import { STATUS_TARGET } from '../features/mission-control/missionControl.ts';
+import { MeshStandardMaterial } from 'three';
+import { SURFACE_SETS, surfaceMaps, tint } from './textures.ts';
+
+let stoneFloor: MeshStandardMaterial | null = null;
+/**
+ * Dark polished stone for the ground floor (photos 3 and 4): the concrete
+ * set's grain under a deep grey, low roughness so it picks up soft
+ * reflections from the environment. One plane, laid 2 mm over the shared
+ * floor and under every rug.
+ */
+function polishedStone(): MeshStandardMaterial {
+  if (stoneFloor) return stoneFloor;
+  const maps = surfaceMaps(SURFACE_SETS.concrete, FLOOR.width / 1.6, FLOOR.depth / 1.6);
+  stoneFloor = new MeshStandardMaterial({
+    color: maps.map ? tint('#45464A') : '#3C3D40',
+    map: maps.map,
+    normalMap: maps.normalMap,
+    roughness: 0.26,
+    metalness: 0.05,
+    envMapIntensity: 1.2,
+  });
+  return stoneFloor;
+}
 
 /**
  * The ground floor: mission control for the CEO and the owner. The video wall
@@ -245,6 +268,7 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
   return (
     <group name="mission-control">
       <RoomShell zones={false} />
+      <mesh geometry={GEOMETRIES.plane} material={polishedStone()} rotation-x={-Math.PI / 2} position-y={0.002} scale={[FLOOR.width, FLOOR.depth, 1]} receiveShadow />
       <PottedPlants spots={PLANTS} potColor={MISSION_POT} />
       <ColorRugs rugs={MISSION_RUGS} />
       <PottedPlants spots={BED_PLANTS} potColor={MISSION_POT} lift={0.2} />

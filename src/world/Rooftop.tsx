@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, InstancedMesh, Matrix4, Quaternion, Vector3, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, type Mesh, type Texture } from 'three';
 import { LiftBank } from './Architecture.tsx';
+import { Cove } from './CoveStrip.tsx';
 import { assetUrl } from './assets.ts';
 import { InstancedModel } from './InstancedModel.tsx';
 import { byModel } from './lounge.ts';
@@ -115,9 +116,9 @@ const ripples = rippleTexture();
 
 const ROOF_MATERIALS = {
   deck: new MeshStandardMaterial({ color: '#ffffff', map: deckTexture(), roughness: 0.75, metalness: 0 }),
-  stone: surface('#d9d4cb', 'satin'),
+  stone: surface('#8E8A85', 'satin'),
   darkStone: surface('#3a3c40', 'satin'),
-  concrete: surface('#b9b6b0', 'matte'),
+  concrete: surface('#3A3B3E', 'matte'),
   facade: surface('#5d6670', 'satin'),
   poolTile: surface('#7cc8de', 'gloss'),
   water: new MeshPhysicalMaterial({
@@ -133,11 +134,12 @@ const ROOF_MATERIALS = {
   }),
   glass: new MeshPhysicalMaterial({ color: '#dfeef2', roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false }),
   aluminium: surface('#9aa0a6', 'metal'),
-  frame: surface('#2f3236', 'metal'),
-  cushion: surface('#efeae1', 'fabric'),
-  sofa: surface('#c9c2b5', 'fabric'),
-  canopy: surface('#f4efe6', 'fabric'),
+  frame: surface('#151619', 'satin'),
+  cushion: surface('#9C8670', 'fabric'),
+  sofa: surface('#71818D', 'fabric'),
+  canopy: surface('#B59C82', 'fabric'),
   teak: surface('#8a6440', 'satin'),
+  walnut: surface('#6B4A33', 'satin'),
   leaf: surface('#4f7a3d', 'matte'),
   leafDark: surface('#36592b', 'matte'),
   soil: surface('#3b2f25', 'matte'),
@@ -218,9 +220,27 @@ function LiftCore() {
       <Solid material={ROOF_MATERIALS.concrete} position={[maxX + t / 2, height / 2, (z0 + back) / 2]} scale={[t, height, back - z0]} />
       <Solid material={ROOF_MATERIALS.concrete} position={[(minX + maxX) / 2, height / 2, back + t / 2]} scale={[maxX - minX + 2 * t, height, t]} />
       <Solid material={ROOF_MATERIALS.darkStone} position={[(minX + maxX) / 2, height + 0.08, (z0 + back) / 2]} scale={[maxX - minX + 2 * t + 0.3, 0.16, back - z0 + 0.4]} />
+      {/* Walnut slats over the core's face, above the doors and on the piers either side, with a warm strip at the head. */}
+      {coreSlats(minX, maxX, height, z0 - 0.035).map((p, i) => (
+        <Solid key={i} material={ROOF_MATERIALS.walnut} position={p.position} scale={p.scale} castShadow={false} />
+      ))}
+      <Cove position={[(minX + maxX) / 2, height - 0.06, z0 - 0.07]} length={maxX - minX} rotationY={Math.PI} wash={0.9} strength={0.3} />
       <LiftBank />
     </group>
   );
+}
+
+/** Vertical slats across the core's front, skipping the lift door openings (with their frames). */
+function coreSlats(minX: number, maxX: number, height: number, z: number): { position: Vec3; scale: Vec3 }[] {
+  const pitch = 0.09;
+  const out: { position: Vec3; scale: Vec3 }[] = [];
+  const doors = LIFT_DOORS_X.map((x) => [x - LIFT_DOOR.width / 2 - 0.12, x + LIFT_DOOR.width / 2 + 0.12] as const);
+  for (let x = minX + 0.03; x <= maxX - 0.03; x += pitch) {
+    const inDoor = doors.some(([a, b]) => x > a && x < b);
+    const bottom = inDoor ? LIFT_DOOR.height + 0.12 : 0;
+    out.push({ position: [x, (bottom + height) / 2, z], scale: [0.04, height - bottom, 0.045] });
+  }
+  return out;
 }
 
 /** Raised infinity pool: tiled basin, stone coping on three sides, water to the brim on the city side. */
@@ -247,6 +267,11 @@ function InfinityPool() {
       {/* Overflow trough beyond the vanishing edge, dark so the water seems to fall away. */}
       <Solid material={ROOF_MATERIALS.darkStone} position={[center.x, 0.12, north - 0.25]} scale={[width + 2 * c, 0.24, 0.3]} castShadow={false} />
       <mesh ref={water} geometry={GEOMETRIES.plane} material={ROOF_MATERIALS.water} rotation-x={-Math.PI / 2} position={[center.x, rim - 0.02, center.z - 0.02]} scale={[width, depth + 0.06, 1]} />
+      {/* Hidden warm light: a strip under the coping's lip on the deck side, washing down the stone. */}
+      <Cove position={[center.x, rim - 0.04, center.z + depth / 2 + c + 0.004]} length={width + 2 * c - 0.1} wash={rim - 0.08} strength={0.35} />
+      {[-1, 1].map((sx) => (
+        <Cove key={sx} position={[center.x + sx * (width / 2 + c + 0.004), rim - 0.04, center.z]} length={depth - 0.1} rotationY={(sx * Math.PI) / 2} wash={rim - 0.08} strength={0.35} />
+      ))}
       {/* Underwater lights, on with the lamps. */}
       {sky.lampsOn &&
         [-5, -1, 3].map((dx) => (
@@ -292,17 +317,21 @@ function Lounge() {
   const s = LOUNGE_SOFA;
   return (
     <group name="roof-lounge">
-      <Solid material={ROOF_MATERIALS.frame} {...at(s, 0, 0.18)} />
-      <Solid material={ROOF_MATERIALS.sofa} position={[s.center.x + 0.05, 0.3, s.center.z]} scale={[s.width - 0.1, 0.2, s.depth - 0.1]} />
-      <Solid material={ROOF_MATERIALS.sofa} position={[s.center.x - s.width / 2 + 0.12, 0.6, s.center.z]} scale={[0.22, 0.5, s.depth - 0.1]} />
-      {[-1, 1].map((e) => (
-        <Solid key={e} material={ROOF_MATERIALS.sofa} position={[s.center.x, 0.48, s.center.z + (e * (s.depth - 0.2)) / 2]} scale={[s.width, 0.18, 0.2]} />
+      {/* Low, deep modern sofa on a recessed black plinth, with hidden warm light under it. */}
+      <Solid material={ROOF_MATERIALS.frame} position={[s.center.x + 0.05, 0.04, s.center.z]} scale={[s.width - 0.2, 0.08, s.depth - 0.2]} castShadow={false} />
+      <Solid geometry="rounded" material={ROOF_MATERIALS.sofa} position={[s.center.x + 0.02, 0.22, s.center.z]} scale={[s.width, 0.26, s.depth]} />
+      {[-1.45, 0, 1.45].map((dz) => (
+        <Solid key={dz} geometry="rounded" material={ROOF_MATERIALS.sofa} position={[s.center.x + 0.08, 0.4, s.center.z + dz]} scale={[s.width - 0.3, 0.12, 1.38]} />
       ))}
+      <Solid geometry="rounded" material={ROOF_MATERIALS.sofa} position={[s.center.x - s.width / 2 + 0.13, 0.55, s.center.z]} scale={[0.24, 0.46, s.depth - 0.04]} />
+      <Cove position={[s.center.x + s.width / 2 - 0.08, 0.03, s.center.z]} length={s.depth - 0.3} rotationY={Math.PI / 2} wash={0} />
       {LOUNGE_CHAIRS.map((p) => (
         <group key={`${String(p.x)}:${String(p.z)}`} position={[p.x, 0, p.z]}>
-          <Solid material={ROOF_MATERIALS.frame} position={[0, 0.09, 0]} scale={[0.8, 0.18, 0.8]} />
-          <Solid material={ROOF_MATERIALS.sofa} position={[-0.05, 0.27, 0]} scale={[0.7, 0.18, 0.72]} />
-          <Solid material={ROOF_MATERIALS.sofa} position={[0.3, 0.55, 0]} scale={[0.18, 0.45, 0.78]} />
+          <Solid material={ROOF_MATERIALS.frame} position={[0, 0.03, 0]} scale={[0.64, 0.06, 0.64]} castShadow={false} />
+          <Solid geometry="rounded" material={ROOF_MATERIALS.cushion} position={[0, 0.22, 0]} scale={[0.76, 0.3, 0.76]} />
+          <Solid geometry="rounded" material={ROOF_MATERIALS.cushion} position={[0.3, 0.48, 0]} rotation={[0, 0, 0.12]} scale={[0.18, 0.44, 0.78]} />
+          <Solid geometry="rounded" material={ROOF_MATERIALS.cushion} position={[0, 0.42, -0.31]} scale={[0.66, 0.32, 0.16]} />
+          <Solid geometry="rounded" material={ROOF_MATERIALS.cushion} position={[0, 0.42, 0.31]} scale={[0.66, 0.32, 0.16]} />
         </group>
       ))}
       <Solid material={ROOF_MATERIALS.darkStone} {...at(FIRE_TABLE, 0, 0.42)} />
@@ -331,6 +360,11 @@ function Bar() {
       {[0.6, 1.0, 1.4].map((y) => (
         <Solid key={y} material={ROOF_MATERIALS.stone} position={[11.42, y, 0]} scale={[0.05, 0.02, 2.4]} castShadow={false} />
       ))}
+      {[0.6, 1.0, 1.4].map((y) => (
+        <Cove key={`c${String(y)}`} position={[11.44, y - 0.015, 0]} length={2.3} rotationY={-Math.PI / 2} wash={0.3} strength={0.25} />
+      ))}
+      {/* Hidden warm strip under the bar's stone top. */}
+      <Cove position={[BAR.center.x - BAR.width / 2 - 0.08, 0.98, BAR.center.z]} length={BAR.depth - 0.1} rotationY={-Math.PI / 2} wash={0.5} strength={0.3} />
       {BAR_STOOLS.map((p) => (
         <group key={p.z} position={[p.x, 0, p.z]}>
           <Solid geometry="cylinder" material={ROOF_MATERIALS.aluminium} position={[0, 0.38, 0]} scale={[0.05, 0.76, 0.05]} castShadow={false} />
