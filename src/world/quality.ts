@@ -187,7 +187,19 @@ export function isSoftwareRenderer(renderer: string): boolean {
 }
 
 /** The tier's pixel ratio, capped on software renderers. */
-export function effectiveDpr(dpr: TierRules['dpr'], software: boolean): number | [number, number] {
-  if (!software) return typeof dpr === 'number' ? dpr : [dpr[0], dpr[1]];
-  return SOFTWARE_DPR;
+export function effectiveDpr(dpr: TierRules['dpr'], software: boolean, phone = false): number | [number, number] {
+  if (software) return SOFTWARE_DPR;
+  if (typeof dpr === 'number') return dpr;
+  return [dpr[0], phone ? Math.min(dpr[1], PHONE_MAX_DPR) : dpr[1]];
+}
+
+/**
+ * Phones have 2.5–3.5× screens and a small GPU: past 1.5× the office costs
+ * far more than it shows, so their pixel ratio stops there.
+ */
+export const PHONE_MAX_DPR = 1.5;
+
+/** A touch-first, phone-sized screen. */
+export function isPhone(coarsePointer: boolean, screenWidth: number, screenHeight: number): boolean {
+  return coarsePointer && Math.min(screenWidth, screenHeight) < 600;
 }
