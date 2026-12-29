@@ -17,7 +17,7 @@ Each story is one small pull request, merged once its checks pass.
 | Id | Title | Status |
 | --- | --- | --- |
 | S12-01 | Physically based materials, environment light, realistic palettes, no ink outlines | done |
-| S12-02 | CC0 textures for floors, walls, and ceilings | planned |
+| S12-02 | CC0 textures for floors, rugs, desks, and ceilings | done |
 | S12-03 | Realistic furniture: desks, office chairs, monitors | planned |
 | S12-04 | Realistic people | planned |
 | S12-05 | Sky, city, and light polish | planned |
@@ -26,7 +26,7 @@ Each story is one small pull request, merged once its checks pass.
 ## Done when
 
 - No toon materials or outlines remain, and the dev audit enforces it.
-- Third-party assets are CC0 (or equally free), committed with their source in `public/assets/CREDITS.md`, and small enough to load fast.
+- Third-party assets are CC0 (or equally free), committed with their source in a `CREDITS.md` beside them, and small enough to load fast.
 - Draw calls and triangles on floor 1 are at or below the pre-E12 baseline (913 calls, 117k triangles at Medium), and the added download is recorded in each pull request.
 - Every pull request says what was measured. Software WebGL in CI cannot show real GPU frame rates.
 

@@ -123,7 +123,7 @@ function Desk({ view, index }: { view: DeskView; index: number }) {
       <Solid material={materials.wood} position={[DESK.width / 2 - 0.06, (top - 0.06) / 2, 0]} scale={[0.07, top - 0.06, DESK.depth - 0.08]} />
       <Solid material={materials.wood} position={[0, top - 0.3, -DESK.depth / 2 + 0.05]} scale={[DESK.width - 0.14, 0.4, 0.04]} castShadow={false} />
       <MonitorScreen position={[DESK_MONITOR.x, top, DESK_MONITOR.z]} model={view.screen} />
-      <Solid material={MATERIALS.bezel} position={[0, top + 0.015, 0.12]} scale={[0.46, 0.03, 0.15]} />
+      <Solid material={MATERIALS.bezel} position={[0, top + 0.012, 0.24]} scale={[0.44, 0.024, 0.14]} />
       <DeskClutter index={index} top={top} />
       {/* Light from the screen pooling on the desk. */}
       <mesh geometry={GEOMETRIES.plane} material={materials.screenPool} rotation-x={-Math.PI / 2} position={[0, top + 0.002, 0.05]} scale={[1.5, 0.9, 1]} />

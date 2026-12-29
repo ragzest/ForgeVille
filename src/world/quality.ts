@@ -101,12 +101,11 @@ export const AUTO_LOW_SECONDS = 3;
 /** Frame rate is measured over windows this long, so one slow frame does not count. */
 const SAMPLE_SECONDS = 0.5;
 /**
- * A single longer gap means the tab was hidden or the page was busy loading,
- * so it resets the watch. Two or more in a row mean the office itself renders
- * that slowly (a weak GPU, software WebGL), which is exactly when Auto should
- * step down, so a run of them counts as low frame rate.
+ * Longer gaps mean the tab was hidden or the page was busy loading; they reset
+ * the watch. A very slow machine can take over a second per frame, which is
+ * exactly when Auto should step down, so the cut-off sits well above that.
  */
-const MAX_FRAME_SECONDS = 1;
+const MAX_FRAME_SECONDS = 3;
 
 export interface FrameRateWatch {
   /**
@@ -121,35 +120,18 @@ export function createFrameRateWatch(minFps = AUTO_MIN_FPS, lowSeconds = AUTO_LO
   let sampleTime = 0;
   let sampleFrames = 0;
   let lowFor = 0;
-  let longFrames = 0;
   const reset = () => {
     sampleTime = 0;
     sampleFrames = 0;
     lowFor = 0;
-    longFrames = 0;
   };
   return {
     reset,
     frame(delta) {
-      if (!(delta > 0)) return false;
-      if (delta > MAX_FRAME_SECONDS) {
-        longFrames += 1;
-        if (longFrames === 1) {
-          // A lone gap: start over, but remember it in case the next frame is long too.
-          reset();
-          longFrames = 1;
-          return false;
-        }
-        sampleTime = 0;
-        sampleFrames = 0;
-        lowFor += delta;
-        if (lowFor >= lowSeconds) {
-          reset();
-          return true;
-        }
+      if (!(delta > 0) || delta > MAX_FRAME_SECONDS) {
+        reset();
         return false;
       }
-      longFrames = 0;
       sampleTime += delta;
       sampleFrames += 1;
       if (sampleTime < SAMPLE_SECONDS) return false;

@@ -16,7 +16,9 @@ export function PerfProbe({ auto, tier }: { auto: boolean; tier: QualityTier }) 
     watch.reset();
   }, [watch, auto, tier]);
   useFrame(({ gl }, delta) => {
-    if (auto && watch.frame(delta)) qualityStore.getState().dropAutoTier();
+    // A hidden tab is not a slow one.
+    if (document.hidden) watch.reset();
+    else if (auto && watch.frame(delta)) qualityStore.getState().dropAutoTier();
     if (PERF_READOUT) sample(delta, gl.info.render.calls, gl.info.render.triangles);
   });
   return null;
