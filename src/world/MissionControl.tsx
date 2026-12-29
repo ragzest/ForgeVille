@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Texture } from 'three';
 import { BUILDING, floorBadge, floorTitle } from './building.ts';
 import { useFloorScene } from './floorScene.ts';
@@ -9,7 +9,11 @@ import { interactProps } from './interactable.ts';
 import { FLOOR } from './layout.ts';
 import { GEOMETRIES, surface } from './materials.ts';
 import { PottedPlants } from './PottedPlants.tsx';
-import { BRAND_WALL, DIRECTORY, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
+import { assetUrl } from './assets.ts';
+import { InstancedModel } from './InstancedModel.tsx';
+import { byModel } from './lounge.ts';
+import { rugMaterial } from './materials.ts';
+import { BRAND_WALL, DIRECTORY, MISSION_MODELS, MISSION_RUGS, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { RoomShell } from './Shell.tsx';
 import { Solid } from './Solid.tsx';
@@ -205,12 +209,21 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
   const directoryTexture = usePaintedTexture(JSON.stringify(lines), () => paintDirectory(lines));
   const directoryMaterial = useMemo(() => screenMaterial(directoryTexture), [directoryTexture]);
   const handlers = useMemo(() => interactProps(STATUS_TARGET), []);
+  const models = useMemo(() => byModel(MISSION_MODELS), []);
 
   const { x, z, width, height, bottom } = VIDEO_WALL;
   return (
     <group name="mission-control">
       <RoomShell zones={false} />
       <PottedPlants spots={PLANTS} />
+      {MISSION_RUGS.map((r, i) => (
+        <mesh key={i} geometry={GEOMETRIES.plane} material={rugMaterial(floor.theme, r.width, r.depth)} rotation-x={-Math.PI / 2} position={[r.x, 0.012, r.z]} scale={[r.width, r.depth, 1]} receiveShadow />
+      ))}
+      {models.map(([model, placements]) => (
+        <Suspense key={model} fallback={null}>
+          <InstancedModel url={assetUrl('furniture', model)} placements={placements} />
+        </Suspense>
+      ))}
       {batches.map((batch) => (
         <InstancedBatch key={batch.key} batch={batch} />
       ))}
@@ -220,9 +233,9 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
         <mesh ref={glowLayerWhen(true)} geometry={GEOMETRIES.plane} material={wallMaterial} position={[x + 0.065, bottom + height / 2, z]} rotation-y={Math.PI / 2} scale={[width, height, 1]} />
       </group>
       {/* Company name behind reception, on the south wall. */}
-      <Solid material={DARK_PANEL} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.04]} scale={[BRAND_WALL.width + 0.1, BRAND_WALL.height + 0.1, 0.06]} castShadow={false} />
-      <mesh geometry={GEOMETRIES.plane} material={brandMaterial} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.075]} rotation-y={Math.PI} scale={[BRAND_WALL.width, BRAND_WALL.height, 1]} />
-      <Solid material={BRASS} position={[BRAND_WALL.x, BRAND_WALL.y - BRAND_WALL.height / 2 - 0.08, HD - 0.06]} scale={[BRAND_WALL.width + 0.1, 0.03, 0.08]} castShadow={false} />
+      <Solid material={DARK_PANEL} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.1]} scale={[BRAND_WALL.width + 0.1, BRAND_WALL.height + 0.1, 0.06]} castShadow={false} />
+      <mesh geometry={GEOMETRIES.plane} material={brandMaterial} position={[BRAND_WALL.x, BRAND_WALL.y, HD - 0.135]} rotation-y={Math.PI} scale={[BRAND_WALL.width, BRAND_WALL.height, 1]} />
+      <Solid material={BRASS} position={[BRAND_WALL.x, BRAND_WALL.y - BRAND_WALL.height / 2 - 0.08, HD - 0.12]} scale={[BRAND_WALL.width + 0.1, 0.03, 0.08]} castShadow={false} />
       {/* Building directory beside the lifts. */}
       <Solid material={BEZEL} position={[DIRECTORY.x, DIRECTORY.bottom + DIRECTORY.height / 2, HD - 0.04]} scale={[DIRECTORY.width + 0.06, DIRECTORY.height + 0.06, 0.05]} castShadow={false} />
       <mesh geometry={GEOMETRIES.plane} material={directoryMaterial} position={[DIRECTORY.x, DIRECTORY.bottom + DIRECTORY.height / 2, HD - 0.07]} rotation-y={Math.PI} scale={[DIRECTORY.width, DIRECTORY.height, 1]} />

@@ -41,9 +41,24 @@ export const PERGOLA = { minX: 8.4, maxX: 11.8, minZ: -2.4, maxZ: 2.4, height: 2
 
 /** Long planters along the south edge (either side of the lift core) and the east edge. */
 export const PLANTERS: readonly Rect[] = [
-  { center: { x: -6.5, z: 7.45 }, width: 10, depth: 0.6 },
-  { center: { x: 10.4, z: 7.45 }, width: 3, depth: 0.6 },
-  { center: { x: 11.45, z: 5 }, width: 0.6, depth: 4 },
+  { center: { x: -6.5, z: 7.45 }, width: 10, depth: 0.9 },
+  { center: { x: 10.4, z: 7.45 }, width: 3, depth: 0.9 },
+  { center: { x: 11.45, z: 5 }, width: 0.9, depth: 4 },
+];
+
+/** Outdoor dining: teak table-and-chair sets between the loungers and the lift core (Poly Haven model, 0.78 × 1.83 m). */
+export const DINING_SETS: readonly Point2[] = [-4.2, -1.6, 1.0].map((x) => ({ x, z: 3.9 }));
+export const DINING_SET = { width: 0.9, depth: 1.95 } as const;
+
+/** Big potted plants on the deck: by the lounge, the bar and the dining sets. */
+export const ROOF_PLANTS: readonly Point2[] = [
+  { x: -11.3, z: 0.4 },
+  { x: -11.3, z: 6.2 },
+  { x: -6.0, z: 3.9 },
+  { x: 2.8, z: 3.9 },
+  { x: 11.4, z: 2.9 },
+  { x: 11.4, z: -2.9 },
+  { x: 11.4, z: -6.0 },
 ];
 
 /** String lights over the deck: from post to post, lit at night. */
@@ -86,5 +101,7 @@ export function rooftopColliders(): Box2[] {
     box(FIRE_TABLE),
     box(BAR),
     ...PLANTERS.map((p) => box(p)),
+    ...DINING_SETS.map((p) => box({ center: p, ...DINING_SET })),
+    ...ROOF_PLANTS.map((p) => box({ center: p, width: 0.6, depth: 0.6 })),
   ];
 }

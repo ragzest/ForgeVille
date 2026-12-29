@@ -1,7 +1,13 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
-import { CanvasTexture, InstancedMesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, type Mesh, type Texture } from 'three';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
+import { CanvasTexture, InstancedMesh, Matrix4, Quaternion, Vector3, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, type Mesh, type Texture } from 'three';
 import { LiftBank } from './Architecture.tsx';
+import { assetUrl } from './assets.ts';
+import { InstancedModel } from './InstancedModel.tsx';
+import { byModel } from './lounge.ts';
+import { PottedPlants } from './PottedPlants.tsx';
+import { PLANT_MODELS } from './plants.ts';
+import { useSceneQuality } from './qualityContext.ts';
 import { STOREY_HEIGHT } from './building.ts';
 import { useFloorScene } from './floorScene.ts';
 import { glowLayerWhen } from './glow.ts';
@@ -18,7 +24,9 @@ import {
   LOUNGERS,
   PARASOLS,
   PERGOLA,
+  DINING_SETS,
   PLANTERS,
+  ROOF_PLANTS,
   POOL,
   POOL_COPING,
   STRING_LIGHTS,
@@ -343,31 +351,49 @@ function Bar() {
   );
 }
 
-/** Long planters of ornamental grasses and shrubs. */
+const UP_AXIS = new Vector3(0, 1, 0);
+
+/** How far a plant's pot sinks into a planter, so only the foliage shows above the soil. */
+const POT_SINK = 0.55;
+
+/** Long stone planters, densely planted with the real potted-plant models, their pots hidden in the soil. */
 function Planters() {
+  const { tier } = useSceneQuality();
+  const byModel = useMemo(() => {
+    const out: Matrix4[][] = [[], []];
+    let n = 0;
+    for (const p of PLANTERS) {
+      const along = p.width > p.depth;
+      const length = Math.max(p.width, p.depth);
+      const count = Math.max(2, Math.round(length / 0.42));
+      for (let t = 0; t < count; t++) {
+        const u = -length / 2 + ((t + 0.5) * length) / count;
+        const jitter = Math.sin(n * 12.9898) * 0.02;
+        const model = n % 2 === 0 ? 0 : 1;
+        const scale = model === 0 ? 1.05 + (Math.sin(n * 7.1) + 1) * 0.1 : 1.2 + (Math.sin(n * 3.3) + 1) * 0.1;
+        const x = along ? p.center.x + u : p.center.x + jitter;
+        const z = along ? p.center.z + jitter : p.center.z + u;
+        out[model]?.push(
+          new Matrix4().compose(new Vector3(x, 0.56 - POT_SINK * scale, z), new Quaternion().setFromAxisAngle(UP_AXIS, n * 2.399), new Vector3(scale, scale, scale)),
+        );
+        n++;
+      }
+    }
+    return out;
+  }, []);
   return (
     <group name="planters">
-      {PLANTERS.map((p, i) => {
-        const along = p.width > p.depth;
-        const length = Math.max(p.width, p.depth);
-        const tufts = Math.max(2, Math.round(length / 0.55));
-        return (
-          <group key={i}>
-            <Solid material={ROOF_MATERIALS.darkStone} {...at(p, 0, 0.55)} />
-            <Solid material={ROOF_MATERIALS.soil} position={[p.center.x, 0.56, p.center.z]} scale={[p.width - 0.08, 0.02, p.depth - 0.08]} castShadow={false} />
-            {Array.from({ length: tufts }, (_, t) => {
-              const u = -length / 2 + ((t + 0.5) * length) / tufts;
-              const jitter = Math.sin(t * 12.9898 + i) * 0.08;
-              const h = 0.45 + ((Math.sin(t * 78.233 + i) * 43758.5453) % 1 + 1) * 0.15;
-              const x = along ? p.center.x + u : p.center.x + jitter;
-              const z = along ? p.center.z + jitter : p.center.z + u;
-              return (
-                <Solid key={t} geometry="blob" material={t % 3 === 0 ? ROOF_MATERIALS.leafDark : ROOF_MATERIALS.leaf} position={[x, 0.56 + h / 2, z]} scale={[0.5, h, 0.5]} />
-              );
-            })}
-          </group>
-        );
-      })}
+      {PLANTERS.map((p, i) => (
+        <group key={i}>
+          <Solid material={ROOF_MATERIALS.darkStone} {...at(p, 0, 0.55)} />
+          <Solid material={ROOF_MATERIALS.soil} position={[p.center.x, 0.56, p.center.z]} scale={[p.width - 0.08, 0.02, p.depth - 0.08]} castShadow={false} />
+        </group>
+      ))}
+      {PLANT_MODELS.map((model, m) => (
+        <Suspense key={model.id} fallback={null}>
+          <InstancedModel url={assetUrl('plants', model.id)} placements={byModel[m] ?? []} castShadow={tier === 'high'} />
+        </Suspense>
+      ))}
     </group>
   );
 }
@@ -426,6 +452,7 @@ function StringLights() {
 }
 
 export function Rooftop() {
+  const dining = useMemo(() => byModel(DINING_SETS.map((p) => ({ model: 'dining', x: p.x, z: p.z, rotationY: 0 })))[0]?.[1] ?? [], []);
   return (
     <group name="rooftop">
       <Deck />
@@ -441,6 +468,10 @@ export function Rooftop() {
       <Lounge />
       <Bar />
       <Planters />
+      <PottedPlants spots={ROOF_PLANTS} />
+      <Suspense fallback={null}>
+        <InstancedModel url={assetUrl('furniture', 'outdoor_table_chair_set_01')} placements={dining} />
+      </Suspense>
       <StringLights />
     </group>
   );
