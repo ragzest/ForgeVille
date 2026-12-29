@@ -110,9 +110,19 @@ async function buildPerson(person) {
       material.setAlphaMode('MASK').setAlphaCutoff(0.4).setDoubleSided(true).setRoughnessFactor(0.7);
       continue;
     }
+    if (part === 'glasses') {
+      // Lenses and frames in one see-through map.
+      material.setBaseColorTexture(texture(doc, `${person.id}-glasses`, await webp(readTga(tex('glasses_opacity_color')), { size: 256, alpha: true })));
+      material.setAlphaMode('BLEND').setRoughnessFactor(0.15);
+      continue;
+    }
     material.setBaseColorTexture(texture(doc, `${person.id}-${part}`, await webp(readTga(tex(`${part}_color`)))));
-    material.setNormalTexture(texture(doc, `${person.id}-${part}-normal`, await webp(readTga(tex(`${part}_normal`)), { quality: 90 })));
-    material.setMetallicRoughnessTexture(texture(doc, `${person.id}-${part}-rough`, await roughnessFromSpecular(tex(`${part}_specular`))));
+    if (existsSync(tex(`${part}_normal`))) {
+      material.setNormalTexture(texture(doc, `${person.id}-${part}-normal`, await webp(readTga(tex(`${part}_normal`)), { quality: 90 })));
+    }
+    if (existsSync(tex(`${part}_specular`))) {
+      material.setMetallicRoughnessTexture(texture(doc, `${person.id}-${part}-rough`, await roughnessFromSpecular(tex(`${part}_specular`))));
+    }
   }
   for (const animation of doc.getRoot().listAnimations()) animation.dispose();
   await doc.transform(prune(), dedup(), meshopt({ encoder: MeshoptEncoder, level: 'medium' }));

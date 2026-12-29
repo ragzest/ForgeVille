@@ -26,7 +26,7 @@ export const PEOPLE: readonly PersonAsset[] = [
   { id: 'm-sweater', body: 'm' },
   { id: 'f-blouse', body: 'f' },
   { id: 'm-argyle', body: 'm' },
-  { id: 'f-hoodie', body: 'f' },
+  { id: 'f-jacket', body: 'f' },
   { id: 'm-tee', body: 'm' },
   { id: 'f-blazer', body: 'f' },
 ];
