@@ -18,7 +18,8 @@ test('paper toss: walk up to the bin, play, throw, and leave', async ({ page }) 
   await page.keyboard.press('KeyE');
   const dialog = page.getByRole('dialog', { name: 'Paper toss' });
   await dialog.getByRole('button', { name: 'Play' }).click();
-  await expect(page.getByTestId('game-score')).toHaveText('0');
+  // The game's code loads on first play; a busy dev server can take a while to serve it.
+  await expect(page.getByTestId('game-score')).toHaveText('0', { timeout: 30_000 });
 
   // Flick up from the bottom of the view.
   const box = await page.getByTestId('game-canvas').boundingBox();
@@ -44,6 +45,7 @@ test('darts: step up to the oche, throw a round, and see it scored', async ({ pa
   await page.keyboard.press('KeyE');
   const dialog = page.getByRole('dialog', { name: 'Darts' });
   await dialog.getByRole('button', { name: 'Play' }).click();
+  await expect(page.getByTestId('game-score')).toHaveText('0', { timeout: 30_000 });
   const box = await page.getByTestId('game-canvas').boundingBox();
   if (!box) throw new Error('no game canvas');
   for (let i = 0; i < 3; i++) {
@@ -65,7 +67,7 @@ test('table tennis: serve and play a point against a colleague', async ({ page }
   await page.keyboard.press('KeyE');
   const dialog = page.getByRole('dialog', { name: 'Table tennis' });
   await dialog.getByRole('button', { name: 'Play' }).click();
-  await expect(dialog).toContainText('Your serve');
+  await expect(dialog).toContainText('Your serve', { timeout: 30_000 });
   await page.keyboard.press('Space');
   // Someone wins the point within a few seconds, even if nobody plays well.
   await expect(dialog.locator('.game-message')).toContainText(/point/, { timeout: 20_000 });

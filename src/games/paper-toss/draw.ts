@@ -1,3 +1,7 @@
+import concrete from '../../world/textures/concrete_albedo.webp';
+import woodFloor from '../../world/textures/wood-floor_albedo.webp';
+import { createBackdrop, loadedImage, texturedPlane, texturedRect } from '../photo.ts';
+import { paintGlazing } from '../scenery.ts';
 import { BALL_RADIUS, BIN, HAND, type Setup, type Vec3 } from './logic.ts';
 
 /**
@@ -10,6 +14,10 @@ const CAMERA = { x: 0, y: 1.55, z: -1.4, pitch: 0.15, fov: (52 * Math.PI) / 180 
 const COS = Math.cos(CAMERA.pitch);
 const SIN = Math.sin(CAMERA.pitch);
 const FAR_WALL = 9;
+
+// Start fetching the photographic surfaces as soon as the game's code loads.
+loadedImage(woodFloor);
+loadedImage(concrete);
 
 export interface View {
   readonly width: number;
@@ -53,6 +61,16 @@ function drawRoom(ctx: CanvasRenderingContext2D, view: View) {
   wall.addColorStop(1, '#c9c4ba');
   ctx.fillStyle = wall;
   ctx.fillRect(0, 0, w, wallFoot.y + 1);
+  // Fine plaster grain from the concrete scan, barely tinted.
+  const plaster = loadedImage(concrete);
+  if (plaster) {
+    texturedRect(ctx, plaster, 0, wallTop.y, w, wallFoot.y - wallTop.y + 1, 420, '#dcd8cf');
+    // Paint over it, so only a hint of the grain shows through.
+    ctx.globalAlpha = 0.82;
+    ctx.fillStyle = wall;
+    ctx.fillRect(0, wallTop.y, w, wallFoot.y - wallTop.y + 1);
+    ctx.globalAlpha = 1;
+  }
   // Ceiling band with a strip light.
   ctx.fillStyle = '#ecebe6';
   ctx.fillRect(0, 0, w, Math.max(0, wallTop.y));
@@ -60,50 +78,7 @@ function drawRoom(ctx: CanvasRenderingContext2D, view: View) {
   ctx.fillStyle = 'rgba(255,252,240,0.95)';
   ctx.fillRect(lamp.x - lamp.scale * 0.8, lamp.y - 3, lamp.scale * 1.6, 6);
 
-  // Two windows on the far wall with a city sky.
-  for (const cx of [-2.2, 2.2]) {
-    poly(ctx, view, [
-      { x: cx - 1.3, y: 2.45, z: FAR_WALL },
-      { x: cx + 1.3, y: 2.45, z: FAR_WALL },
-      { x: cx + 1.3, y: 0.85, z: FAR_WALL },
-      { x: cx - 1.3, y: 0.85, z: FAR_WALL },
-    ]);
-    const top = project(view, { x: cx, y: 2.45, z: FAR_WALL });
-    const bottom = project(view, { x: cx, y: 0.85, z: FAR_WALL });
-    const sky = ctx.createLinearGradient(0, top.y, 0, bottom.y);
-    sky.addColorStop(0, '#8fb7da');
-    sky.addColorStop(0.7, '#cfe0ea');
-    sky.addColorStop(1, '#e9e4d8');
-    ctx.fillStyle = sky;
-    ctx.fill();
-    // Distant towers.
-    ctx.fillStyle = 'rgba(96,112,128,0.55)';
-    for (let i = 0; i < 6; i++) {
-      const bx = cx - 1.2 + i * 0.45;
-      const bh = 0.25 + ((i * 37 + Math.round(cx * 10)) % 7) * 0.08;
-      poly(ctx, view, [
-        { x: bx, y: 0.85 + bh, z: FAR_WALL },
-        { x: bx + 0.32, y: 0.85 + bh, z: FAR_WALL },
-        { x: bx + 0.32, y: 0.85, z: FAR_WALL },
-        { x: bx, y: 0.85, z: FAR_WALL },
-      ]);
-      ctx.fill();
-    }
-    ctx.lineWidth = Math.max(2, top.scale * 0.05);
-    ctx.strokeStyle = '#3b3f44';
-    poly(ctx, view, [
-      { x: cx - 1.3, y: 2.45, z: FAR_WALL },
-      { x: cx + 1.3, y: 2.45, z: FAR_WALL },
-      { x: cx + 1.3, y: 0.85, z: FAR_WALL },
-      { x: cx - 1.3, y: 0.85, z: FAR_WALL },
-    ]);
-    ctx.stroke();
-    const mid = project(view, { x: cx, y: 0, z: FAR_WALL });
-    ctx.beginPath();
-    ctx.moveTo(mid.x, top.y);
-    ctx.lineTo(mid.x, bottom.y);
-    ctx.stroke();
-  }
+  paintGlazing(ctx, (p) => project(view, p), { x0: -6, x1: 6, z: FAR_WALL, bottom: 0.12, top: 2.75 });
 
   // Oak floor running away from the camera.
   poly(ctx, view, [
@@ -118,28 +93,41 @@ function drawRoom(ctx: CanvasRenderingContext2D, view: View) {
   floor.addColorStop(1, '#c29a6e');
   ctx.fillStyle = floor;
   ctx.fill();
+  const wood = loadedImage(woodFloor);
+  if (wood) {
+    // The office's own oak laminate, laid in perspective.
+    texturedPlane(ctx, (p) => project(view, p), wood, { x0: -12, x1: 12, z0: -1.2, z1: FAR_WALL, y: 0 }, 1.7, '#c79b6d');
+    poly(ctx, view, [
+      { x: -40, y: 0, z: -1.2 },
+      { x: 40, y: 0, z: -1.2 },
+      { x: 40, y: 0, z: FAR_WALL },
+      { x: -40, y: 0, z: FAR_WALL },
+    ]);
+  }
   ctx.save();
   ctx.clip();
-  ctx.strokeStyle = 'rgba(70,45,25,0.22)';
-  ctx.lineWidth = 1;
-  for (let x = -12; x <= 12; x += 0.2) {
-    const a = project(view, { x, y: 0, z: -1.2 });
-    const b = project(view, { x, y: 0, z: FAR_WALL });
-    ctx.beginPath();
-    ctx.moveTo(a.x, a.y);
-    ctx.lineTo(b.x, b.y);
-    ctx.stroke();
-  }
-  // Staggered plank ends.
-  for (let z = -1.2; z < FAR_WALL; z += 1.2) {
-    for (let x = -12; x < 12; x += 0.2) {
-      const zz = z + ((Math.round(x * 5) * 7) % 6) * 0.2;
-      const a = project(view, { x, y: 0, z: zz });
-      const b = project(view, { x: x + 0.2, y: 0, z: zz });
+  if (!wood) {
+    ctx.strokeStyle = 'rgba(70,45,25,0.22)';
+    ctx.lineWidth = 1;
+    for (let x = -12; x <= 12; x += 0.2) {
+      const a = project(view, { x, y: 0, z: -1.2 });
+      const b = project(view, { x, y: 0, z: FAR_WALL });
       ctx.beginPath();
       ctx.moveTo(a.x, a.y);
       ctx.lineTo(b.x, b.y);
       ctx.stroke();
+    }
+    // Staggered plank ends.
+    for (let z = -1.2; z < FAR_WALL; z += 1.2) {
+      for (let x = -12; x < 12; x += 0.2) {
+        const zz = z + ((Math.round(x * 5) * 7) % 6) * 0.2;
+        const a = project(view, { x, y: 0, z: zz });
+        const b = project(view, { x: x + 0.2, y: 0, z: zz });
+        ctx.beginPath();
+        ctx.moveTo(a.x, a.y);
+        ctx.lineTo(b.x, b.y);
+        ctx.stroke();
+      }
     }
   }
   // Soft pool of light from the ceiling.
@@ -336,9 +324,14 @@ export interface Frame {
   readonly time: number;
 }
 
+/** The room never changes during a game, so it is painted once per size. */
+const backdrop = createBackdrop((ctx, width, height) => {
+  drawRoom(ctx, { width, height });
+});
+
 export function drawScene(ctx: CanvasRenderingContext2D, view: View, frame: Frame) {
   const { setup, ball, guide, time } = frame;
-  drawRoom(ctx, view);
+  backdrop(ctx, view.width, view.height, `${loadedImage(woodFloor) ? 'wood' : ''}|${loadedImage(concrete) ? 'plaster' : ''}`);
   drawFan(ctx, view, setup, time);
   const ballInside = ball !== null && ball.y < BIN.height && Math.hypot(ball.x - setup.binX, ball.z - setup.distance) < BIN.radius;
   const ballBehind = ball !== null && ball.z > setup.distance;
