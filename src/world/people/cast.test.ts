@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ErrandFrame } from '../characters/errands.ts';
 import { presenceLook } from '../characters/presentation.ts';
 import { activityFor, IDLE_MOODS, MEETING_MOODS, PEOPLE, personFor, SEATED_CLIPS, seatedIdleClip } from './cast.ts';
-import { typingBurst, typingPose, TYPING_BONES } from './typing.ts';
+import { KEYBOARD_POSE, typingBurst, typingPose, TYPING_BONES } from './typing.ts';
 
 const calm = { celebrating: false, reducedMotion: false };
 const frame = (stage: ErrandFrame['stage'], kind: ErrandFrame['kind'] = 'coffee'): ErrandFrame => ({
@@ -62,6 +62,16 @@ describe('activityFor', () => {
 });
 
 describe('typing', () => {
+  it('opens both hands out to the keyboard, mirrored left and right', () => {
+    const turn = (bone: string) => KEYBOARD_POSE.find((p) => p.bone === bone);
+    for (const p of KEYBOARD_POSE.filter((q) => q.bone.includes('_L_'))) {
+      const other = turn(p.bone.replace('_L_', '_R_'));
+      expect(other?.y).toBeCloseTo(-p.y, 6);
+      expect(other?.x).toBeCloseTo(p.x, 6);
+    }
+    expect(Math.abs(turn('Bip01_L_Forearm')?.y ?? 0)).toBeGreaterThan(0.1);
+  });
+
   it('pauses between bursts of keys', () => {
     const samples = Array.from({ length: 400 }, (_, i) => typingBurst(i * 0.05));
     expect(samples).toContain(true);

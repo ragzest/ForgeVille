@@ -33,3 +33,20 @@ export function typingPose(bone: string, t: number): number {
   const tip = bone.length > `Bip01_L_Finger${digit}`.length ? 0.6 : 1;
   return strike * 0.32 * tip;
 }
+
+/**
+ * The seated clip rests the hands clasped together; typing opens them out to
+ * the keyboard: the forearms swing apart, the hands turn in, palms down, and
+ * the fingers uncurl over the keys. Turns about each bone's own x and y axes,
+ * in radians; left and right mirror.
+ */
+export const KEYBOARD_POSE: readonly { readonly bone: string; readonly x: number; readonly y: number }[] = [
+  { bone: 'Bip01_L_Forearm', x: 0, y: -0.25 },
+  { bone: 'Bip01_R_Forearm', x: 0, y: 0.25 },
+  { bone: 'Bip01_L_Hand', x: 0, y: 0.3 },
+  { bone: 'Bip01_R_Hand', x: 0, y: -0.3 },
+  ...TYPING_BONES.filter((b) => b.includes('Finger')).map((bone) => ({ bone, x: -0.5, y: 0 })),
+];
+
+/** Seconds to move the hands onto or off the keyboard. */
+export const KEYBOARD_REACH = 0.5;
