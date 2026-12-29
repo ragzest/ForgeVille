@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { interactionStore } from '../../store/interaction.ts';
 import { isKeyCaptureTarget } from '../../world/player/input.ts';
+import { isGameId } from '../../games/catalog.ts';
 import { escapeClosesPanel } from './escape.ts';
 
 /**
@@ -17,7 +18,8 @@ export function useInteractionKeys(): void {
       if (e.repeat) return;
       const store = interactionStore.getState();
       if (e.code === 'KeyE') {
-        if (isKeyCaptureTarget(document.activeElement) || !store.focused) return;
+        // A mini-game keeps the keyboard; E must not reopen and reset it.
+        if (isKeyCaptureTarget(document.activeElement) || !store.focused || isGameId(store.open?.id ?? '')) return;
         store.activate(store.focused);
       } else if (e.code === 'Escape') {
         const locked = document.pointerLockElement !== null;

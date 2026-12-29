@@ -1,4 +1,5 @@
-import { Fragment, type ReactNode } from 'react';
+import { Fragment, lazy, Suspense, type ReactNode } from 'react';
+import { isGameId } from '../../games/catalog.ts';
 import { useWorkflow } from '../../store/context.ts';
 import { useInteraction } from '../../store/interaction.ts';
 import { BoardPanel } from '../board/BoardPanel.tsx';
@@ -11,6 +12,11 @@ import { DeskPanel } from '../desks/DeskPanel.tsx';
 import { MissionControlPanel } from '../mission-control/MissionControlPanel.tsx';
 import { STATUS_TARGET } from '../mission-control/missionControl.ts';
 import { agentIdFromDesk } from '../desks/deskDetails.ts';
+import { ProjectsPanel } from '../projects/ProjectsPanel.tsx';
+import { PROJECTS_TARGET } from '../projects/projectsText.ts';
+
+/** Mini-games load on first play, so the office does not download them up front. */
+const GamePanel = lazy(() => import('../../games/GamePanel.tsx'));
 
 const COMING_IN: Readonly<Record<string, string>> = {
   reception: 'Project overview arrives with the vertical slice (E09).',
@@ -48,6 +54,13 @@ export function InteractionPanel() {
   if (!open) return null;
   const agentId = agentIdFromDesk(open.id);
   if (agentId !== null) return <DeskRoute agentId={agentId} title={open.label} />;
+  if (isGameId(open.id)) {
+    return (
+      <Suspense fallback={null}>
+        <GamePanel key={open.id} id={open.id} />
+      </Suspense>
+    );
+  }
   if (open.id === 'elevator') return <ElevatorPanel title={open.label} />;
   if (open.id === 'board') {
     return (
@@ -64,6 +77,7 @@ export function InteractionPanel() {
     );
   }
   if (open.id === STATUS_TARGET.id) return <MissionControlPanel />;
+  if (open.id === PROJECTS_TARGET.id) return <ProjectsPanel />;
   const kind = open.id;
 
   return (

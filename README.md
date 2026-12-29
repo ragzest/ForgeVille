@@ -103,6 +103,14 @@ The office is lived in, but none of it is workflow. Idle agents get up now and t
 | ![Floor 3, Night Studio](docs/screenshots/floors/3-night-studio.png) | ![Floor 4, Ember Forge](docs/screenshots/floors/4-ember-forge.png) |
 | Floor 3 · Night Studio | Floor 4 · Ember Forge |
 
+## Projects and GitHub
+
+Press **Projects** in the header to create a project and connect its GitHub repository (`owner/name` or a github.com link). Each project gets its own floor, from floor 1 up; the ground floor is mission control. Projects are saved in this browser's local storage.
+
+A connected repository's issues and pull requests are read from GitHub's REST API, straight from the browser, and refreshed every one to a few minutes while the tab is open. Nothing is written to GitHub. Public repositories need no token. For a private repository, or to raise GitHub's anonymous limit of 60 requests an hour, paste a fine-grained, read-only token under **GitHub access**; it stays in this browser only.
+
+While you have no projects, the office shows the simulated demo below. Once you create one, the Projects panel shows only your real data. Views read both through `OfficeState` (`src/office/officeState.ts`).
+
 ## Demo scenarios
 
 Each scenario is deterministic data plus a fixed event log, not random timers.

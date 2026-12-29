@@ -116,6 +116,7 @@ pre {
 }
 
 .sim-tag,
+.live-tag,
 .mock-label {
   display: inline-block;
   padding: 0.05rem 0.5rem;
@@ -2066,4 +2067,189 @@ kbd {
   .quality-toast {
     animation: none;
   }
+}
+
+/* ---------------------------------------------------------------- projects */
+
+.panel.projects-panel {
+  width: min(30rem, calc(100vw - 2rem));
+}
+
+.btn.btn-quiet {
+  background: var(--fv-paper);
+  color: var(--fv-ink);
+}
+
+.btn.btn-danger {
+  background: var(--fv-amber-soft);
+  color: var(--fv-ink);
+}
+
+.project-list {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.project-row {
+  padding: 0.7rem 0.8rem;
+  border: var(--fv-border) solid var(--fv-ink);
+  border-radius: var(--fv-radius);
+}
+
+.project-row-head {
+  display: flex;
+  gap: 0.75rem;
+  align-items: flex-start;
+}
+
+.project-row-copy {
+  display: grid;
+  gap: 0.15rem;
+  min-width: 0;
+}
+
+.project-repo {
+  font: 500 0.85rem/1.3 var(--fv-mono);
+  color: var(--fv-accent-deep);
+  overflow-wrap: anywhere;
+}
+
+.project-sync {
+  font-size: 0.85rem;
+  color: var(--fv-ink-soft);
+}
+
+.project-sync.is-error,
+.project-error {
+  color: #a3361f;
+  font-weight: 600;
+}
+
+.project-form {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.6rem 0;
+}
+
+.project-form label {
+  font-weight: 600;
+  font-size: 0.88rem;
+}
+
+.project-form input,
+.project-token input {
+  font: 500 0.95rem/1.3 var(--fv-font);
+  padding: 0.45rem 0.6rem;
+  border-radius: 10px;
+  border: var(--fv-border) solid var(--fv-ink);
+  background: #fff;
+  color: var(--fv-ink);
+  min-width: 0;
+}
+
+.project-form input[aria-invalid='true'] {
+  border-color: #a3361f;
+}
+
+.project-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.6rem;
+}
+
+.project-actions input {
+  flex: 1 1 12rem;
+}
+
+.project-board {
+  margin-top: 0.6rem;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.project-column h4 {
+  margin: 0.3rem 0;
+  font-size: 0.9rem;
+}
+
+.project-column ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.3rem;
+}
+
+.project-card {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  background: var(--fv-accent-soft);
+  font-size: 0.88rem;
+}
+
+.project-card a {
+  color: var(--fv-ink);
+}
+
+.project-card-key {
+  font: 600 0.8rem/1 var(--fv-mono);
+  color: var(--fv-accent-deep);
+}
+
+.project-card-meta {
+  font-size: 0.78rem;
+  color: var(--fv-ink-soft);
+}
+
+.project-token {
+  margin: 1rem 0 0.5rem;
+}
+
+.project-token summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.live-tag {
+  background: #7fd8a4;
+}
+
+.portfolio-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.portfolio-table th,
+.portfolio-table td {
+  padding: 0.3rem 0.35rem;
+  border-bottom: 1px solid var(--fv-accent-soft);
+  text-align: center;
+}
+
+.portfolio-table tbody th {
+  text-align: left;
+}
+
+.portfolio-table a {
+  color: var(--fv-ink);
+}
+
+.portfolio-sync {
+  display: block;
+  font-weight: 400;
+  font-size: 0.75rem;
+  color: var(--fv-ink-soft);
+}
+
+.portfolio-table tr[data-attention='true'] .portfolio-sync,
+.portfolio-table td.is-blocked {
+  color: #a3361f;
+  font-weight: 700;
 }
