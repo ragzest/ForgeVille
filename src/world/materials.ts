@@ -127,8 +127,7 @@ function buildThemeMaterials(theme: FloorTheme) {
     /** The lift wall: a deep, muted shade of the floor's accent. */
     accentWall: surface('#' + new Color(theme.accent).lerp(new Color('#2c2e33'), 0.78).getHexString()),
     finish: {
-      slat: textured(c.deskTop, SURFACE_SETS.oakVeneer, 0.05, 2.9, 0.6),
-      backing: surface('#17181b', 'fabric'),
+      slatPanel: (width: number, height: number) => slatPanel(theme, width, height),
       felt: surface('#' + new Color(c.wall).lerp(new Color('#4b4d52'), 0.75).getHexString(), 'fabric'),
       feltAlt: surface('#' + new Color(theme.accent).lerp(new Color('#3a3d44'), 0.65).getHexString(), 'fabric'),
     },
@@ -266,6 +265,78 @@ function ceilingTiles(): CanvasTexture | null {
   tiles.repeat.set(FLOOR.width / CEILING_TILE / 2, FLOOR.depth / CEILING_TILE / 2);
   tiles.anisotropy = 8;
   return tiles;
+}
+
+/** Slat pitch in metres, and how many slats one texture repeat holds. */
+export const SLAT_PITCH = 0.075;
+const SLATS_PER_REPEAT = 8;
+const slatMaps = new Map<string, { map: CanvasTexture; normal: CanvasTexture } | null>();
+const slatPanels = new Map<string, MeshStandardMaterial>();
+
+/** Oak slats on black felt: colour and a normal map that rounds each slat's edges. */
+function slatTextures(oak: string): { map: CanvasTexture; normal: CanvasTexture } | null {
+  if (slatMaps.has(oak)) return slatMaps.get(oak) ?? null;
+  const w = 32 * SLATS_PER_REPEAT;
+  const colour = canvas2d(w, 256);
+  const normal = canvas2d(w, 4);
+  if (!colour || !normal) {
+    slatMaps.set(oak, null);
+    return null;
+  }
+  const [cc, c] = colour;
+  const [nc, n] = normal;
+  const base = new Color(oak);
+  c.fillStyle = '#141517';
+  c.fillRect(0, 0, w, 256);
+  n.fillStyle = 'rgb(128,128,255)';
+  n.fillRect(0, 0, w, 4);
+  for (let i = 0; i < SLATS_PER_REPEAT; i++) {
+    const x = i * 32 + 6;
+    // Each slat a touch lighter or darker, with fine vertical grain.
+    const tone = base.clone().multiplyScalar(0.92 + hash(i + 11) * 0.16);
+    c.fillStyle = '#' + tone.getHexString();
+    c.fillRect(x, 0, 20, 256);
+    for (let g = 0; g < 26; g++) {
+      c.fillStyle = `rgba(70,45,20,${String(0.05 + hash(i * 50 + g) * 0.08)})`;
+      c.fillRect(x + Math.floor(hash(i * 50 + g + 7) * 20), 0, 1, 256);
+    }
+    // Rounded edges: the normal tips left and right across the outer pixels.
+    n.fillStyle = 'rgb(40,128,215)';
+    n.fillRect(x, 0, 2, 4);
+    n.fillStyle = 'rgb(216,128,215)';
+    n.fillRect(x + 18, 0, 2, 4);
+  }
+  const map = new CanvasTexture(cc);
+  map.colorSpace = SRGBColorSpace;
+  const normalMap = new CanvasTexture(nc);
+  for (const t of [map, normalMap]) {
+    t.wrapS = RepeatWrapping;
+    t.wrapT = RepeatWrapping;
+    t.anisotropy = 8;
+  }
+  const maps = { map, normal: normalMap };
+  slatMaps.set(oak, maps);
+  return maps;
+}
+
+/** A slatted panel for one floor, `width` × `height` metres, slats at a steady pitch. */
+function slatPanel(theme: FloorTheme, width: number, height: number): MeshStandardMaterial {
+  const key = `${theme.id}|${width.toFixed(2)}|${height.toFixed(2)}`;
+  let material = slatPanels.get(key);
+  if (!material) {
+    const maps = slatTextures(theme.scene.deskTop);
+    if (!maps) material = new MeshStandardMaterial({ color: theme.scene.deskTop, roughness: 0.6 });
+    else {
+      const repeat = width / (SLAT_PITCH * SLATS_PER_REPEAT);
+      const map = maps.map.clone();
+      const normalMap = maps.normal.clone();
+      map.repeat.set(repeat, 1);
+      normalMap.repeat.set(repeat, 1);
+      material = new MeshStandardMaterial({ map, normalMap, roughness: 0.62, metalness: 0 });
+    }
+    slatPanels.set(key, material);
+  }
+  return material;
 }
 
 let grille: CanvasTexture | null | undefined;

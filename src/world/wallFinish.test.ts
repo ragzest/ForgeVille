@@ -3,17 +3,16 @@ import { describe, expect, it } from 'vitest';
 import { FINISH_DEPTH, finishParts, type WallBox } from './wallFinish.ts';
 
 const box: WallBox = (along, y, out, size) => ({ position: [along, y, out], scale: size });
-const m = { slat: new MeshBasicMaterial(), backing: new MeshBasicMaterial(), felt: new MeshBasicMaterial(), feltAlt: new MeshBasicMaterial() };
+const slat = new MeshBasicMaterial();
+const m = { slatPanel: () => slat, felt: new MeshBasicMaterial(), feltAlt: new MeshBasicMaterial() };
 
 describe('wall finishes', () => {
-  it('slats fill each stretch and stay within it', () => {
+  it('covers each slatted stretch end to end with one panel', () => {
     const parts = finishParts('west', [[-3, 1]], m, box);
-    const slats = parts.filter((p) => p.material === m.slat);
-    expect(slats.length).toBeGreaterThan(40);
-    for (const p of slats) {
-      expect(p.position?.[0]).toBeGreaterThanOrEqual(-3);
-      expect(p.position?.[0]).toBeLessThanOrEqual(1);
-    }
+    expect(parts).toHaveLength(1);
+    expect(parts[0]?.material).toBe(slat);
+    expect(parts[0]?.position?.[0]).toBe(-1);
+    expect(parts[0]?.scale?.[0]).toBe(4);
   });
 
   it('stand no further off the wall than wall art is deep', () => {

@@ -24,12 +24,12 @@ export const FINISH_DEPTH = 0.014;
 /** Skirting height; finishes start just above it. */
 export const SKIRTING = 0.1;
 
-const SLAT = { width: 0.042, pitch: 0.075, depth: FINISH_DEPTH } as const;
+const SLAT_DEPTH = FINISH_DEPTH;
 const FELT = { width: 0.6, height: 1.9, gap: 0.02, bottom: 0.8, depth: 0.012 } as const;
 
 export interface FinishMaterials {
-  readonly slat: Material;
-  readonly backing: Material;
+  /** Slats on felt for a panel this wide and tall, metres. */
+  readonly slatPanel: (width: number, height: number) => Material;
   readonly felt: Material;
   readonly feltAlt: Material;
 }
@@ -37,17 +37,15 @@ export interface FinishMaterials {
 /** A box on a wall: `along` the wall, `y` up, `out` off the inner face, sized (along, height, out). */
 export type WallBox = (along: number, y: number, out: number, size: Vec3) => { position: Vec3; scale: Vec3 };
 
-/** Vertical slats across a solid stretch, with felt behind them. */
+/**
+ * Vertical slats across a solid stretch: one panel whose texture draws the
+ * slats and the felt gaps between them. Mipmaps keep it calm at a distance,
+ * where real slat geometry would shimmer.
+ */
 function slats(m: FinishMaterials, box: WallBox, from: number, to: number): Part[] {
   const height = WALL.height - SKIRTING;
   const y = SKIRTING + height / 2;
-  const parts: Part[] = [{ material: m.backing, ...box((from + to) / 2, y, 0.001, [to - from, height, 0.002]), castShadow: false }];
-  const count = Math.floor((to - from - SLAT.width) / SLAT.pitch) + 1;
-  const start = (from + to) / 2 - ((count - 1) * SLAT.pitch) / 2;
-  for (let i = 0; i < count; i++) {
-    parts.push({ material: m.slat, ...box(start + i * SLAT.pitch, y, SLAT.depth / 2, [SLAT.width, height, SLAT.depth]), castShadow: false });
-  }
-  return parts;
+  return [{ material: m.slatPanel(to - from, height), ...box((from + to) / 2, y, SLAT_DEPTH / 2, [to - from, height, SLAT_DEPTH]), castShadow: false }];
 }
 
 /** Tall felt panels side by side, centred on the stretch; every fourth in the accent tone. */
