@@ -100,8 +100,12 @@ export const AUTO_MIN_FPS = 45;
 export const AUTO_LOW_SECONDS = 3;
 /** Frame rate is measured over windows this long, so one slow frame does not count. */
 const SAMPLE_SECONDS = 0.5;
-/** Longer gaps mean the tab was hidden or the page was busy loading; they reset the watch. */
-const MAX_FRAME_SECONDS = 1;
+/**
+ * Longer gaps mean the tab was hidden or the page was busy loading; they reset
+ * the watch. A very slow machine can take over a second per frame, which is
+ * exactly when Auto should step down, so the cut-off sits well above that.
+ */
+const MAX_FRAME_SECONDS = 3;
 
 export interface FrameRateWatch {
   /**

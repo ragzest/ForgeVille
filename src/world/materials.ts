@@ -19,6 +19,8 @@ import {
 } from 'three';
 import { COLORS } from '../ui/tokens.ts';
 import type { FloorTheme, FloorThemeId } from '../ui/themes.ts';
+import { FLOOR } from './layout.ts';
+import { SURFACE_SETS, surfaceMaps, tint, type SurfaceSet } from './textures.ts';
 
 /**
  * Shared materials and geometries. The office is physically based: every
@@ -101,24 +103,38 @@ export function themeMaterials(theme: FloorTheme): ThemeMaterials {
   return materials;
 }
 
+/**
+ * A tinted, textured surface: the set's detail maps under the theme colour.
+ * Falls back to the plain colour where textures cannot load.
+ */
+function textured(color: string, set: SurfaceSet, width: number, depth: number, roughness: number): MeshStandardMaterial {
+  const maps = surfaceMaps(set, width, depth);
+  if (!maps.map) return new MeshStandardMaterial({ color, roughness, metalness: 0 });
+  return new MeshStandardMaterial({ color: tint(color), roughness, metalness: 0, ...maps });
+}
+
 function buildThemeMaterials(theme: FloorTheme) {
   const c = theme.scene;
-  const floor = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, metalness: 0 });
-  const planks = plankTexture(c.floor, c.floorSeam);
-  if (planks) floor.map = planks;
-  else floor.color = new Color(c.floor);
+  const concrete = theme.flooring === 'concrete';
+  const floor = textured(c.floor, concrete ? SURFACE_SETS.concrete : SURFACE_SETS.woodFloor, FLOOR.width, FLOOR.depth, concrete ? 0.8 : 0.7);
   return {
     floor,
     wall: surface(c.wall),
     wallStripe: surface(c.wallStripe, 'satin'),
     skirting: surface(c.skirting, 'satin'),
     // Ceilings catch light bounced up off the floor and desks; a faint glow stands in for it.
-    ceiling: new MeshStandardMaterial({ color: c.ceiling, roughness: 0.95, metalness: 0, emissive: c.ceiling, emissiveIntensity: theme.sky.lampsOn ? 0.25 : 0.45 }),
+    ceiling: new MeshStandardMaterial({
+      color: c.ceiling,
+      map: ceilingTiles(),
+      roughness: 0.95,
+      metalness: 0,
+      emissive: c.ceiling,
+      emissiveIntensity: theme.sky.lampsOn ? 0.25 : 0.45,
+    }),
     lamp: glow(c.lamp),
-    wood: surface(c.wood, 'satin'),
-    deskTop: surface(c.deskTop, 'satin'),
+    wood: textured(c.wood, SURFACE_SETS.oakVeneer, 1, 1, 0.55),
+    deskTop: textured(c.deskTop, SURFACE_SETS.oakVeneer, 1.4, 0.8, 0.5),
     fabric: surface(c.fabric, 'fabric'),
-    rug: surface(c.rug, 'fabric'),
     rugEdge: surface(c.rugEdge, 'fabric'),
     leaf: surface(c.leaf, 'satin'),
     leafDark: surface(c.leafDark, 'satin'),
@@ -177,35 +193,47 @@ const hash = (n: number) => {
   return x - Math.floor(x);
 };
 
-/** Wood planks: staggered boards with a slight tone change and dark seams. 1 repeat ≈ 2 m. */
-function plankTexture(base: string, seam: string): CanvasTexture | null {
-  const made = canvas2d(512, 512);
-  if (!made) return null;
+/** Size of one suspended-ceiling tile, in metres. */
+export const CEILING_TILE = 0.6;
+
+let tiles: CanvasTexture | null | undefined;
+
+/** Suspended-ceiling tiles: off-white panels in a thin grid. One repeat is one tile. */
+function ceilingTiles(): CanvasTexture | null {
+  if (tiles !== undefined) return tiles;
+  const made = canvas2d(64, 64);
+  if (!made) return (tiles = null);
   const [canvas, ctx] = made;
-  const rows = 8;
-  const rowH = canvas.height / rows;
-  const baseColor = new Color(base);
-  const board = canvas.width / 2;
-  for (let r = 0; r < rows; r++) {
-    // Stagger each row; boards wrap so the texture tiles seamlessly.
-    const offset = hash(r) * board;
-    for (let k = -1; k < 2; k++) {
-      const x = offset + k * board;
-      const tone = baseColor.clone().offsetHSL(0, 0, (hash(r * 7 + ((k + 2) % 2)) - 0.5) * 0.07);
-      ctx.fillStyle = `#${tone.getHexString()}`;
-      ctx.fillRect(x, r * rowH, board, rowH);
-      ctx.fillStyle = seam;
-      ctx.fillRect(x, r * rowH, 3, rowH);
-    }
-    ctx.fillStyle = seam;
-    ctx.fillRect(0, r * rowH, canvas.width, 3);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 64, 64);
+  // Fine speckle, like mineral fibre board.
+  for (let i = 0; i < 260; i++) {
+    ctx.fillStyle = `rgba(0,0,0,${String(0.03 + hash(i) * 0.05)})`;
+    ctx.fillRect(Math.floor(hash(i + 1) * 64), Math.floor(hash(i + 2) * 64), 1, 1);
   }
-  const texture = new CanvasTexture(canvas);
-  texture.colorSpace = SRGBColorSpace;
-  texture.wrapS = RepeatWrapping;
-  texture.wrapT = RepeatWrapping;
-  texture.anisotropy = 8;
-  return texture;
+  ctx.fillStyle = '#c9c9c9';
+  ctx.fillRect(0, 0, 64, 2);
+  ctx.fillRect(0, 0, 2, 64);
+  tiles = new CanvasTexture(canvas);
+  tiles.colorSpace = SRGBColorSpace;
+  tiles.wrapS = RepeatWrapping;
+  tiles.wrapT = RepeatWrapping;
+  tiles.repeat.set(FLOOR.width / CEILING_TILE, FLOOR.depth / CEILING_TILE);
+  tiles.anisotropy = 8;
+  return tiles;
+}
+
+const rugCache = new Map<string, MeshStandardMaterial>();
+
+/** Carpet for one rug size on one floor, so the pile keeps its scale on every rug. */
+export function rugMaterial(theme: FloorTheme, width: number, depth: number): MeshStandardMaterial {
+  const key = `${theme.id}|${width.toFixed(2)}|${depth.toFixed(2)}`;
+  let material = rugCache.get(key);
+  if (!material) {
+    material = textured(theme.scene.rug, SURFACE_SETS.carpet, width, depth, 1);
+    rugCache.set(key, material);
+  }
+  return material;
 }
 
 let radial: CanvasTexture | null | undefined;

@@ -6,6 +6,7 @@ import { useNavigation } from '../../store/navigation.ts';
 import { deskLabel } from '../../world/interaction.ts';
 import { deskId } from '../desks/deskDetails.ts';
 import { missionControlView } from './missionControl.ts';
+import { PortfolioSection } from '../projects/PortfolioSection.tsx';
 
 /** Below this width the overlay starts as a one-line summary button. */
 export const NARROW_QUERY = '(max-width: 640px)';
@@ -72,6 +73,7 @@ export function MissionControlPanel() {
 
       {showBody && (
         <div id="mission-body">
+          <PortfolioSection />
           <p className="panel-note mission-sub">
             <span className="sim-tag">Simulated</span> Counted from the same snapshot as the board, desks, and QA lab.
           </p>

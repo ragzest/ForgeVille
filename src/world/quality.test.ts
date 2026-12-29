@@ -104,6 +104,12 @@ describe('the Auto frame-rate watch', () => {
     expect(run(watch, 30, 2.4)).toBe(false);
   });
 
+  it('counts a machine that takes over a second per frame as slow', () => {
+    const watch = createFrameRateWatch();
+    const frames = Array.from({ length: 4 }, () => watch.frame(1.5));
+    expect(frames).toContain(true);
+  });
+
   it('treats a long gap (hidden tab, loading) as a fresh start', () => {
     const watch = createFrameRateWatch();
     expect(run(watch, 30, 2.5)).toBe(false);
