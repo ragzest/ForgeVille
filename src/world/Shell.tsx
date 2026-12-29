@@ -1,5 +1,8 @@
 import { glowLayerWhen } from './glow.ts';
-import { floorLabel } from './labels.ts';
+import { floorLabel, type LabelColors } from './labels.ts';
+
+/** Zone names on the floor: faint print, no plate. */
+const FLOOR_PRINT: LabelColors = { background: 'rgba(0, 0, 0, 0)', text: 'rgba(30, 34, 40, 0.38)' };
 import { GlassPartitions, LiftBank } from './Architecture.tsx';
 import { CEILING_LAMPS, FLOOR, LIFT_BANK, WALL, WINDOW_HEIGHT, WINDOW_SILL, WINDOWS, ZONES, wallLength, wallPieces, type WallSide, type Zone } from './layout.ts';
 import { GEOMETRIES, rugMaterial } from './materials.ts';
@@ -123,12 +126,12 @@ function Ceiling() {
   );
 }
 
-/** A low rug with a contrasting edge and a sticker label at the zone's approach spot. */
+/** A low rug with a contrasting edge, and the zone's name lightly printed on the floor at its approach spot. */
 function ZoneRug({ zone }: { zone: Zone }) {
   const { materials, floor } = useFloorScene();
   const { width, depth } = zone.size;
-  const label = floorLabel(zone.label);
-  const labelHeight = Math.min(0.5, (width - 0.3) / label.aspect);
+  const label = floorLabel(zone.label.toUpperCase(), FLOOR_PRINT);
+  const labelHeight = Math.min(0.32, (width - 0.3) / label.aspect);
   const rug = zone.id !== 'greenery';
   return (
     <group name={`zone:${zone.id}`} position={[zone.center.x, 0, zone.center.z]}>

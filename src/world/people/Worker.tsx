@@ -1,7 +1,8 @@
 import { useFrame } from '@react-three/fiber';
 import { Suspense, useRef } from 'react';
 import type { Group } from 'three';
-import { Overhead, type CharacterProps } from '../characters/Character.tsx';
+import { Overhead } from '../characters/Overhead.tsx';
+import type { CharacterProps } from '../characters/types.ts';
 import { errandAt, seatOf, type ErrandPlan } from '../characters/errands.ts';
 import { interactProps } from '../interactable.ts';
 import { activityFor, personFor, SEATED_CLIPS, type Activity } from './cast.ts';

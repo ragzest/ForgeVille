@@ -1,5 +1,6 @@
 import {
   AdditiveBlending,
+  BufferGeometry,
   BoxGeometry,
   CanvasTexture,
   CapsuleGeometry,
@@ -17,6 +18,8 @@ import {
   SphereGeometry,
   TorusGeometry,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { COLORS } from '../ui/tokens.ts';
 import type { FloorTheme, FloorThemeId } from '../ui/themes.ts';
 import { FLOOR } from './layout.ts';
@@ -254,6 +257,33 @@ function radialTexture(): CanvasTexture | null {
   return radial;
 }
 
+let contact: MeshBasicMaterial | undefined;
+
+/**
+ * A soft dark pool on the floor under furniture: cheap ambient occlusion, so
+ * desks and chairs sit on the floor instead of floating. Unlit and never
+ * shadowed, one instanced draw for the whole floor.
+ */
+export function contactShadowMaterial(): MeshBasicMaterial {
+  if (!contact) {
+    const made = canvas2d(64, 64);
+    let map: CanvasTexture | null = null;
+    if (made) {
+      const [canvas, ctx] = made;
+      // A soft, slightly square pool: darkest in the middle, gone at the edges.
+      const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 32);
+      g.addColorStop(0, 'rgba(0,0,0,0.55)');
+      g.addColorStop(0.6, 'rgba(0,0,0,0.3)');
+      g.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 64, 64);
+      map = new CanvasTexture(canvas);
+    }
+    contact = new MeshBasicMaterial({ color: '#ffffff', map, transparent: true, depthWrite: false, toneMapped: false });
+  }
+  return contact;
+}
+
 // ---------------------------------------------------------------------------
 // Geometry
 
@@ -270,6 +300,39 @@ function starShape(points = 5, outer = 0.5, inner = 0.22): Shape {
   return shape;
 }
 
+/**
+ * A bushy houseplant: sixteen long, narrow leaves arching out and up
+ * from the soil, merged into one geometry so a plant is one draw call.
+ * Fits a unit-tall, unit-wide box above the origin. Deterministic.
+ */
+function foliageGeometry(): BufferGeometry {
+  const leaves: BufferGeometry[] = [];
+  const count = 16;
+  for (let i = 0; i < count; i++) {
+    const turn = i * 2.39996; // golden angle, so leaves never line up
+    const tilt = 0.25 + hash(i + 11) * 0.75; // 0 = straight up
+    const length = 0.45 + hash(i + 23) * 0.35;
+    const leaf = new SphereGeometry(0.5, 6, 3);
+    leaf.scale(0.13, 0.025, length); // a long, flat ellipsoid along z
+    leaf.translate(0, 0, length / 2); // base at the origin
+    leaf.rotateX(-(Math.PI / 2 - tilt)); // arch up from horizontal
+    leaf.rotateY(turn);
+    leaf.translate(0, 0.08 + hash(i + 37) * 0.1, 0);
+    leaves.push(leaf);
+  }
+  const merged = mergeGeometries(leaves);
+  leaves.forEach((l) => { l.dispose(); });
+  merged.computeBoundingBox();
+  const box = merged.boundingBox;
+  if (box) {
+    const height = box.max.y - box.min.y;
+    const width = Math.max(box.max.x - box.min.x, box.max.z - box.min.z);
+    merged.translate(0, -box.min.y, 0);
+    merged.scale(1 / width, 1 / height, 1 / width);
+  }
+  return merged;
+}
+
 export const GEOMETRIES = {
   /** 1×1×1 box; meshes scale it to size. */
   box: new BoxGeometry(1, 1, 1),
@@ -277,9 +340,15 @@ export const GEOMETRIES = {
   plane: new PlaneGeometry(1, 1),
   /** Unit-height cylinder, radius 0.5. */
   cylinder: new CylinderGeometry(0.5, 0.5, 1, 16),
-  /** Low-poly blob for foliage, radius 0.5. */
-  blob: new IcosahedronGeometry(0.5, 0),
+  /** 1×1×1 box with softened edges, for cushions, tops, and casings. */
+  rounded: new RoundedBoxGeometry(1, 1, 1, 1, 0.12),
+  /** Irregular rounded lump, radius 0.5: hedges, tree crowns, soil. */
+  blob: new IcosahedronGeometry(0.5, 1),
+  /** A houseplant's leaves, unit wide and tall, sitting on the origin. */
+  foliage: foliageGeometry(),
   sphere: new SphereGeometry(0.5, 16, 12),
+  /** Low-poly sphere, radius 0.5, for small round parts seen from afar (casters, knobs). */
+  pebble: new SphereGeometry(0.5, 8, 5),
   /** Unit-height cone, radius 0.5. */
   cone: new ConeGeometry(0.5, 1, 12),
   /** Capsule, radius 0.5, total height 2 (a 1-unit body plus two rounded caps). */
