@@ -100,7 +100,7 @@ export function pendantParts(m: PendantMaterials, desks: readonly Point2[]): Par
       geometry: 'cylinder',
       material: m.cable,
       position: [d.x + side * (PENDANT.length / 2 - 0.15), y + PENDANT.height / 2 + cableLength / 2, d.z],
-      scale: [0.004, cableLength, 0.004],
+      scale: [0.008, cableLength, 0.008],
       castShadow: false,
     })),
   ]);
