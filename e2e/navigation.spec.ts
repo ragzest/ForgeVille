@@ -21,7 +21,7 @@ test('zone buttons move the player to each zone anchor', async ({ page }) => {
   const anchors: Record<string, [number, number]> = {
     'Kanban board': [-8.2, -2],
     'QA lab': [8.5, -0.8],
-    Reception: [6.5, 5],
+    Reception: [7.7, 3.4],
     'Meeting area': [-4.4, 5.5],
   };
   for (const [label, [x, z]] of Object.entries(anchors)) {
