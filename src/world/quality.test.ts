@@ -139,3 +139,19 @@ describe('?debug=perf', () => {
     expect(wantsPerfReadout('')).toBe(false);
   });
 });
+
+describe('software renderers', () => {
+  it('are recognised from the renderer string', async () => {
+    const { isSoftwareRenderer } = await import('./quality.ts');
+    expect(isSoftwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe(true);
+    expect(isSoftwareRenderer('llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe(false);
+  });
+
+  it('draw at a reduced pixel ratio', async () => {
+    const { effectiveDpr, SOFTWARE_DPR } = await import('./quality.ts');
+    expect(effectiveDpr([1, 2], true)).toBe(SOFTWARE_DPR);
+    expect(effectiveDpr([1, 2], false)).toEqual([1, 2]);
+    expect(effectiveDpr(1, false)).toBe(1);
+  });
+});
