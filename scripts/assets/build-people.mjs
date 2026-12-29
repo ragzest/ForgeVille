@@ -144,7 +144,7 @@ function addClip(target, source, clip) {
     const path = channel.getTargetPath();
     const name = channel.getTargetNode()?.getName();
     const node = name ? nodes.get(name) : undefined;
-    if (!node || path === 'scale' || (path === 'translation' && !MOVING.has(name))) continue;
+    if (!node || name.endsWith('Nub') || name.endsWith('Footsteps') || path === 'scale' || (path === 'translation' && !MOVING.has(name))) continue;
     const sampler = channel.getSampler();
     const times = sampler.getInput().getArray();
     const values = sampler.getOutput().getArray();
@@ -177,7 +177,8 @@ function addClip(target, source, clip) {
   for (const bone of source.getRoot().listNodes()) {
     const name = bone.getName();
     const node = nodes.get(name);
-    if (!node || !name.startsWith('Bip01') || animated.has(name)) continue;
+    // End markers ("Nub") and the footstep helper exist only in the clip skeletons, not in the people.
+    if (!node || !name.startsWith('Bip01') || name.endsWith('Nub') || name.endsWith('Footsteps') || animated.has(name)) continue;
     const input = target.createAccessor().setType('SCALAR').setArray(new Float32Array([0])).setBuffer(buffer);
     const output = target.createAccessor().setType('VEC4').setArray(new Float32Array(bone.getRotation())).setBuffer(buffer);
     const s = target.createAnimationSampler().setInput(input).setOutput(output).setInterpolation('STEP');

@@ -17,7 +17,8 @@ export default defineConfig({
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
     baseURL,
-    trace: 'on-first-retry',
+    // Recording traces costs CI a third of its CPU, which is what the slow 3D tests lack.
+    trace: process.env.CI ? 'off' : 'on-first-retry',
   },
   projects: [
     {

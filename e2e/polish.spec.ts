@@ -19,7 +19,8 @@ async function ready(page: Page, url: string) {
 }
 
 test('panels keep readable text, and a ride to every floor logs no errors', async ({ page }) => {
-  test.setTimeout(90_000);
+  // Four floor rides under CI's software WebGL, a few seconds of frames each.
+  test.setTimeout(180_000);
   const errors = collectErrors(page);
   await ready(page, '/?scenario=qa-failure');
   await toolbar(page).getByRole('button', { name: '2D view' }).click();

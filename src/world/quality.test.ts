@@ -6,6 +6,7 @@ import {
   TIER_RULES,
   createFrameRateWatch,
   isSmallProp,
+  forcesAmbientOcclusion,
   lowerTier,
   readQualitySetting,
   repaintDelay,
@@ -41,10 +42,18 @@ function run(watch: ReturnType<typeof createFrameRateWatch>, fps: number, second
   return fired;
 }
 
+describe('forcesAmbientOcclusion', () => {
+  it('reads ?debug=ao, alone or with other flags', () => {
+    expect(forcesAmbientOcclusion('?debug=ao')).toBe(true);
+    expect(forcesAmbientOcclusion('?debug=perf,ao')).toBe(true);
+    expect(forcesAmbientOcclusion('?debug=perf')).toBe(false);
+  });
+});
+
 describe('tiers', () => {
   it('match the story: Low trims, Medium is today, High adds glow', () => {
-    expect(TIER_RULES.low).toEqual({ smallPropShadows: false, shadowMapSize: 1024, dpr: 1, glow: false });
-    expect(TIER_RULES.medium).toEqual({ smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: false });
+    expect(TIER_RULES.low).toEqual({ smallPropShadows: false, shadowMapSize: 1024, dpr: 1, glow: false, ao: false });
+    expect(TIER_RULES.medium).toEqual({ smallPropShadows: true, shadowMapSize: 2048, dpr: [1, 2], glow: false, ao: true });
     expect(TIER_RULES.high.glow).toBe(true);
     expect(DEFAULT_QUALITY).toBe('medium');
   });

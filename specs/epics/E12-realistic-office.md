@@ -21,6 +21,7 @@ Each story is one small pull request, merged once its checks pass.
 | S12-03 | Realistic furniture: desks, office chairs, monitors; contact shadows; signs as dark glass, not stickers | done |
 | S12-04 | Realistic people: Rocketbox avatars with motion-captured clips, photographed office light (PR 32, built as S12-07) | done |
 | S12-05 | Sky, city, and light polish | planned |
+| S12-08 | Ambient occlusion on Medium and High; ceiling shades the room so sun enters through windows | done |
 | S12-06 | Speed pass: merged static geometry and load size | planned |
 
 ## Done when
