@@ -13,6 +13,7 @@ import { floorDesks } from './deskViews.ts';
 import { Furniture } from './Furniture.tsx';
 import { GameProps } from './games/GameProps.tsx';
 import { gameTargets } from '../games/catalog.ts';
+import { AmbientOcclusion } from './AmbientOcclusion.tsx';
 import { GlowPass } from './GlowPass.tsx';
 import { interactionTargets } from './interaction.ts';
 import { lockPointer } from './interactable.ts';
@@ -138,6 +139,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
           <PlayerRig targets={scene.targets} />
           <SceneAudit />
           <PerfProbe auto={auto} tier={tier} />
+          {rules.ao && <AmbientOcclusion glow={rules.glow} />}
           {rules.glow && <GlowPass />}
         </LiveSkyProvider>
       </FloorSceneProvider>

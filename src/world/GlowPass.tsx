@@ -13,6 +13,7 @@ import {
   ShaderMaterial,
   WebGLRenderTarget,
 } from 'three';
+import { baseRender } from './baseRender.ts';
 import { useFloorScene } from './floorScene.ts';
 import { GLOW_LAYER, glowIntensity } from './glow.ts';
 
@@ -106,9 +107,12 @@ export function GlowPass() {
     gl.info.autoReset = false;
     gl.info.reset();
 
-    // 1. The office, exactly as Medium draws it.
+    // 1. The office, exactly as Medium draws it (with ambient occlusion when on).
     gl.setRenderTarget(null);
-    gl.render(scene, camera);
+    const base = baseRender();
+    if (base) base();
+    else gl.render(scene, camera);
+    gl.setRenderTarget(null);
 
     // 2. Glow source: black silhouettes, then the glow layer in colour.
     const background = scene.background;
