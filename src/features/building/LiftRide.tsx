@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { navigationStore, useNavigation } from '../../store/navigation.ts';
-import { floorById } from '../../world/building.ts';
+import { floorById, levelBadge } from '../../world/building.ts';
 import { DOOR_MS, levelsPassed, travelMs } from './liftRide.ts';
 
 type Phase = 'open' | 'moving' | 'opening';
@@ -69,7 +69,7 @@ export function LiftRide() {
       <div className="lift-ride-door is-right" />
       <div className="lift-ride-lantern">
         <span className={`lift-ride-arrow is-${going}`}>{going === 'up' ? '▲' : '▼'}</span>
-        <span className="lift-ride-level">{level}</span>
+        <span className="lift-ride-level">{levelBadge(level)}</span>
         {destination && <span className="lift-ride-name">{destination.theme.name}</span>}
       </div>
     </div>

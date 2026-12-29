@@ -340,14 +340,15 @@ function SunlightPatches() {
 
 export function Outside() {
   const { floor, sky, reducedMotion } = useFloorScene();
-  // Upper floors look down on the street.
-  const groundY = -0.1 - (floor.level - 1) * STOREY_HEIGHT;
+  // Upper floors look down on the street; the ground floor (level 0) is at street level.
+  const groundY = -0.1 - floor.level * STOREY_HEIGHT;
   return (
     <group name="outside">
       <Atmosphere />
       {sky.stars && <SkyDome />}
       {sky.stars ? <Stars /> : <DaySky drift={!reducedMotion} />}
-      <SunlightPatches />
+      {/* Window light only falls indoors; the roof is in the open sun. */}
+      {floor.kind !== 'rooftop' && <SunlightPatches />}
       <StreetGround y={groundY} />
       <StreetTrees y={groundY} trees={STREET_TREES} />
       <City y={groundY} />

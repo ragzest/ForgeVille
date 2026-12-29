@@ -152,7 +152,8 @@ function ZoneRug({ zone }: { zone: Zone }) {
   );
 }
 
-export function RoomShell() {
+/** `zones`: the office's zone rugs and floor labels; off on the ground floor, which has its own plan. */
+export function RoomShell({ zones = true }: { zones?: boolean }) {
   return (
     <group name="room">
       <Floor />
@@ -165,9 +166,10 @@ export function RoomShell() {
       <Ceiling />
       <LiftBank />
       <GlassPartitions />
-      {ZONES.map((zone) => (
-        <ZoneRug key={zone.id} zone={zone} />
-      ))}
+      {zones &&
+        ZONES.map((zone) => (
+          <ZoneRug key={zone.id} zone={zone} />
+        ))}
     </group>
   );
 }

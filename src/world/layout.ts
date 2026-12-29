@@ -442,6 +442,11 @@ export function playerColliders(): Box2[] {
   return [...WALL_COLLIDERS, ...desks, ...stations, ...landmarks, meeting, coffee, ...plants, ...decor, ...glass, ...games];
 }
 
+/** The ground floor before its own furniture: walls, the lift bank, and the glass rooms. */
+export function lobbyColliders(): Box2[] {
+  return [...WALL_COLLIDERS, ...LANDMARKS.filter((l) => l.id === 'elevator').map((l) => boxOf(l.footprint)), ...GLASS_PARTITIONS.map(partitionBox)];
+}
+
 /** A partition's footprint in plan: a thin box along its run. */
 export function partitionBox(p: GlassPartition): Box2 {
   const half = PARTITION.thickness / 2;

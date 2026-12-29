@@ -17,7 +17,9 @@ import { GlowPass } from './GlowPass.tsx';
 import { interactionTargets } from './interaction.ts';
 import { lockPointer } from './interactable.ts';
 import { LiveSkyProvider } from './LiveSkyProvider.tsx';
-import { PLAYER_SPAWN, VACANT_FLOOR_LANDMARKS, deskAssignments } from './layout.ts';
+import { PLAYER_SPAWN, VACANT_FLOOR_LANDMARKS, deskAssignments, lobbyColliders, playerColliders } from './layout.ts';
+import { Rooftop } from './Rooftop.tsx';
+import { rooftopColliders } from './rooftop.ts';
 import { Lights, Outside } from './Outside.tsx';
 import { EYE_HEIGHT } from './player/movement.ts';
 import { PlayerRig } from './player/PlayerRig.tsx';
@@ -75,7 +77,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     return {
       desks,
       characters: vacant ? [] : characterModels(here, reducedMotion),
-      targets: vacant ? interactionTargets([], VACANT_FLOOR_LANDMARKS) : [...interactionTargets(team), ...gameTargets()],
+      targets: vacant || floor.kind !== 'project' ? interactionTargets([], VACANT_FLOOR_LANDMARKS) : [...interactionTargets(team), ...gameTargets()],
       plaque: project?.name ?? `${floor.theme.name} · vacant`,
       qa: { display: qa, key: `${floor.id}|${JSON.stringify(qa)}` },
       status: { title: statusTitle, tiles, key: `${floor.id}|${statusTitle}|${JSON.stringify(tiles)}` },
@@ -87,6 +89,9 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     const b = boardForLevel(office, floor.level, floor.theme.name);
     return { board: b, key: `${floor.id}|${boardKey(b)}` };
   }, [office, floor]);
+
+  // The roof has its own obstacles; every other floor shares the office plan.
+  const colliders = useMemo(() => (floor.kind === 'rooftop' ? rooftopColliders() : floor.kind === 'mission-control' ? lobbyColliders() : playerColliders()), [floor.kind]);
 
   // The selected card is outlined on the wall too; only the board repaints when it changes.
   const selectedTaskId = useNavigation((s) => s.selectedTaskId);
@@ -141,12 +146,18 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
           <RoomLighting />
           <Lights />
           <Outside />
-          <RoomShell />
-          <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
-          <Decor desks={scene.desks} />
-          <GameProps />
-          <Characters characters={scene.characters} />
-          <PlayerRig targets={scene.targets} />
+          {floor.kind === 'rooftop' && <Rooftop />}
+          {floor.kind === 'mission-control' && <RoomShell zones={false} />}
+          {floor.kind === 'project' && (
+            <>
+              <RoomShell />
+              <Furniture desks={scene.desks} plaque={scene.plaque} board={board} qa={scene.qa} status={scene.status} />
+              <Decor desks={scene.desks} />
+              <GameProps />
+              <Characters characters={scene.characters} />
+            </>
+          )}
+          <PlayerRig targets={scene.targets} colliders={colliders} />
           <SceneAudit />
           <PerfProbe auto={auto} tier={tier} />
           {rules.glow && <GlowPass />}

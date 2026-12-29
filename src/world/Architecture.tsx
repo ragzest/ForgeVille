@@ -2,6 +2,7 @@ import { useFrame } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { CanvasTexture, MeshBasicMaterial, MeshPhysicalMaterial, MeshStandardMaterial, RepeatWrapping, SRGBColorSpace, type Group, type Texture } from 'three';
 import { navigationStore } from '../store/navigation.ts';
+import { floorBadge } from './building.ts';
 import { interactProps } from './interactable.ts';
 import { GLASS_PARTITIONS, LIFT_BANK, LIFT_CAR, LIFT_DOOR, LIFT_DOORS_X, FLOOR, PARTITION, WALL, type GlassPartition } from './layout.ts';
 import { GEOMETRIES, glow } from './materials.ts';
@@ -70,8 +71,7 @@ const LIFT_MATERIALS = {
 const lanternCache = new Map<string, MeshBasicMaterial>();
 
 /** A hall lantern's face: an amber floor number on black glass. */
-function lanternMaterial(level: number): MeshBasicMaterial {
-  const key = String(level);
+function lanternMaterial(key: string): MeshBasicMaterial {
   let material = lanternCache.get(key);
   if (!material) {
     const made = canvas2d(256, 96);
@@ -147,7 +147,7 @@ function LiftCar({ x, index }: { x: number; index: number }) {
       <Solid material={LIFT_MATERIALS.steel} position={[x, H + 0.04, WALL_Z - 0.04]} scale={[W + 0.16, 0.08, 0.08]} castShadow={false} />
       {/* Hall lantern: the floor number above the door. */}
       <Solid material={LIFT_MATERIALS.displayGlass} position={[x, H + 0.3, WALL_Z - 0.05]} scale={[0.46, 0.18, 0.02]} castShadow={false} />
-      <mesh geometry={GEOMETRIES.plane} material={lanternMaterial(floor.level)} position={[x, H + 0.3, WALL_Z - 0.061]} rotation-y={Math.PI} scale={[0.42, 0.15, 1]} />
+      <mesh geometry={GEOMETRIES.plane} material={lanternMaterial(floorBadge(floor))} position={[x, H + 0.3, WALL_Z - 0.061]} rotation-y={Math.PI} scale={[0.42, 0.15, 1]} />
     </group>
   );
 }

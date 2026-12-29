@@ -1,7 +1,7 @@
 import { useStore } from 'zustand';
 import { createStore } from 'zustand/vanilla';
 import type { TaskId } from '../domain/index.ts';
-import { DEFAULT_FLOOR, type FloorId } from '../world/building.ts';
+import { BUILDING, DEFAULT_FLOOR, type FloorId } from '../world/building.ts';
 import type { ZoneId } from '../world/layout.ts';
 
 /**
@@ -61,9 +61,17 @@ export const INITIAL_NAVIGATION = {
   liftAnimated: false,
 } as const;
 
+/** Dev only: `?floor=roof` (any floor id) starts on that floor, for screenshots. */
+function debugFloor(): FloorId | null {
+  if (!import.meta.env.DEV || typeof window === 'undefined' || import.meta.env.MODE === 'test') return null;
+  const raw = new URLSearchParams(window.location.search).get('floor');
+  return raw && BUILDING.some((f) => f.id === raw) ? (raw as FloorId) : null;
+}
+
 export function createNavigationStore() {
   return createStore<NavigationState>()((set, get) => ({
     ...INITIAL_NAVIGATION,
+    floor: debugFloor() ?? INITIAL_NAVIGATION.floor,
     setView: (view) => {
       if (get().view !== view) set({ view });
     },
@@ -84,7 +92,8 @@ export function createNavigationStore() {
       const { floor: current, liftAnimated, arrivalSeq } = get();
       if (current === floor) return;
       if (!liftAnimated) {
-        set({ floor });
+        // Still a lift: the visitor steps out at the lifts, even without the ride.
+        set({ floor, arrivalSeq: get().arrivalSeq + 1 });
         return;
       }
       // The floor changes at once, behind shut doors: the new floor loads

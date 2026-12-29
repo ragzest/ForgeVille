@@ -10,7 +10,7 @@ import { GEOMETRIES, MATERIALS } from '../materials.ts';
 import { NO_INPUT, isKeyCaptureTarget, trackMovementKeys, type KeyTracker } from './input.ts';
 import { EASE, defaultOrbit, dragOrbit, easeFactor, eyeShot, glideLift, overviewShot, zoomOrbit, type Orbit, type Shot } from './camera.ts';
 import { frameBesidePanel, type InspectShot } from './inspect.ts';
-import { EYE_HEIGHT, look, stepPlayer, yawToward, type PlayerPose } from './movement.ts';
+import { EYE_HEIGHT, look, stepPlayer, yawToward, type Box2, type PlayerPose } from './movement.ts';
 
 /**
  * Where the player was and which travel request was last applied. Kept outside
@@ -57,9 +57,10 @@ const ARRIVAL_PITCH = -0.15;
  * wants (eye level, or the overview orbit) and eases towards it, so zone jumps
  * and view changes glide. Reduced motion snaps instead.
  */
-export function PlayerRig({ targets }: { targets: readonly InteractionTarget[] }) {
+export function PlayerRig({ targets, colliders: given }: { targets: readonly InteractionTarget[]; colliders?: readonly Box2[] }) {
   const canvas = useThree((s) => s.gl.domElement);
-  const colliders = useMemo(() => playerColliders(), []);
+  const office = useMemo(() => playerColliders(), []);
+  const colliders = given ?? office;
   const pose = useRef<PlayerPose>(persisted.pose);
   const marker = useRef<Mesh>(null);
   const keys = useRef<KeyTracker | null>(null);
