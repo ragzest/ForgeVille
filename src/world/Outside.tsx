@@ -8,8 +8,6 @@ import {
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
-  CylinderGeometry,
-  IcosahedronGeometry,
   MeshStandardMaterial,
   RepeatWrapping,
   SRGBColorSpace,
@@ -34,6 +32,7 @@ import { useFloorScene } from './floorScene.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { patchTriangles, sunPatches } from './sunlight.ts';
 import { BAY, STOREY, facadeUvs } from './city.ts';
+import { StreetTrees } from './Trees.tsx';
 
 /**
  * Everything beyond the windows: a physically based sky with soft clouds by
@@ -252,48 +251,6 @@ function litWindowsTexture(): CanvasTexture | null {
   });
 }
 
-function Trees({ y }: { y: number }) {
-  const { materials } = useFloorScene();
-  const trunk = surface('#5a4030', 'matte');
-  const { trunks, crowns } = useMemo(() => {
-    const trunkParts: BufferGeometry[] = [];
-    const crownParts: BufferGeometry[] = [];
-    for (let i = 0; i < 34; i++) {
-      const a = (i / 34) * Math.PI * 2 + hash(i + 300) * 0.15;
-      const r = 26 + hash(i + 310) * 12;
-      const s = 1.6 + hash(i + 320) * 1.4;
-      const [x, z] = [Math.cos(a) * r, Math.sin(a) * r];
-      trunkParts.push(new CylinderGeometry(0.12 * s, 0.18 * s, 1.6 * s, 6).translate(x, 0.8 * s, z));
-      for (let k = 0; k < 3; k++) {
-        const c = new IcosahedronGeometry(0.9 * s * (1 - k * 0.18), 1);
-        c.translate(x + (hash(i * 3 + k) - 0.5) * s, (2 + k * 0.7) * s, z + (hash(i * 5 + k) - 0.5) * s);
-        crownParts.push(c);
-      }
-    }
-    const merge = (parts: BufferGeometry[]) => {
-      const merged = mergeGeometries(parts);
-      parts.forEach((p) => {
-        p.dispose();
-      });
-      return merged;
-    };
-    return { trunks: merge(trunkParts), crowns: merge(crownParts) };
-  }, []);
-  useEffect(
-    () => () => {
-      trunks.dispose();
-      crowns.dispose();
-    },
-    [trunks, crowns],
-  );
-  return (
-    <group position-y={y} name="trees">
-      <mesh geometry={trunks} material={trunk} />
-      <mesh geometry={crowns} material={materials.leafDark} />
-    </group>
-  );
-}
-
 function City({ y }: { y: number }) {
   const { floor, sky } = useFloorScene();
   const c = floor.theme.scene;
@@ -426,7 +383,7 @@ export function Outside() {
       {sky.stars ? <Stars /> : <DaySky drift={!reducedMotion} />}
       <SunlightPatches />
       <Ground y={groundY} />
-      <Trees y={groundY} />
+      <StreetTrees y={groundY} />
       <City y={groundY} />
     </group>
   );
