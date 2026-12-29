@@ -62,14 +62,16 @@ describe('office layout', () => {
 
 describe('walls with windows', () => {
   it('leaves an opening for every window and covers the rest of the wall', async () => {
-    const { wallPieces, wallLength } = await import('./layout.ts');
+    const { WALL_DOORS, wallPieces, wallLength } = await import('./layout.ts');
     for (const side of ['north', 'south', 'east', 'west'] as const) {
       const pieces = wallPieces(side);
       const full = pieces.filter((p) => p.bottom === 0 && p.top === WALL.height);
       const sills = pieces.filter((p) => p.top === WINDOW_SILL);
       expect(sills).toHaveLength(WINDOWS.filter((w) => w.wall === side).length);
-      // Full-height piers plus window widths add up to the wall length.
-      const covered = [...full, ...sills].reduce((n, p) => n + (p.to - p.from), 0);
+      // Full-height piers plus window and door widths add up to the wall length.
+      const doors = pieces.filter((p) => WALL_DOORS.some((d) => d.wall === side && p.bottom === d.height));
+      expect(doors).toHaveLength(WALL_DOORS.filter((d) => d.wall === side).length);
+      const covered = [...full, ...sills, ...doors].reduce((n, p) => n + (p.to - p.from), 0);
       expect(covered).toBeCloseTo(wallLength(side), 5);
       for (const p of pieces) expect(p.to).toBeGreaterThan(p.from);
     }

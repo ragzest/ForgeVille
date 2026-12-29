@@ -213,31 +213,6 @@ function Reception({ plaque }: { plaque: string }) {
   );
 }
 
-/** Elevator doors in the south wall, with the floor indicator above. Always usable. */
-function Elevator() {
-  const { footprint } = landmark('elevator');
-  const { materials, floor } = useFloorScene();
-  const handlers = useInteract(landmark('elevator'), true);
-  const wallZ = FLOOR.depth / 2;
-  const w = footprint.width;
-  return (
-    <group name="elevator" userData={{ interactiveId: 'elevator' }} {...handlers} position={[footprint.center.x, 0, wallZ]} rotation-y={Math.PI}>
-      <Solid material={materials.accent} position={[0, 1.2, -0.02]} scale={[w + 0.3, 2.4, 0.08]} />
-      <Solid material={MATERIALS.metal} position={[-w / 4 + 0.01, 1.08, 0.03]} scale={[w / 2 - 0.04, 2.1, 0.04]} />
-      <Solid material={MATERIALS.metal} position={[w / 4 - 0.01, 1.08, 0.03]} scale={[w / 2 - 0.04, 2.1, 0.04]} />
-      <Plate
-        text={`${String(floor.level)} · ${floor.theme.name}`}
-        height={0.22}
-        position={[0, 2.62, 0.02]}
-        colors={{ background: COLORS.screen, text: floor.theme.accent, border: floor.theme.accent }}
-      />
-      <Solid material={MATERIALS.bezel} position={[w / 2 + 0.35, 1.2, 0.01]} scale={[0.14, 0.3, 0.04]} />
-      <mesh geometry={GEOMETRIES.sphere} material={glow(floor.theme.accent)} position={[w / 2 + 0.35, 1.25, 0.04]} scale={[0.06, 0.06, 0.03]} />
-      <mesh geometry={GEOMETRIES.sphere} material={glow(floor.theme.accent)} position={[w / 2 + 0.35, 1.13, 0.04]} scale={[0.06, 0.06, 0.03]} />
-    </group>
-  );
-}
-
 function MeetingArea() {
   const { materials } = useFloorScene();
   // Its chairs are instanced with the others (`props.ts`).
@@ -338,7 +313,6 @@ export function Furniture({ desks, plaque, board, qa, status }: FurnitureProps) 
       <QaLab qa={qa.display} qaKey={qa.key} />
       <StatusDisplay title={status.title} tiles={status.tiles} statusKey={status.key} />
       <Reception plaque={plaque} />
-      <Elevator />
       <MeetingArea />
       <CoffeeCart />
       <Posters />
