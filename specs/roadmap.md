@@ -66,6 +66,7 @@ Reimagines the look on top of the finished prototype. Presentation only: no work
 | 12.2 | S12-02 | CC0 textures for floors, rugs, desks, and ceilings | done |
 | 12.3 | S12-04 | Realistic rigged people and photographed office light | done |
 | 12.4 | S12-03 | Realistic furniture, contact shadows, and dark glass signage | done |
+| 12.5 | S12-08 | Ambient occlusion and window-only sunlight | done |
 
 ## Milestone 0.7 — projects and GitHub
 
