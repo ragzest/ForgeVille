@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { Suspense, useMemo } from 'react';
 import { CanvasTexture, MeshBasicMaterial, SRGBColorSpace, type Texture } from 'three';
 import { BUILDING, floorBadge, floorTitle } from './building.ts';
 import { useFloorScene } from './floorScene.ts';
@@ -9,7 +9,11 @@ import { interactProps } from './interactable.ts';
 import { FLOOR } from './layout.ts';
 import { GEOMETRIES, surface } from './materials.ts';
 import { PottedPlants } from './PottedPlants.tsx';
-import { BRAND_WALL, DIRECTORY, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
+import { assetUrl } from './assets.ts';
+import { InstancedModel } from './InstancedModel.tsx';
+import { byModel } from './lounge.ts';
+import { rugMaterial } from './materials.ts';
+import { BRAND_WALL, DIRECTORY, MISSION_MODELS, MISSION_RUGS, PLANTS, VIDEO_WALL, missionControlProps, type WallModel } from './missionControl.ts';
 import { useSceneQuality } from './qualityContext.ts';
 import { RoomShell } from './Shell.tsx';
 import { Solid } from './Solid.tsx';
@@ -205,12 +209,21 @@ export function MissionControlFloor({ wall, occupants }: MissionControlFloorProp
   const directoryTexture = usePaintedTexture(JSON.stringify(lines), () => paintDirectory(lines));
   const directoryMaterial = useMemo(() => screenMaterial(directoryTexture), [directoryTexture]);
   const handlers = useMemo(() => interactProps(STATUS_TARGET), []);
+  const models = useMemo(() => byModel(MISSION_MODELS), []);
 
   const { x, z, width, height, bottom } = VIDEO_WALL;
   return (
     <group name="mission-control">
       <RoomShell zones={false} />
       <PottedPlants spots={PLANTS} />
+      {MISSION_RUGS.map((r, i) => (
+        <mesh key={i} geometry={GEOMETRIES.plane} material={rugMaterial(floor.theme, r.width, r.depth)} rotation-x={-Math.PI / 2} position={[r.x, 0.012, r.z]} scale={[r.width, r.depth, 1]} receiveShadow />
+      ))}
+      {models.map(([model, placements]) => (
+        <Suspense key={model} fallback={null}>
+          <InstancedModel url={assetUrl('furniture', model)} placements={placements} />
+        </Suspense>
+      ))}
       {batches.map((batch) => (
         <InstancedBatch key={batch.key} batch={batch} />
       ))}

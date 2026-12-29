@@ -1,7 +1,8 @@
 import type { Portfolio } from '../office/portfolio.ts';
 import { chairParts, monitorBodyParts } from './props.ts';
 import { laptopParts, deskLampParts } from './decor.ts';
-import { FLOOR, lobbyColliders, type Footprint, type Point2 } from './layout.ts';
+import { FLOOR, WALL, lobbyColliders, type Footprint, type Point2 } from './layout.ts';
+import type { ModelPlacement } from './lounge.ts';
 import { surface, type ThemeMaterials } from './materials.ts';
 import type { Part, PlacedProp } from './instancing.ts';
 import type { Box2 } from './player/movement.ts';
@@ -65,6 +66,13 @@ export const PLANTS: readonly Point2[] = [
   { x: 11.4, z: 2.2 },
   { x: 4.7, z: 7.4 },
   { x: -0.2, z: 7.4 },
+  // More greenery: by the command desks, the CEO office and the boardroom glass.
+  { x: -11.4, z: 2.4 },
+  { x: -11.4, z: -5.4 },
+  { x: 11.4, z: -7.4 },
+  { x: 6.4, z: -4.2 },
+  { x: -5.4, z: 7.4 },
+  { x: -4.4, z: -7.4 },
 ];
 
 const box = (center: Point2, width: number, depth: number, pad = 0): Box2 => ({
@@ -94,12 +102,12 @@ export function missionControlColliders(): Box2[] {
 // ---------------------------------------------------------------------------
 // Furniture as instanced parts.
 
-const WALNUT = surface('#5b3d28', 'satin');
-const WHITE_OAK = surface('#c9b08a', 'satin');
-const STEEL = surface('#2c2e33', 'metal');
-const LEATHER = surface('#3a2a22', 'satin');
-const BOUCLE = surface('#e8e2d6', 'fabric');
-const STONE = surface('#e6e1d8', 'gloss');
+// Style guide: pale white oak, white stone, black powder-coat, oatmeal wool.
+const WALNUT = surface('#C8A57A', 'satin');
+const WHITE_OAK = surface('#D9BE98', 'satin');
+const STEEL = surface('#1E1F22', 'satin');
+const LEATHER = surface('#3A3B3E', 'fabric');
+const STONE = surface('#E7E3DB', 'satin');
 
 /** A desk on two slab legs, facing -z, with a monitor pair or a laptop. */
 function deskParts(width: number, depth: number, top = WALNUT): Part[] {
@@ -120,15 +128,6 @@ const shift = (parts: readonly Part[], dx: number, dy: number, dz: number, ry = 
     return { ...p, position: [x * cos + z * sin + dx, y + dy, -x * sin + z * cos + dz], rotation: [rx, rry + ry, rz] };
   });
 
-function armchairParts(material = BOUCLE): Part[] {
-  return [
-    { material: STEEL, position: [0, 0.08, 0], scale: [0.76, 0.16, 0.76] },
-    { material, position: [0, 0.27, 0.02], scale: [0.66, 0.2, 0.66] },
-    { material, position: [0, 0.55, 0.33], scale: [0.76, 0.46, 0.14] },
-    { material, position: [-0.34, 0.42, 0], scale: [0.1, 0.3, 0.76] },
-    { material, position: [0.34, 0.42, 0], scale: [0.1, 0.3, 0.76] },
-  ];
-}
 
 /** Every piece of furniture on the ground floor. */
 export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
@@ -160,7 +159,6 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
       { material: STEEL, position: [0, 0.03, 0.85], scale: [0.55, 0.04, 0.55] },
     ],
   });
-  for (const c of CEO_GUEST_CHAIRS) props.push({ placement: { position: [c.x, 0, c.z], rotationY: Math.PI }, parts: armchairParts(LEATHER) });
   // Credenza against the CEO office's north wall.
   props.push({ placement: { position: [8.7, 0, -7.65] }, parts: [{ material: WALNUT, position: [0, 0.35, 0], scale: [2.4, 0.7, 0.45] }, { material: STONE, position: [0, 0.71, 0], scale: [2.42, 0.02, 0.47] }] });
   // Owner / chief of staff.
@@ -191,20 +189,6 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
       ...shift(chair, 0, 0, 0.75, Math.PI),
     ],
   });
-  // Visitor lounge.
-  props.push({
-    placement: { position: [LOUNGE.sofa.x, 0, LOUNGE.sofa.z] },
-    parts: [
-      { material: STEEL, position: [0, 0.08, 0], scale: [2.1, 0.16, 0.86] },
-      { material: BOUCLE, position: [0, 0.29, -0.04], scale: [1.95, 0.22, 0.74] },
-      { material: BOUCLE, position: [0, 0.6, 0.33], scale: [2.1, 0.5, 0.18] },
-      { material: BOUCLE, position: [-1.0, 0.45, 0], scale: [0.12, 0.3, 0.86] },
-      { material: BOUCLE, position: [1.0, 0.45, 0], scale: [0.12, 0.3, 0.86] },
-    ],
-  });
-  props.push({ placement: { position: [LOUNGE.table.x, 0, LOUNGE.table.z] }, parts: [{ geometry: 'cylinder', material: STONE, position: [0, 0.36, 0], scale: [1.0, 0.04, 0.55] }, { geometry: 'cylinder', material: STEEL, position: [0, 0.17, 0], scale: [0.4, 0.34, 0.4] }] });
-  props.push({ placement: { position: [LOUNGE.chairs[0].x, 0, LOUNGE.chairs[0].z], rotationY: Math.PI / 2 }, parts: armchairParts() });
-  props.push({ placement: { position: [LOUNGE.chairs[1].x, 0, LOUNGE.chairs[1].z], rotationY: -Math.PI / 2 }, parts: armchairParts() });
   return props;
 }
 
@@ -256,3 +240,26 @@ export function wallModel(portfolio: Portfolio): WallModel {
     },
   };
 }
+
+// ---------------------------------------------------------------------------
+// Real furniture models (Poly Haven CC0, shared with the project floors' lounge).
+
+/** Height of the pendant lamp model; it hangs with its top on the ceiling. */
+const PENDANT_HEIGHT = 0.952;
+
+/** The lounge rug and the boardroom rug: centre and size on the floor. */
+export const MISSION_RUGS: readonly { readonly x: number; readonly z: number; readonly width: number; readonly depth: number }[] = [
+  { x: LOUNGE.table.x, z: LOUNGE.table.z + 0.5, width: 4.2, depth: 2.8 },
+  { x: BOARD_TABLE.center.x, z: BOARD_TABLE.center.z, width: BOARD_TABLE.width + 1.8, depth: BOARD_TABLE.depth + 2.0 },
+];
+
+/** Sofa, armchairs, coffee table, CEO guest chairs and pendants, as model placements. */
+export const MISSION_MODELS: readonly ModelPlacement[] = [
+  { model: 'sofa_02', x: LOUNGE.sofa.x, z: LOUNGE.sofa.z, rotationY: Math.PI },
+  { model: 'modern_coffee_table_01', x: LOUNGE.table.x, z: LOUNGE.table.z, rotationY: 0 },
+  { model: 'modern_arm_chair_01', x: LOUNGE.chairs[0].x, z: LOUNGE.chairs[0].z, rotationY: Math.PI / 2 },
+  { model: 'modern_arm_chair_01', x: LOUNGE.chairs[1].x, z: LOUNGE.chairs[1].z, rotationY: -Math.PI / 2 },
+  { model: 'modern_ceiling_lamp_01', x: LOUNGE.table.x, y: WALL.height - PENDANT_HEIGHT, z: LOUNGE.table.z, rotationY: 0 },
+  ...CEO_GUEST_CHAIRS.map((c) => ({ model: 'mid_century_lounge_chair', x: c.x, z: c.z, rotationY: Math.PI })),
+  ...[-0.9, 0.9].map((dx) => ({ model: 'modern_ceiling_lamp_01', x: BOARD_TABLE.center.x + dx, y: WALL.height - PENDANT_HEIGHT, z: BOARD_TABLE.center.z, rotationY: 0 })),
+];

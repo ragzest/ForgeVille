@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { BUILDING, GROUND_FLOOR, ROOFTOP, floorBadge, floorById, floorTitle, levelBadge } from './building.ts';
 import { LANDMARKS, LIFT_ARRIVAL, FLOOR } from './layout.ts';
 import { isBlocked } from './player/movement.ts';
-import { BAR, FIRE_TABLE, LOUNGER, LOUNGERS, POOL, POOL_COPING, rooftopColliders } from './rooftop.ts';
+import { BAR, DINING_SETS, FIRE_TABLE, ROOF_PLANTS, LOUNGER, LOUNGERS, POOL, POOL_COPING, rooftopColliders } from './rooftop.ts';
 
 describe('the building', () => {
   it('runs from mission control on the ground floor, through the project floors, to the rooftop', () => {
@@ -31,6 +31,7 @@ describe('the rooftop', () => {
     expect(isBlocked(FIRE_TABLE.center.x, FIRE_TABLE.center.z, colliders)).toBe(true);
     expect(isBlocked(BAR.center.x, BAR.center.z, colliders)).toBe(true);
     for (const l of LOUNGERS) expect(isBlocked(l.x, l.z, colliders)).toBe(true);
+    for (const p of [...DINING_SETS, ...ROOF_PLANTS]) expect(isBlocked(p.x, p.z, colliders)).toBe(true);
     expect(isBlocked(FLOOR.width / 2 + 0.1, 0, colliders)).toBe(true);
   });
 

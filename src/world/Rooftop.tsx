@@ -1,7 +1,11 @@
 import { useFrame } from '@react-three/fiber';
-import { useEffect, useMemo, useRef } from 'react';
+import { Suspense, useEffect, useMemo, useRef } from 'react';
 import { CanvasTexture, InstancedMesh, MeshPhysicalMaterial, MeshStandardMaterial, Object3D, RepeatWrapping, SRGBColorSpace, type Mesh, type Texture } from 'three';
 import { LiftBank } from './Architecture.tsx';
+import { assetUrl } from './assets.ts';
+import { InstancedModel } from './InstancedModel.tsx';
+import { byModel } from './lounge.ts';
+import { PottedPlants } from './PottedPlants.tsx';
 import { STOREY_HEIGHT } from './building.ts';
 import { useFloorScene } from './floorScene.ts';
 import { glowLayerWhen } from './glow.ts';
@@ -18,7 +22,9 @@ import {
   LOUNGERS,
   PARASOLS,
   PERGOLA,
+  DINING_SETS,
   PLANTERS,
+  ROOF_PLANTS,
   POOL,
   POOL_COPING,
   STRING_LIGHTS,
@@ -426,6 +432,7 @@ function StringLights() {
 }
 
 export function Rooftop() {
+  const dining = useMemo(() => byModel(DINING_SETS.map((p) => ({ model: 'dining', x: p.x, z: p.z, rotationY: 0 })))[0]?.[1] ?? [], []);
   return (
     <group name="rooftop">
       <Deck />
@@ -441,6 +448,10 @@ export function Rooftop() {
       <Lounge />
       <Bar />
       <Planters />
+      <PottedPlants spots={ROOF_PLANTS} />
+      <Suspense fallback={null}>
+        <InstancedModel url={assetUrl('furniture', 'outdoor_table_chair_set_01')} placements={dining} />
+      </Suspense>
       <StringLights />
     </group>
   );
