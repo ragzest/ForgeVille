@@ -2,6 +2,7 @@ import { CanvasTexture, SRGBColorSpace } from 'three';
 import { COLORS } from '../../ui/tokens.ts';
 import { MONO_FONT, UI_FONT } from '../../ui/fonts.ts';
 import { TERMINAL_COLORS, WINDOW_DOTS } from '../../ui/terminal.ts';
+import type { CliTone } from './cli.ts';
 import type { ScreenModel } from './screenModel.ts';
 
 /**
@@ -106,6 +107,133 @@ function paintTerminal(ctx: CanvasRenderingContext2D, model: ScreenModel): Paint
   return model.live ? cursor : null;
 }
 
+function titleBar(ctx: CanvasRenderingContext2D, model: ScreenModel, barH: number) {
+  const { width } = SCREEN_PX;
+  ctx.fillStyle = TERM.bar;
+  ctx.fillRect(0, 0, width, barH);
+  WINDOW_DOTS.forEach((c, i) => {
+    ctx.fillStyle = c;
+    ctx.beginPath();
+    ctx.arc(20 + i * 20, barH / 2, 6, 0, Math.PI * 2);
+    ctx.fill();
+  });
+  ctx.font = `600 17px ${UI_FONT}`;
+  const tag = 'SIMULATED';
+  const tagW = ctx.measureText(tag).width + 18;
+  pill(ctx, width - tagW - 10, barH / 2 - 10, tagW, 20, model.runtime.accent);
+  ctx.fillStyle = model.runtime.onAccent;
+  ctx.fillText(tag, width - tagW - 1, barH / 2 + 1);
+  ctx.fillStyle = TERM.fg;
+  ctx.font = `500 16px ${MONO_FONT}`;
+  ctx.fillText(fit(ctx, model.title, width - tagW - 100), 82, barH / 2 + 1);
+}
+
+/** Claude Code and Codex: header box, the task as the prompt, tool calls, spinner, input box. */
+function paintCli(ctx: CanvasRenderingContext2D, model: ScreenModel): PaintedScreen['cursor'] {
+  const { width, height } = SCREEN_PX;
+  const codex = model.flavor === 'codex';
+  const accent = model.runtime.accent;
+  const tones: Record<CliTone, string> = { fg: TERM.fg, dim: TERM.dim, accent, ok: codex ? TERM.fg : TERM.green, user: TERM.dim };
+  ctx.fillStyle = TERM.bg;
+  ctx.fillRect(0, 0, width, height);
+  const barH = 34;
+  titleBar(ctx, model, barH);
+
+  const pad = 14;
+  const lineH = 25;
+  // Header box.
+  let y = barH + 10;
+  const boxH = 50;
+  ctx.strokeStyle = codex ? TERM.dim : accent;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(pad, y, width - pad * 2, boxH, 6);
+  ctx.stroke();
+  ctx.font = `600 16px ${MONO_FONT}`;
+  ctx.fillStyle = codex ? TERM.fg : accent;
+  ctx.fillText(fit(ctx, model.header[0], width - pad * 4), pad + 12, y + 15);
+  ctx.font = `400 15px ${MONO_FONT}`;
+  ctx.fillStyle = TERM.dim;
+  ctx.fillText(fit(ctx, model.header[1], width - pad * 4), pad + 12, y + 36);
+  y += boxH + 8;
+
+  // Bottom, from the screen's edge up: banner, footer, input box, spinner.
+  let bottom = height;
+  if (model.banner) bottom -= 40;
+  const footerY = bottom - 13;
+  const inputH = 32;
+  const inputTop = footerY - 13 - inputH;
+  const spinnerY = inputTop - 16;
+  const rowsBottom = model.spinner ? spinnerY - lineH / 2 - 2 : inputTop - 6;
+
+  // Rows: the newest that fit; the task prompt stays pinned on top when possible.
+  const fitCount = Math.max(0, Math.floor((rowsBottom - y) / lineH));
+  const all = model.rows;
+  let shown = all.slice(-fitCount);
+  const prompt = all[0];
+  if (prompt?.tone === 'user' && fitCount >= 3 && shown[0] !== prompt) shown = [prompt, ...all.slice(-(fitCount - 1))];
+  ctx.font = `400 16px ${MONO_FONT}`;
+  for (const r of shown) {
+    const cy = y + lineH / 2;
+    const gx = r.nested ? pad + 22 : pad;
+    if (r.tone === 'user') {
+      ctx.fillStyle = 'rgba(255,255,255,0.06)';
+      ctx.fillRect(pad - 4, y + 1, width - pad * 2 + 8, lineH - 2);
+    }
+    if (r.glyph) {
+      ctx.fillStyle = tones[r.glyphTone];
+      ctx.fillText(r.glyph, gx, cy);
+    }
+    const tx = gx + (r.glyph ? 22 : 0);
+    ctx.fillStyle = tones[r.tone];
+    ctx.fillText(fit(ctx, r.text, width - tx - pad), tx, cy);
+    y += lineH;
+  }
+
+  if (model.spinner) {
+    ctx.font = `500 16px ${MONO_FONT}`;
+    ctx.fillStyle = codex ? TERM.fg : accent;
+    ctx.fillText(codex ? '•' : '✻', pad, spinnerY);
+    ctx.fillStyle = codex ? TERM.dim : accent;
+    ctx.fillText(fit(ctx, model.spinner, width - pad * 2 - 22), pad + 22, spinnerY);
+  }
+
+  // Input box: Claude Code draws a rounded border, Codex a shaded strip.
+  if (codex) {
+    ctx.fillStyle = 'rgba(255,255,255,0.07)';
+    ctx.fillRect(0, inputTop, width, inputH);
+  } else {
+    ctx.strokeStyle = TERM.dim;
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(pad - 4, inputTop, width - pad * 2 + 8, inputH, 6);
+    ctx.stroke();
+  }
+  ctx.font = `700 17px ${MONO_FONT}`;
+  ctx.fillStyle = codex ? TERM.fg : TERM.dim;
+  ctx.fillText(codex ? '›' : '>', pad + 6, inputTop + inputH / 2 + 1);
+  ctx.font = `400 14px ${MONO_FONT}`;
+  ctx.fillStyle = TERM.dim;
+  ctx.fillText(model.footer, pad, footerY);
+  ctx.textAlign = 'right';
+  ctx.fillText(codex ? 'simulated session' : 'simulated · no real process', width - pad, footerY);
+  ctx.textAlign = 'left';
+
+  if (model.banner) paintBanner(ctx, model.banner);
+  return model.live ? { x: (pad + 26) / width, y: (inputTop + inputH / 2) / height } : null;
+}
+
+function paintBanner(ctx: CanvasRenderingContext2D, banner: NonNullable<ScreenModel['banner']>, h = 40) {
+  const { width, height } = SCREEN_PX;
+  ctx.fillStyle = TONES[banner.tone];
+  ctx.fillRect(0, height - h, width, h);
+  ctx.fillStyle = banner.tone === 'amber' ? COLORS.ink : '#ffffff';
+  ctx.font = `700 20px ${UI_FONT}`;
+  ctx.textAlign = 'center';
+  ctx.fillText(banner.text, width / 2, height - h / 2 + 1);
+  ctx.textAlign = 'left';
+}
+
 function paintScreensaver(ctx: CanvasRenderingContext2D, model: ScreenModel) {
   const { width, height } = SCREEN_PX;
   const g = ctx.createLinearGradient(0, 0, width, height);
@@ -146,7 +274,7 @@ export function paintScreen(model: ScreenModel): PaintedScreen | null {
   }
   if (!ctx) return null;
   ctx.textBaseline = 'middle';
-  const cursor = model.mode === 'terminal' ? paintTerminal(ctx, model) : (paintScreensaver(ctx, model), null);
+  const cursor = model.mode === 'terminal' ? (model.flavor === 'shell' ? paintTerminal(ctx, model) : paintCli(ctx, model)) : (paintScreensaver(ctx, model), null);
   const texture = new CanvasTexture(canvas);
   texture.colorSpace = SRGBColorSpace;
   texture.anisotropy = 4;

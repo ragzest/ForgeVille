@@ -53,7 +53,7 @@ test('Auto steps down when the frame rate stays low, and says so', async ({ page
     localStorage.setItem('forgeville.quality', 'auto');
   });
   await ready(page, '/');
-  await expect(page.getByRole('status').filter({ hasText: 'Auto dropped graphics to Medium' })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('status').filter({ hasText: /Auto dropped graphics to (Medium|Low)/ })).toBeVisible({ timeout: 30_000 });
   await expect(toolbar(page).getByRole('button', { name: /^Graphics: Auto · (Medium|Low)$/ })).toBeVisible();
 });
 

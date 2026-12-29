@@ -3,7 +3,7 @@ import { Color, MeshStandardMaterial, type Texture } from 'three';
 import { interactProps } from '../interactable.ts';
 import { LANDMARKS } from '../layout.ts';
 import { GEOMETRIES, surface } from '../materials.ts';
-import type { BoardColumn } from '../screens/board.ts';
+import type { OfficeBoard } from './officeBoard.ts';
 import { useFloorScene } from '../floorScene.ts';
 import { Solid } from '../Solid.tsx';
 import { usePaintedTexture } from '../useTexture.ts';
@@ -60,13 +60,11 @@ function useBoardMaterial(texture: Texture | null): MeshStandardMaterial {
 }
 
 export function KanbanWall({
-  columns,
-  heading,
+  board,
   selected,
   boardKey,
 }: {
-  columns: readonly BoardColumn[];
-  heading: string;
+  board: OfficeBoard;
   selected: string | null;
   boardKey: string;
 }) {
@@ -75,7 +73,7 @@ export function KanbanWall({
   const handlers = interactive ? interactProps(target) : {};
   const width = target.footprint.depth;
   const { height, frame } = BOARD_SIZE;
-  const texture = usePaintedTexture(boardKey, () => paintWhiteboard(columns, heading, selected));
+  const texture = usePaintedTexture(boardKey, () => paintWhiteboard(board, selected));
   const material = useBoardMaterial(texture);
   const fw = width + frame * 2;
   const fh = height + frame * 2;

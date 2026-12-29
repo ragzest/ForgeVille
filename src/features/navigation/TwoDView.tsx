@@ -10,7 +10,8 @@ import { QA_TARGET, openQa } from '../qa/openQa.ts';
 import { STATUS_TARGET, openMissionControl } from '../mission-control/missionControl.ts';
 import { statusTiles } from '../../world/screens/displays.ts';
 import { CHECK_STATUS, qaDisplay } from '../../world/screens/qa.ts';
-import { EMPTY_COLUMN_COPY, PRIORITY_LABELS, floorBoard } from '../../world/screens/board.ts';
+import { useOfficeState } from '../../office/useOfficeState.ts';
+import { OFFICE_EMPTY_COPY, PRIORITY_WORDS, assigneeLine, boardForLevel } from '../../world/board/officeBoard.ts';
 import { deskId } from '../desks/deskDetails.ts';
 import { floorById, floorSnapshot, floorTitle, occupantOf } from '../../world/building.ts';
 
@@ -42,7 +43,8 @@ export function TwoDView() {
   const vacant = home !== null && listed.id !== floorId;
 
   const here = floorSnapshot(snapshot, listed.id);
-  const board = floorBoard(snapshot, listed.id);
+  const office = useOfficeState();
+  const board = boardForLevel(office, floorById(floorId).level, floorById(floorId).theme.name, true);
   const qa = qaDisplay(here);
   const tiles = statusTiles(here);
 
@@ -159,24 +161,28 @@ export function TwoDView() {
 
       <section className="shell-region" aria-labelledby="fallback-board-heading">
         <h2 id="fallback-board-heading">Board</h2>
-        <p className="two-d-muted">The same cards as the whiteboard.</p>
+        <p className="two-d-muted">
+          The same cards as the whiteboard · {board.heading} · {board.syncLabel}
+        </p>
         <button type="button" className="btn" aria-pressed={openId === BOARD_TARGET.id} onClick={openBoard}>
           Open board
         </button>
         {board.columns.map((col) => (
           <div key={col.column} className={selectedZone === 'board' ? 'two-d-column is-highlighted' : 'two-d-column'}>
             <h3>
-              {col.label} <span className="two-d-muted">({col.cards.length})</span>
+              {col.label} <span className="two-d-muted">({col.cards.length + (col.column === 'done' ? board.hiddenDone : 0)})</span>
             </h3>
             {col.cards.length === 0 ? (
-              <p className="two-d-muted">{EMPTY_COLUMN_COPY[col.column]}</p>
+              <p className="two-d-muted">{OFFICE_EMPTY_COPY[col.column]}</p>
             ) : (
               <ul className="two-d-list">
                 {col.cards.map((card) => (
-                  <li key={card.taskId} className={selectedTaskId === card.taskId ? 'is-selected' : undefined}>
-                    <strong>{card.issueKey}</strong> {card.title}{' '}
+                  <li key={card.id} className={selectedTaskId === card.id ? 'is-selected' : undefined}>
+                    <strong>{card.key}</strong> {card.title}{' '}
                     <span className="two-d-muted">
-                      · {card.assignee} · {PRIORITY_LABELS[card.priority]}
+                      · {assigneeLine(card)}
+                      {card.priority ? ` · ${PRIORITY_WORDS[card.priority]}` : ''}
+                      {card.detail ? ` · ${card.detail}` : ''}
                     </span>
                   </li>
                 ))}

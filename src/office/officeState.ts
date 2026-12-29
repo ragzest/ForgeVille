@@ -1,4 +1,5 @@
 import {
+  COLUMN_LABELS,
   agentPresence,
   presenceInputFor,
   type AgentPresence,
@@ -108,9 +109,12 @@ export interface Tablet {
 }
 
 export interface OfficeDesk {
-  /** Stable desk id; the same `desk:<agentId>` the world already uses. */
+  /** Stable desk id: `desk:<agentId>` for agents (as the world already uses), `desk:gh:<login>` for GitHub people. */
   readonly id: string;
+  /** Agent id, or GitHub login for a `github-user` desk. */
   readonly agentId: string;
+  /** Who sits here: a simulated agent, or a real person GitHub shows on open work. */
+  readonly occupant: OfficePerson['kind'];
   readonly tablet: Tablet;
   /** What the person at the desk should be seen doing. */
   readonly behaviour: AgentPresence | 'unknown';
@@ -135,7 +139,7 @@ export interface OfficeProject {
   readonly cards: readonly OfficeCard[];
   /** Done cards left off `cards` to keep the board readable. */
   readonly hiddenDone: number;
-  /** One per agent. Empty for live projects until real agents exist. */
+  /** One per agent; on live projects, one per person GitHub shows on open work (no agents exist yet). */
   readonly desks: readonly OfficeDesk[];
   /** People GitHub shows working on open items. */
   readonly people: readonly OfficePerson[];
@@ -310,6 +314,53 @@ export function repoCards(data: RepoSnapshot): { cards: OfficeCard[]; hiddenDone
   return { ...sortCards(cards), people: [...people.values()] };
 }
 
+const PICK_ORDER: readonly OfficeColumn[] = ['in_progress', 'in_review', 'blocked', 'ready', 'backlog'];
+
+/**
+ * A desk for each person GitHub shows on open work. What their tablet says
+ * comes only from the cards they are assigned to (or authored, for PRs):
+ * the most active one, newest first.
+ */
+export function githubDesks(projectName: string, cards: readonly OfficeCard[], people: readonly OfficePerson[]): OfficeDesk[] {
+  return people.map((person) => {
+    const mine = cards.filter((c) => c.column !== 'done' && c.assignees.some((a) => a.id === person.id));
+    const card = PICK_ORDER.map((col) => mine.find((c) => c.column === col)).find((c) => c !== undefined) ?? null;
+    const behaviour: AgentPresence =
+      card?.column === 'in_progress' ? 'working' : card?.column === 'in_review' ? 'awaiting_review' : card?.column === 'blocked' ? 'blocked' : 'idle';
+    const pr = card?.pullRequest ?? null;
+    const activity = !card
+      ? 'No open assignment'
+      : card.column === 'in_progress'
+        ? pr
+          ? `Working on draft PR #${String(pr.number)}`
+          : `Working on ${card.key}`
+        : card.column === 'in_review'
+          ? `Waiting on review of PR #${String(pr?.number ?? 0)}`
+          : card.column === 'blocked'
+            ? `Blocked on ${card.key}`
+            : `Assigned ${card.key}, not started`;
+    const others = mine.length - 1;
+    return {
+      id: `desk:gh:${person.id}`,
+      agentId: person.id,
+      occupant: 'github-user',
+      behaviour,
+      tablet: {
+        name: person.name,
+        role: 'GitHub contributor',
+        project: projectName,
+        status: behaviour === 'idle' ? 'available' : behaviour,
+        statusLabel: card ? PRESENCE_LABEL[behaviour] : 'Available',
+        activity: others > 0 ? `${activity} (+${String(others)} more)` : activity,
+        task: card ? { key: card.key, title: card.title, url: card.url } : null,
+        stage: card ? cardStage(card.column) : null,
+        pullRequest: pr,
+        source: 'github',
+      },
+    } satisfies OfficeDesk;
+  });
+}
+
 function projectSync(repo: RepoRef | null, sync: RepoSync | undefined): ProjectSync {
   if (!repo) return { status: 'no-repo' };
   if (!sync || (sync.status === 'loading' && !sync.data)) return { status: 'loading' };
@@ -331,7 +382,7 @@ function liveProject(project: UserProject, repos: RepoSyncMap): OfficeProject {
     sync: projectSync(project.repo, sync),
     cards: board.cards,
     hiddenDone: board.hiddenDone,
-    desks: [],
+    desks: githubDesks(project.name, board.cards, board.people),
     people: board.people,
   };
 }
@@ -348,7 +399,10 @@ const PRESENCE_LABEL: Readonly<Record<AgentPresence, string>> = {
 };
 
 function taskCard(task: Task, snapshot: WorkflowSnapshot): OfficeCard {
-  const { column, detail } = columnOfTask(task.column);
+  const placed = columnOfTask(task.column);
+  const column = placed.column;
+  // A blocked task says where it came from, as the workflow records it.
+  const detail = task.blockedFrom ? `from ${COLUMN_LABELS[task.blockedFrom]}` : placed.detail;
   const agent = snapshot.agents.find((a) => a.id === task.assigneeId);
   const pr = snapshot.pullRequests.find((p) => p.id === task.pullRequestId);
   const author = pr ? snapshot.agents.find((a) => a.id === pr.authorId) : undefined;
@@ -397,6 +451,7 @@ function simulatedTablet(snapshot: WorkflowSnapshot, agentId: string, projectNam
   return {
     id: `desk:${agent.id}`,
     agentId: agent.id,
+    occupant: 'agent',
     behaviour: presence,
     tablet: {
       name: agent.name,

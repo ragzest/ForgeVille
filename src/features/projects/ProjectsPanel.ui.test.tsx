@@ -89,6 +89,8 @@ describe('projects panel', () => {
     const link = within(column).getByRole('link', { name: /#4 Implement authentication UI/ });
     expect(link).toHaveAttribute('href', 'https://github.com/acme/portal/issues/4');
     expect(within(column).getByText('high priority · carol · PR #9 draft')).toBeInTheDocument();
+    const tablets = screen.getByRole('region', { name: 'Desk tablets' });
+    expect(within(tablets).getByText('Working on draft PR #9')).toBeInTheDocument();
   });
 
   it('removes a project only after a second click, leaving its floor vacant', async () => {
