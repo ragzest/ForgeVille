@@ -55,3 +55,18 @@ test('darts: step up to the oche, throw a round, and see it scored', async ({ pa
   }
   await expect(dialog.locator('.game-message')).toContainText('Round 1');
 });
+
+test('table tennis: serve and play a point against a colleague', async ({ page }) => {
+  await spawnAt(page, -8.9, -4.7);
+  await page.goto('/?seed=3');
+  await expect(page.locator('[data-shell-status="ready"]')).toBeVisible({ timeout: 30_000 });
+  await expect(page.locator('.interact-hint')).toContainText('Table tennis', { timeout: 20_000 });
+
+  await page.keyboard.press('KeyE');
+  const dialog = page.getByRole('dialog', { name: 'Table tennis' });
+  await dialog.getByRole('button', { name: 'Play' }).click();
+  await expect(dialog).toContainText('Your serve');
+  await page.keyboard.press('Space');
+  // Someone wins the point within a few seconds, even if nobody plays well.
+  await expect(dialog.locator('.game-message')).toContainText(/point/, { timeout: 20_000 });
+});
