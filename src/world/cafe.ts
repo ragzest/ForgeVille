@@ -1,7 +1,7 @@
 import type { PlacedProp, Part } from './instancing.ts';
 import { DECOR_FOOTPRINTS } from './layout.ts';
-import type { ModelPlacement } from './lounge.ts';
-import { MATERIALS, surface, type ThemeMaterials } from './materials.ts';
+import { MATERIALS, surface, tintedSurface, type ThemeMaterials } from './materials.ts';
+import { roundTableParts, SOFA_SEAT, sofaParts, TUB_SEAT, tubChairParts } from './softFurniture.ts';
 import type { Seat } from './seats.ts';
 
 /**
@@ -101,14 +101,21 @@ const SOFA_X = rc.x - 0.55;
 /** Far enough from the sofa's front to walk between them. */
 const TABLE_X = rc.x + 0.6;
 
-/** The reception waiting corner, in real models shared with the lounge. */
-export const RECEPTION_SEATING: readonly ModelPlacement[] = [
-  // Back to the west, facing the reception desk.
-  { model: 'sofa_02', x: SOFA_X, z: rc.z + 0.15, rotationY: Math.PI / 2 },
-  { model: 'coffee_table_round_01', x: TABLE_X, z: rc.z + 0.15, rotationY: 0, scale: 0.62 },
-  // North of the table, facing south across it.
-  { model: 'modern_arm_chair_01', x: TABLE_X, z: rc.z - 0.75, rotationY: 0 },
-];
+const TAUPE = tintedSurface('#7d7064', 'boucle', 12);
+const TAUPE_SOFT = tintedSurface('#8a7d70', 'boucle', 10);
+const TAUPE_SEAM = surface('#6f6458', 'fabric');
+const MARBLE = surface('#2f2e2d', 'gloss');
+
+/** The reception waiting corner: a two-seat taupe bouclé sofa, a round marble table and a matching tub chair (`softFurniture.ts`). */
+export function receptionProps(): PlacedProp[] {
+  return [
+    // Back to the west, facing the reception desk.
+    { placement: { position: [SOFA_X, 0, rc.z + 0.15], rotationY: Math.PI / 2 }, parts: sofaParts(2, TAUPE, TAUPE_SOFT) },
+    { placement: { position: [TABLE_X, 0, rc.z + 0.15] }, parts: roundTableParts(MARBLE, 0.36, 0.42) },
+    // North of the table, facing south across it.
+    { placement: { position: [TABLE_X, 0, rc.z - 0.75] }, parts: tubChairParts(TAUPE, TAUPE_SOFT, TAUPE_SEAM) },
+  ];
+}
 
 /** Sofa places and the armchair, as seats. The sofa faces east (yaw -π/2), the armchair south (yaw π). */
 export const RECEPTION_SEATS: readonly Seat[] = [
@@ -117,7 +124,7 @@ export const RECEPTION_SEATS: readonly Seat[] = [
     kind: 'sofa',
     position: { x: SOFA_X + 0.05, z: rc.z + 0.15 + dz },
     yaw: -Math.PI / 2,
-    seatHeight: 0.42,
+    seatHeight: SOFA_SEAT,
     // From the south end, along the gap between the sofa and the table.
     approach: { x: SOFA_X + 0.55, z: rc.z + receptionSeating.depth / 2 + 0.35 },
   })),
@@ -126,7 +133,7 @@ export const RECEPTION_SEATS: readonly Seat[] = [
     kind: 'armchair',
     position: { x: TABLE_X, z: rc.z - 0.75 },
     yaw: Math.PI,
-    seatHeight: 0.42,
+    seatHeight: TUB_SEAT,
     approach: { x: TABLE_X, z: rc.z - receptionSeating.depth / 2 - 0.35 },
   },
 ];

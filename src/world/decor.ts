@@ -239,42 +239,48 @@ export function framedArtParts(index: number, width: number, height: number): Pa
 }
 
 /** An open bookcase: four shelves of books, a few lying flat, and a pot on top. */
-export function bookshelfParts(materials: ThemeMaterials, width: number, depth: number, height: number): Part[] {
+export function bookshelfParts(_materials: ThemeMaterials, width: number, depth: number, height: number): Part[] {
+  // An open shelf after the reference photos: a slim black frame, walnut shelves, a warm lit back, books in loose groups with ornaments between.
   const parts: Part[] = [];
-  const side = 0.025;
+  const post = 0.022;
   const shelfYs = [0.08, 0.52, 0.96, 1.4];
+  for (const sx of [-1, 1]) {
+    for (const sz of [-1, 1]) parts.push({ material: SHELF_BLACK, position: [sx * (width / 2 - post / 2), height / 2, sz * (depth / 2 - post / 2)], scale: [post, height, post], castShadow: false });
+  }
   parts.push(
-    { material: materials.wood, position: [-width / 2 + side / 2, height / 2, 0], scale: [side, height, depth] },
-    { material: materials.wood, position: [width / 2 - side / 2, height / 2, 0], scale: [side, height, depth] },
-    { material: materials.wood, position: [0, height - side / 2, 0], scale: [width, side, depth] },
-    { material: materials.wood, position: [0, height / 2, -depth / 2 + 0.006], scale: [width, height, 0.012], castShadow: false },
+    { material: SHELF_BLACK, position: [0, height - 0.01, 0], scale: [width, 0.02, depth] },
+    // Set in front of the wall's slats: the shelf's back stands inside the wall line.
+    { material: SHELF_GLOW, position: [0, height / 2, -depth / 2 + 0.115], scale: [width - post * 2, height - 0.04, 0.008], castShadow: false },
   );
   shelfYs.forEach((y, s) => {
-    parts.push({ material: materials.wood, position: [0, y - side / 2, 0], scale: [width - side * 2, side, depth] });
-    let x = -width / 2 + side + 0.02;
-    // Leave the end of each shelf free; every other shelf gets a stack lying flat there.
-    const end = width / 2 - side - (s % 2 === 0 ? 0.3 : 0.12);
+    parts.push({ material: SHELF_WALNUT, position: [0, y - 0.015, 0], scale: [width - post * 2, 0.03, depth - 0.01] });
+    let x = -width / 2 + post + 0.04 + (s % 2) * 0.25;
+    const end = x + 0.28 + hash(s + 3) * 0.12;
     for (let b = 0; x < end; b++) {
       const n = s * 31 + b;
-      const w = 0.028 + hash(n) * 0.03;
-      const h = 0.22 + hash(n + 7) * 0.12;
+      const w = 0.03 + hash(n) * 0.025;
+      const h = 0.22 + hash(n + 7) * 0.1;
       const color = BOOK_COLORS[Math.floor(hash(n + 13) * BOOK_COLORS.length)] ?? '#2e4a62';
       parts.push({ material: surface(color, 'satin'), position: [x + w / 2, y + h / 2, 0.01], scale: [w, h, depth * 0.72], castShadow: false });
       x += w + 0.003;
     }
-    if (s % 2 === 0) {
-      for (let k = 0; k < 3; k++) {
-        const color = BOOK_COLORS[(s + k * 2) % BOOK_COLORS.length] ?? '#2e4a62';
-        parts.push({ material: surface(color, 'satin'), position: [width / 2 - side - 0.15, y + 0.02 + k * 0.04, 0.01], scale: [0.24 - k * 0.02, 0.038, depth * 0.7], rotation: [0, k * 0.08, 0], castShadow: false });
-      }
-    }
+    // An ornament in the gap: a brass sphere or a stone vase.
+    const ox = s % 2 === 0 ? width / 2 - 0.22 : -width / 2 + 0.16;
+    parts.push(
+      s % 2 === 0
+        ? { geometry: 'sphere', material: SHELF_BRASS, position: [ox, y + 0.07, 0], scale: [0.13, 0.13, 0.13], castShadow: false }
+        : { geometry: 'cylinder', material: SHELF_STONE, position: [ox, y + 0.11, 0], scale: [0.09, 0.22, 0.09], castShadow: false },
+    );
   });
-  parts.push(
-    { geometry: 'cylinder', material: materials.pot, position: [width / 4, height + 0.08, 0], scale: [0.14, 0.16, 0.14] },
-    { geometry: 'sphere', material: materials.leaf, position: [width / 4, height + 0.22, 0], scale: [0.24, 0.18, 0.24] },
-  );
   return parts;
 }
+
+const SHELF_BLACK = surface('#151619', 'satin');
+const SHELF_WALNUT = surface('#4a3324', 'satin');
+const SHELF_BRASS = surface('#b8945a', 'metal');
+const SHELF_STONE = surface('#d9d3c7', 'satin');
+/** The shelf's lit back panel: warm light from hidden strips. */
+const SHELF_GLOW = new MeshStandardMaterial({ color: '#3a2a1c', emissive: '#ffa954', emissiveIntensity: 0.9, roughness: 0.8 });
 
 // ---------------------------------------------------------------------------
 // Placements

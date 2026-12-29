@@ -79,7 +79,7 @@ describe('floorDecorProps', () => {
     const props = floorDecorProps(materials, DESK_SLOTS);
     const parts = props.reduce((n, p) => n + p.parts.length, 0);
     const batches = batchParts(props, true);
-    expect(parts).toBeGreaterThan(150);
+    expect(parts).toBeGreaterThan(120);
     expect(batches.length).toBeLessThanOrEqual(45);
   });
 });

@@ -29,7 +29,7 @@ export function Decor({ desks }: { desks: readonly DeskView[] }) {
       {batches.map((batch) => (
         <InstancedBatch key={batch.key} batch={batch} />
       ))}
-      <PottedPlants />
+      <PottedPlants office />
       <Lounge />
       <Kitchen />
       <Cafe />

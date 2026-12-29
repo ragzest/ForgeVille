@@ -1,8 +1,8 @@
 import { Vector3 } from 'three';
 import { describe, expect, it } from 'vitest';
 import { assetUrl } from './assets.ts';
-import { DECOR_FOOTPRINTS, DESK, DESK_SLOTS, PLANTS, WALL, playerColliders } from './layout.ts';
-import { LOUNGE, LOUNGE_RUG, byModel, placementMatrix } from './lounge.ts';
+import { DECOR_FOOTPRINTS, DESK, DESK_SLOTS, PLANTS, playerColliders } from './layout.ts';
+import { LOUNGE_PIECES, LOUNGE_PLANTS, LOUNGE_RUG, byModel, loungeProps, placementMatrix } from './lounge.ts';
 import { isBlocked } from './player/movement.ts';
 
 describe('lounge', () => {
@@ -22,22 +22,21 @@ describe('lounge', () => {
 
   it('blocks the player at the furniture', () => {
     const colliders = playerColliders();
-    for (const p of LOUNGE.filter((l) => l.model !== 'modern_ceiling_lamp_01')) expect(isBlocked(p.x, p.z, colliders)).toBe(true);
+    const { sofa, table, chairs, readingChair } = LOUNGE_PIECES;
+    for (const p of [sofa, table, ...chairs, readingChair, ...LOUNGE_PLANTS]) expect(isBlocked(p.x, p.z, colliders)).toBe(true);
   });
 
-  it('hangs the pendant from the ceiling and turns the sofa to the windows', () => {
-    const lamp = LOUNGE.find((l) => l.model === 'modern_ceiling_lamp_01');
-    expect(lamp?.y).toBeLessThan(WALL.height);
-    const sofa = LOUNGE.find((l) => l.model === 'sofa_02');
+  it('turns the sofa to the windows and lays a rug under the group', () => {
+    const sofa = loungeProps()[0];
     if (!sofa) throw new Error('No sofa');
-    const facing = new Vector3(0, 0, 1).transformDirection(placementMatrix(sofa));
+    const facing = new Vector3(0, 0, 1).transformDirection(placementMatrix({ model: 'sofa', x: 0, z: 0, rotationY: sofa.placement.rotationY ?? 0 }));
     expect(facing.z).toBeCloseTo(-1);
     expect(LOUNGE_RUG.width).toBeGreaterThan(3);
   });
 
   it('groups placements by model', () => {
-    const groups = new Map(byModel(LOUNGE));
-    expect(groups.get('modern_arm_chair_01')).toHaveLength(2);
+    const groups = new Map(byModel(LOUNGE_PLANTS));
+    expect(groups.get('calathea')).toHaveLength(2);
     expect(assetUrl('furniture', 'sofa_02', '/')).toBe('/assets/furniture/sofa_02.glb');
   });
 });
