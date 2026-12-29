@@ -3,7 +3,8 @@ import { runtimeStyle } from '../../ui/runtimes.ts';
 import { CHARACTER_COLORS, HAIR_COLORS } from '../../ui/tokens.ts';
 import { deskAssignments } from '../layout.ts';
 import type { CharacterProps } from './types.ts';
-import { errandPlan } from './errands.ts';
+import { errandPlan, walkPace } from './errands.ts';
+import { attendeeSeat, meetingRoute, roomMeeting } from './meetings.ts';
 import { accessoryFor, presenceLook } from './presentation.ts';
 
 export type CharacterModel = Omit<CharacterProps, 'phase'>;
@@ -28,7 +29,10 @@ export function characterModels(
   reducedMotion: boolean,
   agents: WorkflowSnapshot['agents'] = snapshot.agents,
 ): CharacterModel[] {
+  const meeting = roomMeeting(snapshot, agents.map((a) => a.id));
   return deskAssignments(agents).map((desk, i) => {
+    const place = meeting ? meeting.attendees.indexOf(desk.agentId) : -1;
+    const seat = place >= 0 ? attendeeSeat(place) : null;
     const agent = agents.find((a) => a.id === desk.agentId);
     const name = agent?.name ?? desk.agentId;
     const task = presenceInputFor(snapshot, desk.agentId).task;
@@ -45,7 +49,9 @@ export function characterModels(
       tag: task ? `${name} · ${task.issueKey}` : name,
       look: presenceLook(presence, { celebrating, reducedMotion }),
       // Only a calm, idle agent wanders off; never one that is blocked, reviewing, or celebrating.
-      errand: !reducedMotion && presence === 'idle' && !celebrating ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now) : null,
+      meeting: meeting && seat ? { id: meeting.id, seat, route: meetingRoute(desk.slot, seat) } : null,
+      pace: walkPace(desk.agentId),
+      errand: !reducedMotion && !seat && presence === 'idle' && !celebrating ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now) : null,
       confetti: reducedMotion ? null : celebratedMerge(snapshot, desk.agentId),
     };
   });
