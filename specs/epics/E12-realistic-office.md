@@ -18,8 +18,8 @@ Each story is one small pull request, merged once its checks pass.
 | --- | --- | --- |
 | S12-01 | Physically based materials, environment light, realistic palettes, no ink outlines | done |
 | S12-02 | CC0 textures for floors, rugs, desks, and ceilings | done |
-| S12-03 | Realistic furniture: desks, office chairs, monitors | planned |
-| S12-04 | Realistic people | planned |
+| S12-03 | Realistic furniture: desks, office chairs, monitors; contact shadows; signs as dark glass, not stickers | done |
+| S12-04 | Realistic people: Rocketbox avatars with motion-captured clips, photographed office light (PR 32, built as S12-07) | done |
 | S12-05 | Sky, city, and light polish | planned |
 | S12-06 | Speed pass: merged static geometry and load size | planned |
 

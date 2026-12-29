@@ -17,11 +17,13 @@ import { VACANT_SCREEN, type ScreenModel } from './screens/screenModel.ts';
 import { useFloorScene } from './floorScene.ts';
 import { DESK_MONITOR, MONITOR_SCREEN, MONITOR_SCREEN_Y, QA_MONITOR, RECEPTION_MONITOR } from './props.ts';
 import { useThrottledScreen } from './screens/useThrottledScreen.ts';
+import type { Part } from './instancing.ts';
+import { Merged } from './Merged.tsx';
 import { Solid, type Vec3 } from './Solid.tsx';
 import { usePaintedTexture } from './useTexture.ts';
 
 /**
- * Cel-shaded furnishings. Every solid reuses the shared unit geometries and
+ * Furnishings. Every solid reuses the shared unit geometries and
  * the floor's materials, scaled per mesh. Chairs, plants, and monitor bodies
  * are instanced (`InstancedProps`). Screens and the whiteboard paint the
  * snapshot onto canvas textures; they only read it.
@@ -83,29 +85,30 @@ function MonitorScreen({ position, model: latest, rotationY = 0 }: { position: V
   );
 }
 
-/** Small things that make a desk look used. Deterministic per desk. */
+/** Small things that make a desk look used, baked into a mesh or two per desk. Deterministic per desk. */
 function DeskClutter({ index, top }: { index: number; top: number }) {
   const { materials } = useFloorScene();
-  const mug = surface(['#ffffff', '#ffd166', '#ff8a5b', '#4cc9f0'][index % 4] ?? '#ffffff');
-  return (
-    <>
-      <Solid geometry="cylinder" material={mug} position={[0.6, top + 0.06, 0.12]} scale={[0.09, 0.12, 0.09]} />
-      {index % 2 === 0 ? (
-        <group position={[-0.62, top, -0.2]}>
-          <Solid geometry="cylinder" material={materials.pot} position={[0, 0.06, 0]} scale={[0.12, 0.12, 0.12]} />
-          <Solid geometry="blob" material={materials.leaf} position={[0, 0.18, 0]} scale={[0.18, 0.16, 0.18]} />
-        </group>
-      ) : (
-        <group position={[-0.6, top, -0.15]}>
-          <Solid material={surface('#e63946')} position={[0, 0.02, 0]} scale={[0.26, 0.04, 0.18]} />
-          <Solid material={surface('#457b9d')} position={[0.01, 0.06, 0]} scale={[0.24, 0.04, 0.17]} />
-          <Solid material={surface('#f4a261')} position={[-0.01, 0.1, 0]} scale={[0.22, 0.04, 0.16]} />
-        </group>
-      )}
-    </>
-  );
+  const mug = surface(['#f4f2ee', '#2f3b4a', '#b5543a', '#d9d4c7'][index % 4] ?? '#f4f2ee', 'gloss');
+  const parts: Part[] = [
+    { geometry: 'cylinder', material: mug, position: [0.6, top + 0.05, 0.12], scale: [0.08, 0.1, 0.08] },
+    { geometry: 'ring', material: mug, position: [0.65, top + 0.05, 0.12], scale: [0.06, 0.06, 0.06], rotation: [0, Math.PI / 2, 0], castShadow: false },
+  ];
+  if (index % 2 === 0) {
+    parts.push(
+      { geometry: 'cylinder', material: materials.pot, position: [-0.62, top + 0.06, -0.2], scale: [0.11, 0.12, 0.11] },
+      { geometry: 'foliage', material: materials.leaf, position: [-0.62, top + 0.11, -0.2], scale: [0.26, 0.2, 0.26], rotation: [0, index, 0] },
+    );
+  } else {
+    parts.push(
+      { material: BOOKS[0], position: [-0.6, top + 0.015, -0.15], scale: [0.24, 0.03, 0.17], rotation: [0, 0.12 * index, 0] },
+      { material: BOOKS[1], position: [-0.59, top + 0.045, -0.15], scale: [0.22, 0.03, 0.16], rotation: [0, 0.12 * index + 0.05, 0] },
+      { material: BOOKS[2], position: [-0.61, top + 0.072, -0.15], scale: [0.21, 0.024, 0.15], rotation: [0, 0.12 * index - 0.04, 0] },
+    );
+  }
+  return <Merged parts={parts} />;
 }
 
+const BOOKS = [surface('#7a2e2a', 'satin'), surface('#2e4a62', 'satin'), surface('#d8cfbd', 'matte')] as const;
 
 function Desk({ view, index }: { view: DeskView; index: number }) {
   const { materials } = useFloorScene();
@@ -119,12 +122,9 @@ function Desk({ view, index }: { view: DeskView; index: number }) {
       position={[x, 0, z]}
       {...(view.desk ? handlers : {})}
     >
-      <Solid material={materials.deskTop} position={[0, top - 0.03, 0]} scale={[DESK.width, 0.06, DESK.depth]} />
-      <Solid material={materials.wood} position={[-DESK.width / 2 + 0.06, (top - 0.06) / 2, 0]} scale={[0.07, top - 0.06, DESK.depth - 0.08]} />
-      <Solid material={materials.wood} position={[DESK.width / 2 - 0.06, (top - 0.06) / 2, 0]} scale={[0.07, top - 0.06, DESK.depth - 0.08]} />
-      <Solid material={materials.wood} position={[0, top - 0.3, -DESK.depth / 2 + 0.05]} scale={[DESK.width - 0.14, 0.4, 0.04]} castShadow={false} />
+      {/* The oak top; its metal frame, pedestal, and keyboard are instanced (`props.ts`). */}
+      <Solid geometry="rounded" material={materials.deskTop} position={[0, top - 0.015, 0]} scale={[DESK.width, 0.03, DESK.depth]} />
       <MonitorScreen position={[DESK_MONITOR.x, top, DESK_MONITOR.z]} model={view.screen} />
-      <Solid material={MATERIALS.bezel} position={[0, top + 0.012, 0.24]} scale={[0.44, 0.024, 0.14]} />
       <DeskClutter index={index} top={top} />
       {/* Light from the screen pooling on the desk. */}
       <mesh geometry={GEOMETRIES.plane} material={materials.screenPool} rotation-x={-Math.PI / 2} position={[0, top + 0.002, 0.05]} scale={[1.5, 0.9, 1]} />
@@ -160,8 +160,7 @@ function QaStation({ at, index }: { at: Point2; index: number }) {
   const top = QA_STATION.height;
   return (
     <group position={[at.x, 0, at.z]}>
-      <Solid material={materials.deskTop} position={[0, top - 0.03, 0]} scale={[QA_STATION.width, 0.06, QA_STATION.depth]} />
-      <Solid material={materials.wood} position={[0, (top - 0.06) / 2, 0]} scale={[QA_STATION.width - 0.2, top - 0.06, 0.08]} />
+      <Solid geometry="rounded" material={materials.deskTop} position={[0, top - 0.015, 0]} scale={[QA_STATION.width, 0.03, QA_STATION.depth]} />
       <MonitorScreen position={[QA_MONITOR.x, top, QA_MONITOR.z]} model={QA_SCREEN_MODEL} />
       {/* A phone and a tablet on stands, for device testing. */}
       <Solid material={MATERIALS.bezel} position={[0.45, top + 0.12, -0.1]} scale={[0.12, 0.22, 0.02]} rotation={[-0.2, 0, 0]} />
@@ -220,25 +219,25 @@ function MeetingArea() {
   const { center, radius, height } = MEETING_TABLE;
   return (
     <group name="meeting-table" position={[center.x, 0, center.z]}>
-      <Solid geometry="cylinder" material={materials.deskTop} position={[0, height - 0.03, 0]} scale={[radius * 2, 0.06, radius * 2]} />
-      <Solid geometry="cylinder" material={materials.wood} position={[0, (height - 0.06) / 2, 0]} scale={[0.25, height - 0.06, 0.25]} />
-      <Solid geometry="cylinder" material={materials.wood} position={[0, 0.02, 0]} scale={[0.9, 0.04, 0.9]} />
-      <Solid geometry="cylinder" material={surface('#ffffff')} position={[0, height + 0.1, 0]} scale={[0.16, 0.2, 0.16]} />
-      <Solid geometry="blob" material={surface('#ffd166')} position={[0.03, height + 0.27, 0]} scale={[0.12, 0.12, 0.12]} />
-      <Solid geometry="blob" material={surface('#ff6fb5')} position={[-0.05, height + 0.25, 0.04]} scale={[0.1, 0.1, 0.1]} />
+      <Solid geometry="cylinder" material={materials.deskTop} position={[0, height - 0.015, 0]} scale={[radius * 2, 0.03, radius * 2]} />
+      <Solid geometry="cylinder" material={MATERIALS.metal} position={[0, (height - 0.03) / 2, 0]} scale={[0.1, height - 0.03, 0.1]} />
+      <Solid geometry="cylinder" material={MATERIALS.metal} position={[0, 0.012, 0]} scale={[0.75, 0.024, 0.75]} />
+      {/* A glass vase with a sprig of green. */}
+      <Solid geometry="cylinder" material={materials.window} position={[0, height + 0.1, 0]} scale={[0.1, 0.2, 0.1]} castShadow={false} />
+      <Solid geometry="foliage" material={materials.leaf} position={[0, height + 0.12, 0]} scale={[0.3, 0.28, 0.3]} />
     </group>
   );
 }
 
-/** A little coffee cart: a cabinet, a machine with a glowing button, and a stack of cups. */
+/** A coffee point: a cabinet, a steel espresso machine with a lit button, and a stack of cups. */
 function CoffeeCart() {
   const { materials, floor } = useFloorScene();
   const { center, width, depth, height } = COFFEE_CART;
   return (
     <group name="coffee-cart" position={[center.x, 0, center.z]}>
-      <Solid material={materials.wood} position={[0, height / 2, 0]} scale={[width, height, depth]} />
-      <Solid material={materials.deskTop} position={[0, height + 0.02, 0]} scale={[width + 0.06, 0.04, depth + 0.04]} />
-      <Solid material={MATERIALS.bezel} position={[-0.15, height + 0.24, 0.02]} scale={[0.34, 0.42, 0.3]} />
+      <Solid geometry="rounded" material={materials.skirting} position={[0, height / 2, 0]} scale={[width, height, depth]} />
+      <Solid geometry="rounded" material={materials.deskTop} position={[0, height + 0.015, 0]} scale={[width + 0.04, 0.03, depth + 0.04]} />
+      <Solid geometry="rounded" material={MATERIALS.metal} position={[-0.15, height + 0.24, 0.02]} scale={[0.34, 0.42, 0.3]} />
       <mesh geometry={GEOMETRIES.sphere} material={glow(floor.theme.accent)} position={[-0.15, height + 0.34, -0.14]} scale={[0.05, 0.05, 0.02]} />
       <Solid geometry="cylinder" material={surface('#fffdf6')} position={[0.22, height + 0.1, 0]} scale={[0.12, 0.16, 0.12]} />
       <Solid geometry="cylinder" material={surface('#fffdf6')} position={[0.22, height + 0.2, 0]} scale={[0.12, 0.04, 0.12]} />
@@ -264,8 +263,9 @@ function HangingPlanter({ at }: { at: Point2 }) {
     <group position={[at.x, 0, at.z]}>
       <mesh geometry={GEOMETRIES.cylinder} material={MATERIALS.metal} position={[0, 2.78, 0]} scale={[0.015, 0.44, 0.015]} />
       <Solid geometry="sphere" material={materials.pot} position={[0, 2.5, 0]} scale={[0.36, 0.26, 0.36]} />
-      <Solid geometry="blob" material={materials.leaf} position={[0, 2.38, 0]} scale={[0.55, 0.45, 0.55]} />
-      <Solid geometry="blob" material={materials.leafDark} position={[0.12, 2.18, 0.05]} scale={[0.25, 0.4, 0.25]} />
+      {/* Trailing leaves spill over the rim and hang down. */}
+      <Solid geometry="foliage" material={materials.leaf} position={[0, 2.62, 0]} scale={[0.7, 0.25, 0.7]} />
+      <Solid geometry="foliage" material={materials.leafDark} position={[0, 2.55, 0]} scale={[0.6, 0.55, 0.6]} rotation={[Math.PI, 0.7, 0]} />
     </group>
   );
 }

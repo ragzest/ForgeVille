@@ -2,7 +2,7 @@ import { isCelebrating, presenceInputFor, presenceOf, type WorkflowSnapshot } fr
 import { runtimeStyle } from '../../ui/runtimes.ts';
 import { CHARACTER_COLORS, HAIR_COLORS } from '../../ui/tokens.ts';
 import { deskAssignments } from '../layout.ts';
-import type { CharacterProps } from './Character.tsx';
+import type { CharacterProps } from './types.ts';
 import { errandPlan } from './errands.ts';
 import { accessoryFor, presenceLook } from './presentation.ts';
 

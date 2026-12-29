@@ -5,7 +5,7 @@ import { GLOW_LAYER, glowIntensity, glowLayerWhen, onGlowLayer } from './glow.ts
 import { batchParts, partMatrix, type Part } from './instancing.ts';
 import { DESK, DESK_SLOTS, MEETING_TABLE, PLANTS, QA_STATIONS } from './layout.ts';
 import { MATERIALS, surface, themeMaterials } from './materials.ts';
-import { chairParts, chairPlacements, floorProps, monitorPlacements } from './props.ts';
+import { chairParts, chairPlacements, deskFrameParts, floorProps, keyboardPlacements, monitorPlacements } from './props.ts';
 import { FLOORS } from './building.ts';
 
 /** Indexing that fails the test instead of returning undefined. */
@@ -58,7 +58,8 @@ describe('batchParts', () => {
     expect(batches.length).toBeLessThan(chair.length);
     const total = batches.reduce((n, b) => n + b.matrices.length, 0);
     expect(total).toBe(chair.length * placements.length);
-    expect(batches.every((b) => b.castShadow)).toBe(true);
+    // Casters are too small to throw a useful shadow; everything else does.
+    expect(batches.filter((b) => !b.castShadow).map((b) => b.geometry)).toEqual(['pebble']);
   });
 
   it('drops shadows on small parts only when small-prop shadows are off', () => {
@@ -101,12 +102,29 @@ describe('floor props', () => {
     expect(at(monitors, 0).position).toEqual([at(DESK_SLOTS, 0).x, DESK.height, at(DESK_SLOTS, 0).z - 0.2]);
   });
 
-  it('draw about 150 prop meshes in under 20 batches', () => {
+  it('put a keyboard in front of every desk and QA bench', () => {
+    const keyboards = keyboardPlacements(desks);
+    expect(keyboards).toHaveLength(DESK_SLOTS.length + QA_STATIONS.length);
+    expect(at(keyboards, 0).position[1]).toBe(DESK.height);
+  });
+
+  it('frame a desk under its top, with a pedestal only where asked', () => {
+    const frame = deskFrameParts(materials, DESK.width, DESK.depth, DESK.height);
+    const bench = deskFrameParts(materials, DESK.width, DESK.depth, DESK.height, false);
+    expect(frame.length).toBeGreaterThan(bench.length);
+    for (const part of frame) {
+      const [, y] = part.position ?? [0, 0, 0];
+      const [, h] = part.scale ?? [1, 1, 1];
+      expect(y + h / 2).toBeLessThanOrEqual(DESK.height - 0.03 + 1e-9);
+    }
+  });
+
+  it('draw about 500 prop meshes in under 20 batches', () => {
     const props = floorProps(materials, desks);
     const meshes = props.reduce((n, p) => n + p.parts.length, 0);
     const batches = batchParts(props, true);
-    expect(props.filter((p) => p.parts.some((part) => part.geometry === 'blob'))).toHaveLength(PLANTS.length);
-    expect(meshes).toBeGreaterThan(100);
+    expect(props.filter((p) => p.parts.some((part) => part.geometry === 'foliage'))).toHaveLength(PLANTS.length);
+    expect(meshes).toBeGreaterThan(400);
     expect(batches.length).toBeLessThan(20);
   });
 });
