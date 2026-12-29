@@ -1,0 +1,35 @@
+# E12 — Realistic office
+
+Status: in progress
+
+## Outcome
+
+The office stops looking like a cartoon and starts looking like a real place: physically lit materials, real textures, believable furniture and people, a convincing view outside, and soft light and shadow. It stays fast: each step is measured against the one before it, and anything expensive sits behind the quality tiers.
+
+## Why now
+
+Every earlier epic is done and the owner asked for a realistic look, built in small, tested, merged steps. Workflow rules, the store, and the panels do not change.
+
+## Stories
+
+Each story is one small pull request, merged once its checks pass.
+
+| Id | Title | Status |
+| --- | --- | --- |
+| S12-01 | Physically based materials, environment light, realistic palettes, no ink outlines | done |
+| S12-02 | CC0 textures for floors, walls, and ceilings | planned |
+| S12-03 | Realistic furniture: desks, office chairs, monitors | planned |
+| S12-04 | Realistic people | planned |
+| S12-05 | Sky, city, and light polish | planned |
+| S12-06 | Speed pass: merged static geometry and load size | planned |
+
+## Done when
+
+- No toon materials or outlines remain, and the dev audit enforces it.
+- Third-party assets are CC0 (or equally free), committed with their source in `public/assets/CREDITS.md`, and small enough to load fast.
+- Draw calls and triangles on floor 1 are at or below the pre-E12 baseline (913 calls, 117k triangles at Medium), and the added download is recorded in each pull request.
+- Every pull request says what was measured. Software WebGL in CI cannot show real GPU frame rates.
+
+## Out of scope
+
+Real runtimes (E11) and changes to workflow rules.

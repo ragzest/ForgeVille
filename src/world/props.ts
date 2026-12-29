@@ -14,7 +14,7 @@ export function chairParts(materials: ThemeMaterials): Part[] {
   return [
     { material: materials.fabric, position: [0, 0.46, 0], scale: [0.52, 0.09, 0.5] },
     { material: materials.fabric, position: [0, 0.8, 0.23], scale: [0.5, 0.56, 0.08] },
-    { material: MATERIALS.metal, position: [0, 0.23, 0], scale: [0.06, 0.42, 0.06], outline: false },
+    { material: MATERIALS.metal, position: [0, 0.23, 0], scale: [0.06, 0.42, 0.06] },
     { material: MATERIALS.metal, position: [0, 0.04, 0], scale: [0.5, 0.04, 0.06] },
     { material: MATERIALS.metal, position: [0, 0.04, 0], scale: [0.06, 0.04, 0.5] },
   ];

@@ -4,7 +4,7 @@ import { vacantDesks } from './deskViews.ts';
 import { GLOW_LAYER, glowIntensity, glowLayerWhen, onGlowLayer } from './glow.ts';
 import { batchParts, partMatrix, type Part } from './instancing.ts';
 import { DESK, DESK_SLOTS, MEETING_TABLE, PLANTS, QA_STATIONS } from './layout.ts';
-import { MATERIALS, OUTLINE_MATERIAL, themeMaterials, toon } from './materials.ts';
+import { MATERIALS, surface, themeMaterials } from './materials.ts';
 import { chairParts, chairPlacements, floorProps, monitorPlacements } from './props.ts';
 import { FLOORS } from './building.ts';
 
@@ -39,8 +39,8 @@ function expectMatrixClose(a: Matrix4, b: Matrix4) {
 describe('batchParts', () => {
   it('puts each part where the nested meshes used to be', () => {
     const parts: Part[] = [
-      { material: toon('#123456'), position: [0, 0.8, 0.23], scale: [0.5, 0.56, 0.08] },
-      { geometry: 'blob', material: toon('#654321'), position: [0.1, 1.5, 0.05], scale: [0.5, 0.55, 0.5], rotation: [0, 3, 0] },
+      { material: surface('#123456'), position: [0, 0.8, 0.23], scale: [0.5, 0.56, 0.08] },
+      { geometry: 'blob', material: surface('#654321'), position: [0.1, 1.5, 0.05], scale: [0.5, 0.55, 0.5], rotation: [0, 3, 0] },
     ];
     const placement = { position: [-8, 0, 6.65] as [number, number, number], rotationY: 2.1, scale: 1.16 };
     const batches = batchParts([{ placement, parts }], true);
@@ -54,31 +54,34 @@ describe('batchParts', () => {
     const chair = chairParts(materials);
     const placements = chairPlacements(vacantDesks());
     const batches = batchParts(placements.map((placement) => ({ placement, parts: chair })), true);
-    // Fabric seat and back share a batch; so do the metal base pieces with outlines.
+    // Fabric seat and back share a batch; so do the metal base pieces.
     expect(batches.length).toBeLessThan(chair.length);
     const total = batches.reduce((n, b) => n + b.matrices.length, 0);
     expect(total).toBe(chair.length * placements.length);
-    // The pole never has an outline; everything else does on Medium.
-    const outlined = batches.reduce((n, b) => n + b.outlined.length, 0);
-    expect(outlined).toBe((chair.length - 1) * placements.length);
+    expect(batches.every((b) => b.castShadow)).toBe(true);
   });
 
-  it('drops outlines on small parts only when small-prop outlines are off', () => {
+  it('drops shadows on small parts only when small-prop shadows are off', () => {
     const parts: Part[] = [
       { material: MATERIALS.metal, scale: [0.26, 0.02, 0.18] },
       { material: MATERIALS.bezel, scale: [0.84, 0.53, 0.04] },
     ];
     const at = { placement: { position: [0, 0, 0] as [number, number, number] }, parts };
-    const outlines = (on: boolean) => batchParts([at], on).map((b) => b.outlined.length);
-    expect(outlines(true)).toEqual([1, 1]);
-    expect(outlines(false)).toEqual([0, 1]);
+    const shadows = (on: boolean) => batchParts([at], on).map((b) => b.castShadow);
+    expect(shadows(true)).toEqual([true, true]);
+    expect(shadows(false)).toEqual([false, true]);
+  });
+
+  it('never casts a shadow from a part that opted out', () => {
+    const part: Part = { material: MATERIALS.bezel, scale: [1, 1, 1], castShadow: false };
+    expect(batchParts([{ placement: { position: [0, 0, 0] }, parts: [part] }], true).map((b) => b.castShadow)).toEqual([false]);
   });
 
   it('judges smallness after the placement scale', () => {
     const part: Part = { material: MATERIALS.metal, scale: [0.3, 0.3, 0.3] };
-    const outlined = (scale: number) => at(batchParts([{ placement: { position: [0, 0, 0], scale }, parts: [part] }], false), 0).outlined.length;
-    expect(outlined(1)).toBe(0);
-    expect(outlined(1.4)).toBe(1);
+    const casts = (scale: number) => at(batchParts([{ placement: { position: [0, 0, 0], scale }, parts: [part] }], false), 0).castShadow;
+    expect(casts(1)).toBe(false);
+    expect(casts(1.4)).toBe(true);
   });
 });
 
@@ -105,12 +108,6 @@ describe('floor props', () => {
     expect(props.filter((p) => p.parts.some((part) => part.geometry === 'blob'))).toHaveLength(PLANTS.length);
     expect(meshes).toBeGreaterThan(100);
     expect(batches.length).toBeLessThan(20);
-  });
-});
-
-describe('outlines on instanced meshes', () => {
-  it('apply the instance matrix', () => {
-    expect(OUTLINE_MATERIAL.vertexShader).toMatch(/#ifdef USE_INSTANCING[\s\S]*instanceMatrix \* local/);
   });
 });
 

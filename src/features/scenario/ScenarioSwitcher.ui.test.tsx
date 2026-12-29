@@ -69,6 +69,7 @@ describe('scenario switcher', () => {
     act(() => {
       interactionStore.getState().activate(QA_TARGET);
     });
+    await screen.findByRole('dialog');
     const panel = screen.getByRole('dialog', { name: 'QA screen' });
     expect(within(panel).getByRole('list', { name: 'Merge blocked because' })).toHaveTextContent('Browser tests failed');
   });
@@ -95,13 +96,14 @@ describe('scenario switcher', () => {
     act(() => {
       interactionStore.getState().activate(QA_TARGET);
     });
-    let panel = screen.getByRole('dialog', { name: 'QA screen' });
+    // The panel can take a moment under a loaded test run.
+    let panel = await screen.findByRole('dialog', { name: 'QA screen' });
     await user.click(within(panel).getByRole('button', { name: 'Merge' }));
     expect(within(panel).getByRole('status')).toHaveTextContent('merged');
 
     await user.selectOptions(switcher(), 'QA failure');
 
-    panel = screen.getByRole('dialog', { name: 'QA screen' });
+    panel = await screen.findByRole('dialog', { name: 'QA screen' });
     expect(within(panel).queryByRole('status')).not.toBeInTheDocument();
     expect(within(panel).getByRole('list', { name: 'Checks' })).toHaveTextContent('Browser tests✕ Failed');
   });
@@ -113,6 +115,7 @@ describe('scenario switcher', () => {
     act(() => {
       interactionStore.getState().activate(BOARD_TARGET);
     });
+    await screen.findByRole('dialog');
     const blocked = () =>
       within(screen.getByRole('dialog', { name: BOARD_TARGET.label })).getByRole('region', { name: /^Blocked ·/ });
     expect(within(blocked()).queryByRole('button', { name: /LN-4/ })).not.toBeInTheDocument();
@@ -129,6 +132,7 @@ describe('scenario switcher', () => {
     act(() => {
       interactionStore.getState().activate(STATUS_TARGET);
     });
+    await screen.findByRole('dialog');
     const metric = (key: string) =>
       screen
         .getByRole('dialog', { name: 'Mission control' })

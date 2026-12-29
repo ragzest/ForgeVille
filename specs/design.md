@@ -4,11 +4,13 @@ Status: binding for visual and interaction stories.
 
 ## Feel
 
-A cozy, cartoon life-sim office in a small tower. It is cel-shaded with ink outlines, warm, and readable. Think of a picture book of a software studio, not an enterprise dashboard, an empty architectural walkthrough, or neon cyberpunk.
+A believable, lived-in office in a small tower. It is physically lit, warm, and readable: real materials (oak, fabric, brushed metal, glass), daylight through the windows, and soft shadows. Think of a well-run studio on a good day, not a cartoon, an enterprise dashboard, an empty architectural walkthrough, or neon cyberpunk.
+
+The look changed in E12 (see `epics/E12-realistic-office.md`). Earlier stories that describe toon shading, ink outlines, or sticker labels in the world are superseded where they conflict with this file.
 
 The user should know the building is alive: someone is typing at a terminal, someone is blocked, a review is waiting, and there is sky, city, and greenery outside every window.
 
-Reference: [cubefarm](https://github.com/leonvanzyl/cubefarm) for the toon ramp, ink outlines, sticker UI, terminal monitors, and one floor per project. ForgeVille keeps its own palette, floors, and simulated-only rules.
+Speed counts as much as looks: every realism feature has to earn its draw calls, and the expensive ones sit behind the quality tiers.
 
 ## Color
 
@@ -16,10 +18,10 @@ Shared tokens live in `src/ui/tokens.ts`. Floor colours live in `src/ui/themes.t
 
 | Role | Token | Notes |
 | --- | --- | --- |
-| Ink | `ink #1f1d2b` | Outlines, borders, body text. Never pure black. |
+| Ink | `ink #1f1d2b` | Panel borders, body text. Never pure black. |
 | Paper | `paper #fffdf6` | Panels, stickers, name tags |
 | Page | `cream #f6efe2` | Behind the office |
-| Accent | per floor (`--fv-accent`) | Chairs, wall stripe, signage, panel headers, pressed buttons |
+| Accent | per floor (`--fv-accent`) | Signage, reception counter, panel headers, pressed buttons |
 | Success | `success #2fb37a` | Working, passed, merged |
 | Blocked / failed | `danger #e5484d` | Always with an icon and words |
 | Waiting | `amber #f5a524` | Awaiting review, simulated tags |
@@ -35,18 +37,20 @@ The office is a building. Every floor shares one floor plan and has its own them
 
 | Level | Theme | Mood | Accent | Materials |
 | --- | --- | --- | --- | --- |
-| 1 | Workshop | Morning | Sky blue `#4fb3e8` | Honey oak planks, cream walls |
+| 1 | Workshop | Morning | Sky blue `#4fb3e8` | Oak planks, warm white walls, slate fabric |
 | 2 | Greenhouse | Noon | Teal `#2ec4b6` | Birch, sage walls, hanging planters |
-| 3 | Night Studio | Night | Lilac `#c77dff` | Walnut, indigo walls, warm lamps, stars, lit city |
-| 4 | Ember Forge | Sunset | Ember `#ff8a5b` | Concrete, copper-brown walls, golden-hour sky |
+| 3 | Night Studio | Night | Lilac `#c77dff` | Walnut, slate walls, warm lamps, stars, lit city |
+| 4 | Ember Forge | Sunset | Ember `#ff8a5b` | Concrete, brick-red walls, cognac leather, golden-hour sky |
+
+Surfaces use realistic, muted colours; the floor accent stays in signage and the page chrome rather than on every chair.
 
 A new theme needs every field in `FloorTheme` and must pass the contrast test.
 
 ## Render style
 
-- **Toon ramp.** `MeshToonMaterial` on a shared three-step ramp (150, 205, 255), one cached material per colour.
-- **Ink outlines.** An inverted hull, about 1.6 px wide on screen, on every lit solid. Glows, glass, and light pools have none.
-- **Glow, not bloom.** Screens, lamps, and lit windows are unlit (`toneMapped: false`). Light pools are additive quads. No post-processing stack in milestone 0.
+- **Physically based.** Solids use `MeshStandardMaterial` through `surface(colour, finish)`, one cached material per colour and finish (matte, satin, gloss, plastic, metal, fabric, skin). No toon ramps and no ink outlines; a dev-only audit reports any toon, Lambert, or Phong material as a console error.
+- **Light.** A sun (or moon) with shadows, a sky fill, and an environment map of a softly lit room, generated on the GPU at start (no download). Its strength follows the sky, so night floors stay dim. AgX tone mapping.
+- **Glow.** Screens, lamps, and lit windows are unlit (`toneMapped: false`). Light pools are additive quads. High adds a selective glow pass.
 - **Outside.** A gradient sky dome with a sun or moon, clouds by day and stars at night, a ground plane one storey lower per level, trees, roads, and a ring of city blocks.
 - **Displays.** Monitors, the whiteboard, the QA screen, and the status display paint snapshot data into canvas textures. They are read-only and repaint only when their view model changes.
 

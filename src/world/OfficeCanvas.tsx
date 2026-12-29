@@ -1,6 +1,6 @@
 import { Canvas } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { ACESFilmicToneMapping, PCFShadowMap } from 'three';
+import { AgXToneMapping, PCFShadowMap } from 'three';
 import { useWorkflow } from '../store/context.ts';
 import { interactionStore } from '../store/interaction.ts';
 import { useEffectiveTier, useQuality } from '../store/quality.ts';
@@ -27,7 +27,8 @@ import { qaDisplay, statusTiles } from './screens/displays.ts';
 import { screenModel } from './screens/screenModel.ts';
 import { SceneAudit } from './SceneAudit.tsx';
 import { RoomShell } from './Shell.tsx';
-import { FloorSceneProvider, OutlineSizer } from './Solid.tsx';
+import { RoomLighting } from './RoomLighting.tsx';
+import { FloorSceneProvider } from './Solid.tsx';
 
 export interface OfficeCanvasProps {
   /** Called once the WebGL canvas has been created. */
@@ -97,7 +98,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     <Canvas
       shadows={{ type: PCFShadowMap }}
       dpr={typeof rules.dpr === 'number' ? rules.dpr : [rules.dpr[0], rules.dpr[1]]}
-      gl={{ toneMapping: ACESFilmicToneMapping, antialias: true }}
+      gl={{ toneMapping: AgXToneMapping, antialias: true }}
       camera={{ position: [PLAYER_SPAWN.x, EYE_HEIGHT, PLAYER_SPAWN.z], fov: 72, near: 0.05, far: 900 }}
       onCreated={(state) => {
         canvasRef.current = state.gl.domElement;
@@ -117,7 +118,7 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
       <QualityContext.Provider value={quality}>
       <FloorSceneProvider floor={floor} interactive={!vacant} reducedMotion={reducedMotion} sky={sky}>
         <LiveSkyProvider>
-          <OutlineSizer />
+          <RoomLighting />
           <Lights />
           <Outside />
           <RoomShell />

@@ -1,60 +1,55 @@
 import {
   AdditiveBlending,
-  BackSide,
   BoxGeometry,
-  BufferGeometry,
   CanvasTexture,
   CapsuleGeometry,
   Color,
   ConeGeometry,
   CylinderGeometry,
-  DataTexture,
   ExtrudeGeometry,
   IcosahedronGeometry,
   MeshBasicMaterial,
-  MeshToonMaterial,
-  NearestFilter,
+  MeshStandardMaterial,
   PlaneGeometry,
-  RedFormat,
   RepeatWrapping,
   SRGBColorSpace,
-  ShaderMaterial,
   Shape,
   SphereGeometry,
   TorusGeometry,
-  Vector2,
-  type Material,
 } from 'three';
-import { mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COLORS } from '../ui/tokens.ts';
 import type { FloorTheme, FloorThemeId } from '../ui/themes.ts';
 
 /**
- * Shared materials and geometries. The office is cel-shaded: every solid uses
- * a toon material on a three-step ramp and carries an ink outline. Materials
- * are cached by colour (and per floor theme), so repeated desks, chairs,
- * monitors, and plants share GPU resources.
+ * Shared materials and geometries. The office is physically based: every
+ * solid uses a `MeshStandardMaterial` with a finish (roughness, metalness)
+ * and is lit by the sun, the sky, and an environment map of a bright room.
+ * Materials are cached by colour and finish (and per floor theme), so
+ * repeated desks, chairs, monitors, and plants share GPU resources.
  */
 
-/** Three bands of light: shadow, mid, lit. */
-function toonRamp(): DataTexture {
-  const ramp = new DataTexture(new Uint8Array([150, 205, 255]), 3, 1, RedFormat);
-  ramp.minFilter = NearestFilter;
-  ramp.magFilter = NearestFilter;
-  ramp.needsUpdate = true;
-  return ramp;
-}
+/** How a surface reflects light. */
+export type Finish = 'matte' | 'satin' | 'gloss' | 'plastic' | 'metal' | 'fabric' | 'skin';
 
-export const TOON_RAMP = toonRamp();
+export const FINISHES: Readonly<Record<Finish, { roughness: number; metalness: number }>> = {
+  matte: { roughness: 0.92, metalness: 0 },
+  satin: { roughness: 0.55, metalness: 0 },
+  gloss: { roughness: 0.22, metalness: 0 },
+  plastic: { roughness: 0.42, metalness: 0 },
+  metal: { roughness: 0.32, metalness: 0.9 },
+  fabric: { roughness: 1, metalness: 0 },
+  skin: { roughness: 0.6, metalness: 0 },
+};
 
-const toonCache = new Map<string, MeshToonMaterial>();
+const surfaceCache = new Map<string, MeshStandardMaterial>();
 
-/** One shared cel-shaded material per colour. */
-export function toon(color: string): MeshToonMaterial {
-  let material = toonCache.get(color);
+/** One shared physically based material per colour and finish. */
+export function surface(color: string, finish: Finish = 'matte'): MeshStandardMaterial {
+  const key = `${color}|${finish}`;
+  let material = surfaceCache.get(key);
   if (!material) {
-    material = new MeshToonMaterial({ color, gradientMap: TOON_RAMP });
-    toonCache.set(color, material);
+    material = new MeshStandardMaterial({ color, ...FINISHES[finish] });
+    surfaceCache.set(key, material);
   }
   return material;
 }
@@ -71,17 +66,17 @@ export function glow(color: string): MeshBasicMaterial {
   return material;
 }
 
-/** Kept for existing callers: a shirt is just a toon colour. */
-export const shirtMaterial = toon;
+/** Clothes are fabric. */
+export const shirtMaterial = (color: string) => surface(color, 'fabric');
 
 /** Materials that look the same on every floor. */
 export const MATERIALS = {
-  skin: toon(COLORS.skin),
-  trousers: toon(COLORS.trousers),
-  metal: toon(COLORS.metal),
-  bezel: toon(COLORS.bezel),
+  skin: surface(COLORS.skin, 'skin'),
+  trousers: surface(COLORS.trousers, 'fabric'),
+  metal: surface(COLORS.metal, 'metal'),
+  bezel: surface(COLORS.bezel, 'plastic'),
   screen: glow(COLORS.screen),
-  whiteboard: toon(COLORS.whiteboard),
+  whiteboard: surface(COLORS.whiteboard, 'gloss'),
   ink: new MeshBasicMaterial({ color: COLORS.ink }),
   eyeWhite: new MeshBasicMaterial({ color: '#ffffff' }),
   blush: new MeshBasicMaterial({ color: '#ff9fa8', transparent: true, opacity: 0.55 }),
@@ -108,32 +103,33 @@ export function themeMaterials(theme: FloorTheme): ThemeMaterials {
 
 function buildThemeMaterials(theme: FloorTheme) {
   const c = theme.scene;
-  const floor = new MeshToonMaterial({ color: '#ffffff', gradientMap: TOON_RAMP });
+  const floor = new MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, metalness: 0 });
   const planks = plankTexture(c.floor, c.floorSeam);
   if (planks) floor.map = planks;
   else floor.color = new Color(c.floor);
   return {
     floor,
-    wall: toon(c.wall),
-    wallStripe: toon(c.wallStripe),
-    skirting: toon(c.skirting),
-    // Unlit, so it reads as a clean bright surface rather than a dark underside.
-    ceiling: new MeshBasicMaterial({ color: new Color(c.ceiling).multiplyScalar(theme.sky.lampsOn ? 0.85 : 0.94) }),
+    wall: surface(c.wall),
+    wallStripe: surface(c.wallStripe, 'satin'),
+    skirting: surface(c.skirting, 'satin'),
+    // Ceilings catch light bounced up off the floor and desks; a faint glow stands in for it.
+    ceiling: new MeshStandardMaterial({ color: c.ceiling, roughness: 0.95, metalness: 0, emissive: c.ceiling, emissiveIntensity: theme.sky.lampsOn ? 0.25 : 0.45 }),
     lamp: glow(c.lamp),
-    wood: toon(c.wood),
-    deskTop: toon(c.deskTop),
-    fabric: toon(c.fabric),
-    rug: toon(c.rug),
-    rugEdge: toon(c.rugEdge),
-    leaf: toon(c.leaf),
-    leafDark: toon(c.leafDark),
-    pot: toon(c.pot),
-    trim: toon(c.trim),
-    accent: toon(theme.accent),
+    wood: surface(c.wood, 'satin'),
+    deskTop: surface(c.deskTop, 'satin'),
+    fabric: surface(c.fabric, 'fabric'),
+    rug: surface(c.rug, 'fabric'),
+    rugEdge: surface(c.rugEdge, 'fabric'),
+    leaf: surface(c.leaf, 'satin'),
+    leafDark: surface(c.leafDark, 'satin'),
+    pot: surface(c.pot, 'gloss'),
+    trim: surface(c.trim, 'metal'),
+    accent: surface(theme.accent, 'satin'),
     accentGlow: glow(theme.accent),
-    window: new MeshBasicMaterial({ color: c.glass, transparent: true, opacity: 0.22, depthWrite: false }),
-    city: toon(c.city),
-    cityWindow: theme.sky.lampsOn ? glow(c.cityWindow) : toon(c.cityWindow),
+    /** Clear glass: mostly see-through, with sharp reflections of the room. */
+    window: new MeshStandardMaterial({ color: c.glass, roughness: 0.04, metalness: 0, transparent: true, opacity: 0.16, depthWrite: false }),
+    city: surface(c.city),
+    cityWindow: theme.sky.lampsOn ? glow(c.cityWindow) : surface(c.cityWindow, 'gloss'),
     /** Additive pool of screen light on a desk. */
     screenPool: new MeshBasicMaterial({
       map: radialTexture(),
@@ -269,67 +265,3 @@ export const GEOMETRIES = {
 } as const;
 
 export type GeometryName = keyof typeof GEOMETRIES;
-
-// ---------------------------------------------------------------------------
-// Ink outlines: the inverted-hull trick. A back-face copy of the mesh is pushed
-// out along smoothed normals by a fixed number of screen pixels.
-
-export const OUTLINE_PIXELS = 1.6;
-
-const hullCache = new WeakMap<BufferGeometry, BufferGeometry>();
-
-/** The geometry with welded vertices and smooth normals, so the hull has no gaps at corners. */
-export function hullGeometry(geometry: BufferGeometry): BufferGeometry {
-  let hull = hullCache.get(geometry);
-  if (!hull) {
-    const positionsOnly = new BufferGeometry();
-    const position = geometry.getAttribute('position');
-    positionsOnly.setAttribute('position', position.clone());
-    if (geometry.index) positionsOnly.setIndex(geometry.index.clone());
-    hull = mergeVertices(positionsOnly, 1e-4);
-    hull.computeVertexNormals();
-    hullCache.set(geometry, hull);
-  }
-  return hull;
-}
-
-/** Shared by every outline, instanced or not. `size` is the drawing-buffer size, updated on resize. */
-export const OUTLINE_MATERIAL = new ShaderMaterial({
-  side: BackSide,
-  uniforms: {
-    color: { value: new Color(COLORS.ink) },
-    thickness: { value: OUTLINE_PIXELS },
-    size: { value: new Vector2(1280, 800) },
-  },
-  vertexShader: /* glsl */ `
-    uniform float thickness;
-    uniform vec2 size;
-    void main() {
-      vec4 local = vec4(position, 1.0);
-      vec4 localNormal = vec4(normal, 0.0);
-      // Instanced props: each copy's outline follows its own instance matrix.
-      #ifdef USE_INSTANCING
-        local = instanceMatrix * local;
-        localNormal = instanceMatrix * localNormal;
-      #endif
-      vec4 clipPosition = projectionMatrix * modelViewMatrix * local;
-      vec4 clipNormal = projectionMatrix * modelViewMatrix * localNormal;
-      vec2 dir = clipNormal.xy;
-      float len = length(dir);
-      if (len > 1e-5) clipPosition.xy += dir / len * thickness / size * clipPosition.w * 2.0;
-      gl_Position = clipPosition;
-    }
-  `,
-  fragmentShader: /* glsl */ `
-    uniform vec3 color;
-    void main() {
-      gl_FragColor = vec4(color, 1.0);
-      #include <colorspace_fragment>
-    }
-  `,
-});
-
-/** Materials that never get an outline: glows, glass, and light pools. */
-export function wantsOutline(material: Material): boolean {
-  return !(material instanceof MeshBasicMaterial);
-}

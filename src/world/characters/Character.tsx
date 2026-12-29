@@ -6,7 +6,7 @@ import { COLORS } from '../../ui/tokens.ts';
 import { interactProps } from '../interactable.ts';
 import { floorLabel } from '../labels.ts';
 import type { Point2 } from '../layout.ts';
-import { GEOMETRIES, MATERIALS, toon } from '../materials.ts';
+import { GEOMETRIES, MATERIALS, surface } from '../materials.ts';
 import { Solid, type Vec3 } from '../Solid.tsx';
 import { errandAt, seatOf, type ErrandFrame, type ErrandPlan } from './errands.ts';
 import { SIGH_LENGTH, SIGH_EVERY, sighAmount, typingBurst, type Accessory, type Mark, type MarkTone, type Pose, type PresenceLook } from './presentation.ts';
@@ -73,7 +73,7 @@ const LABEL_COLORS: Readonly<Record<Exclude<MarkTone, 'none'>, { background: str
 };
 
 function AccessoryMesh({ accessory, hair }: { accessory: Accessory; hair: string }) {
-  const trim = toon(hair);
+  const trim = surface(hair);
   switch (accessory) {
     case 'pointed-ears':
       return (
@@ -92,9 +92,9 @@ function AccessoryMesh({ accessory, hair }: { accessory: Accessory; hair: string
     case 'beanie':
       return (
         <>
-          <Solid geometry="sphere" material={toon('#e63946')} position={[0, 0.08, 0.01]} scale={[0.4, 0.3, 0.4]} />
-          <Solid geometry="cylinder" material={toon('#fffdf6')} position={[0, 0.07, 0.01]} scale={[0.41, 0.06, 0.41]} />
-          <Solid geometry="sphere" material={toon('#fffdf6')} position={[0, 0.25, 0.01]} scale={[0.09, 0.09, 0.09]} />
+          <Solid geometry="sphere" material={surface('#e63946')} position={[0, 0.08, 0.01]} scale={[0.4, 0.3, 0.4]} />
+          <Solid geometry="cylinder" material={surface('#fffdf6')} position={[0, 0.07, 0.01]} scale={[0.41, 0.06, 0.41]} />
+          <Solid geometry="sphere" material={surface('#fffdf6')} position={[0, 0.25, 0.01]} scale={[0.09, 0.09, 0.09]} />
         </>
       );
     case 'long-ears':
@@ -115,11 +115,11 @@ function AccessoryMesh({ accessory, hair }: { accessory: Accessory; hair: string
       return (
         <>
           <Solid geometry="cone" material={trim} position={[0, 0.25, 0.04]} scale={[0.08, 0.24, 0.08]} rotation={[0.45, 0, 0]} />
-          <Solid geometry="cone" material={toon('#f5a524')} position={[0, -0.04, -0.22]} scale={[0.05, 0.12, 0.05]} rotation={[-Math.PI / 2, 0, 0]} />
+          <Solid geometry="cone" material={surface('#f5a524')} position={[0, -0.04, -0.22]} scale={[0.05, 0.12, 0.05]} rotation={[-Math.PI / 2, 0, 0]} />
         </>
       );
     case 'headband':
-      return <Solid geometry="cylinder" material={toon('#f15bb5')} position={[0, 0.1, 0]} scale={[0.41, 0.06, 0.41]} />;
+      return <Solid geometry="cylinder" material={surface('#f15bb5')} position={[0, 0.1, 0]} scale={[0.41, 0.06, 0.41]} />;
   }
 }
 
@@ -129,7 +129,7 @@ function MarkShape({ mark, tone }: { mark: Mark; tone: Exclude<MarkTone, 'none'>
     case 'stop-sign':
       return (
         <>
-          <Solid geometry="octagon" material={material} scale={[0.32, 0.32, 0.32]} outline />
+          <Solid geometry="octagon" material={material} scale={[0.32, 0.32, 0.32]} />
           <mesh geometry={GEOMETRIES.box} material={MATERIALS.markLight} position={[0, 0.03, 0.02]} scale={[0.035, 0.12, 0.01]} />
           <mesh geometry={GEOMETRIES.box} material={MATERIALS.markLight} position={[0, -0.07, 0.02]} scale={[0.035, 0.035, 0.01]} />
         </>
@@ -137,8 +137,8 @@ function MarkShape({ mark, tone }: { mark: Mark; tone: Exclude<MarkTone, 'none'>
     case 'hourglass':
       return (
         <>
-          <Solid geometry="cone" material={material} position={[0, 0.08, 0]} scale={[0.22, 0.16, 0.22]} rotation={[Math.PI, 0, 0]} outline />
-          <Solid geometry="cone" material={material} position={[0, -0.08, 0]} scale={[0.22, 0.16, 0.22]} outline />
+          <Solid geometry="cone" material={material} position={[0, 0.08, 0]} scale={[0.22, 0.16, 0.22]} rotation={[Math.PI, 0, 0]} />
+          <Solid geometry="cone" material={material} position={[0, -0.08, 0]} scale={[0.22, 0.16, 0.22]} />
           <Solid material={MATERIALS.bezel} position={[0, 0.17, 0]} scale={[0.24, 0.02, 0.24]} />
           <Solid material={MATERIALS.bezel} position={[0, -0.17, 0]} scale={[0.24, 0.02, 0.24]} />
         </>
@@ -146,12 +146,12 @@ function MarkShape({ mark, tone }: { mark: Mark; tone: Exclude<MarkTone, 'none'>
     case 'magnifier':
       return (
         <>
-          <Solid geometry="ring" material={material} position={[0.03, 0.04, 0]} scale={[0.32, 0.32, 0.32]} outline />
-          <Solid material={material} position={[-0.11, -0.11, 0]} scale={[0.05, 0.16, 0.04]} rotation={[0, 0, -Math.PI / 4]} outline />
+          <Solid geometry="ring" material={material} position={[0.03, 0.04, 0]} scale={[0.32, 0.32, 0.32]} />
+          <Solid material={material} position={[-0.11, -0.11, 0]} scale={[0.05, 0.16, 0.04]} rotation={[0, 0, -Math.PI / 4]} />
         </>
       );
     case 'star':
-      return <Solid geometry="star" material={material} position={[0, 0, -0.03]} scale={[0.34, 0.34, 0.34]} outline />;
+      return <Solid geometry="star" material={material} position={[0, 0, -0.03]} scale={[0.34, 0.34, 0.34]} />;
     case 'none':
       return null;
   }
@@ -216,8 +216,8 @@ function Face({ pose, eyes }: { pose: Pose; eyes: React.RefObject<Group | null> 
 
 /** How much higher the hips sit when standing than on the chair. */
 const STAND_LIFT = 0.12;
-const PUFF_MATERIAL = toon('#f4f7ff');
-const CUP_MATERIAL = toon('#fffdf6');
+const PUFF_MATERIAL = surface('#f4f7ff');
+const CUP_MATERIAL = surface('#fffdf6');
 
 /** Arm angles while standing, for each moment of an errand. */
 function errandArms(frame: ErrandFrame, t: number): { left: number; right: number; armZ: number; head: number; sway: number } {
@@ -329,8 +329,8 @@ export function Character({ agentId, name, slot, accessory, shirt, hair, accent,
     if (eyes.current) eyes.current.scale.y = !still && (t * 0.37) % 1 < 0.04 ? 0.15 : 1;
   });
 
-  const shirtMat = toon(shirt);
-  const hairMat = toon(hair);
+  const shirtMat = surface(shirt);
+  const hairMat = surface(hair);
   const hipY = 0.5;
 
   return (

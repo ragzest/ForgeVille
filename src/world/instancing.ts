@@ -1,5 +1,5 @@
 import { Euler, Matrix4, Quaternion, Vector3, type Material } from 'three';
-import { wantsOutline, type GeometryName } from './materials.ts';
+import type { GeometryName } from './materials.ts';
 import { isSmallProp } from './quality.ts';
 
 /**
@@ -18,8 +18,6 @@ export interface Part {
   readonly position?: Vec3;
   readonly scale?: Vec3;
   readonly rotation?: Vec3;
-  /** Ink outline; on by default for lit materials, never for glows. */
-  readonly outline?: boolean;
   readonly castShadow?: boolean;
   readonly receiveShadow?: boolean;
 }
@@ -44,8 +42,6 @@ export interface Batch {
   readonly receiveShadow: boolean;
   /** One world matrix per instance. */
   readonly matrices: readonly Matrix4[];
-  /** The instances that carry an ink outline (a subset of `matrices`). */
-  readonly outlined: readonly Matrix4[];
 }
 
 const ZERO: Vec3 = [0, 0, 0];
@@ -63,28 +59,29 @@ export function partMatrix({ position = ZERO, rotation = ZERO, scale = ONE }: Pa
   return new Matrix4().compose(new Vector3(...position), new Quaternion().setFromEuler(new Euler(...rotation)), new Vector3(...scale));
 }
 
-/** Groups every part of every placed prop into batches, in first-seen order. */
-export function batchParts(props: readonly PlacedProp[], smallPropOutlines: boolean): Batch[] {
-  const batches = new Map<string, { key: string; geometry: GeometryName; material: Material; castShadow: boolean; receiveShadow: boolean; matrices: Matrix4[]; outlined: Matrix4[] }>();
+/**
+ * Groups every part of every placed prop into batches, in first-seen order.
+ * Without `smallPropShadows`, parts smaller than a small prop cast no shadow.
+ */
+export function batchParts(props: readonly PlacedProp[], smallPropShadows: boolean): Batch[] {
+  const batches = new Map<string, { key: string; geometry: GeometryName; material: Material; castShadow: boolean; receiveShadow: boolean; matrices: Matrix4[] }>();
   for (const { placement, parts } of props) {
     const base = placementMatrix(placement);
     const s = placement.scale ?? 1;
     for (const part of parts) {
       const geometry = part.geometry ?? 'box';
-      const castShadow = part.castShadow ?? true;
+      const scale = part.scale ?? ONE;
+      const worldScale: Vec3 = [scale[0] * s, scale[1] * s, scale[2] * s];
+      // Small parts drop their shadow on Low, so they land in a batch of their own.
+      const castShadow = (part.castShadow ?? true) && (smallPropShadows || !isSmallProp(worldScale));
       const receiveShadow = part.receiveShadow ?? true;
       const key = `${geometry}|${part.material.uuid}|${String(castShadow)}|${String(receiveShadow)}`;
       let batch = batches.get(key);
       if (!batch) {
-        batch = { key, geometry, material: part.material, castShadow, receiveShadow, matrices: [], outlined: [] };
+        batch = { key, geometry, material: part.material, castShadow, receiveShadow, matrices: [] };
         batches.set(key, batch);
       }
-      const matrix = base.clone().multiply(partMatrix(part));
-      batch.matrices.push(matrix);
-      const scale = part.scale ?? ONE;
-      const worldScale: Vec3 = [scale[0] * s, scale[1] * s, scale[2] * s];
-      const inked = (part.outline ?? wantsOutline(part.material)) && (smallPropOutlines || !isSmallProp(worldScale));
-      if (inked) batch.outlined.push(matrix);
+      batch.matrices.push(base.clone().multiply(partMatrix(part)));
     }
   }
   return [...batches.values()];

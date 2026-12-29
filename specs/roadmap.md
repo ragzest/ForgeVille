@@ -55,6 +55,15 @@ Starts after E09. It adds delight on top of a complete floor and never changes w
 | 10.2 | [S10-02](stories/S10-02-day-and-ambient-life.md) | Time of day and ambient life | done |
 | 10.3 | [S10-03](stories/S10-03-quality-tiers.md) | Quality tiers and screen glow | done |
 
+## Milestone 0.6 — realistic office
+
+Reimagines the look on top of the finished prototype. Presentation only: no workflow rule changes.
+
+| Order | Id | Title | Status |
+| --- | --- | --- | --- |
+| 12 | [E12](epics/E12-realistic-office.md) | Realistic office | in progress |
+| 12.1 | S12-01 | Physically based materials and light | done |
+
 ## Milestone 1 — not started
 
 | Id | Title | Status |
