@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { COFFEE_SPOT, SOUTH_AISLE_Z } from './characters/errands.ts';
+import { COFFEE_SPOT, seatOf } from './characters/errands.ts';
+import { findRoute } from './characters/routes.ts';
+import { SEATS } from './seats.ts';
 import { COUNTER, ISLAND, KITCHEN_SEATS } from './kitchen.ts';
 import { DESK_SLOTS, deskFootprint, FLOOR, MIN_AISLE, playerColliders } from './layout.ts';
 
@@ -20,7 +22,7 @@ describe('kitchen', () => {
 
   it('keeps the island south of the desks and their aisle', () => {
     const southEdge = Math.max(...DESK_SLOTS.map((s) => { const f = deskFootprint(s); return f.center.z + f.depth / 2; }));
-    expect(ISLAND.center.z - ISLAND.depth / 2 - 1).toBeGreaterThan(Math.max(southEdge, SOUTH_AISLE_Z));
+    expect(ISLAND.center.z - ISLAND.depth / 2 - 1).toBeGreaterThan(southEdge + MIN_AISLE);
   });
 
   it('gives every stool a standing approach clear of all colliders', () => {
@@ -32,10 +34,11 @@ describe('kitchen', () => {
     }
   });
 
-  it('keeps the coffee spot reachable straight down from the south aisle', () => {
-    const colliders = playerColliders();
-    for (let z = SOUTH_AISLE_Z; z <= COFFEE_SPOT.z; z += 0.1) {
-      expect(colliders.some((b) => inside({ x: COFFEE_SPOT.x, z }, b, 0.2)), `blocked at z ${z.toFixed(1)}`).toBe(false);
+  it('can be walked to from every desk: the coffee spot and every new seat', () => {
+    for (const slot of DESK_SLOTS) {
+      for (const to of [COFFEE_SPOT, ...SEATS.map((seat) => seat.approach)]) {
+        expect(findRoute(seatOf(slot), to), `${String(slot.x)},${String(slot.z)} to ${String(to.x)},${String(to.z)}`).not.toBeNull();
+      }
     }
   });
 });
