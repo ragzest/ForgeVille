@@ -138,3 +138,36 @@ describe('taking a call', () => {
     expect(activityFor(look, there).clip).toBe('phone');
   });
 });
+
+describe('taking a break', () => {
+  it('walks to a seat of its own, clear of furniture, and sits facing the way the seat faces', async () => {
+    const { BREAK_SEATS, breakSeat, DESK_SEAT_HEIGHT } = await import('./errands.ts');
+    const colliders = playerColliders();
+    const inside = (p: Point2) => colliders.some((b) => p.x > b.minX && p.x < b.maxX && p.z > b.minZ && p.z < b.maxZ);
+    const seats = DESK_SLOTS.map((_, i) => breakSeat(i)?.id);
+    expect(new Set(seats).size).toBe(Math.min(DESK_SLOTS.length, BREAK_SEATS.length));
+    DESK_SLOTS.forEach((slot, i) => {
+      const seat = breakSeat(i);
+      if (!seat) return;
+      const path = errandPath('break', slot, i);
+      expect(path[path.length - 1]).toEqual(seat.position);
+      // Up to the approach point the walk keeps clear; the last step is into the seat itself.
+      const toApproach = path.slice(0, -1);
+      const length = pathLength(toApproach);
+      const start = seatOf(slot);
+      for (let d = 0; d <= length; d += 0.1) {
+        const p = sampleAlong(toApproach, d);
+        if (Math.hypot(p.x - start.x, p.z - start.z) > 0.8) expect(inside(p), `${seat.id} at ${p.x.toFixed(2)},${p.z.toFixed(2)}`).toBe(false);
+      }
+    });
+    const ids = Array.from({ length: 80 }, (_, i) => `agent-${String(i)}`);
+    const plan = ids.map((id) => errandPlan(id, SLOT, CLOCK, 1)).find((p) => p.kind === 'break');
+    const seat = breakSeat(1);
+    expect(plan?.facing).toBe(seat?.yaw);
+    expect(plan?.lift).toBeCloseTo(Math.max(0, (seat?.seatHeight ?? 0) - DESK_SEAT_HEIGHT));
+    if (!plan) return;
+    const there = errandAt(plan, plan.start + pathLength(plan.path) / WALK_SPEED + 1);
+    expect(there?.lift).toBe(plan.lift);
+    expect(errandAt(plan, plan.start + 0.5)?.lift).toBe(0);
+  });
+});
