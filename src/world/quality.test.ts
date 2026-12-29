@@ -6,6 +6,8 @@ import {
   TIER_RULES,
   createFrameRateWatch,
   isSmallProp,
+  forcesAmbientOcclusion,
+  isSoftwareRenderer,
   lowerTier,
   readQualitySetting,
   repaintDelay,
@@ -40,6 +42,23 @@ function run(watch: ReturnType<typeof createFrameRateWatch>, fps: number, second
   for (let t = 0; t < seconds * fps; t++) fired = watch.frame(1 / fps) || fired;
   return fired;
 }
+
+describe('forcesAmbientOcclusion', () => {
+  it('reads ?debug=ao, alone or with other flags', () => {
+    expect(forcesAmbientOcclusion('?debug=ao')).toBe(true);
+    expect(forcesAmbientOcclusion('?debug=perf,ao')).toBe(true);
+    expect(forcesAmbientOcclusion('?debug=perf')).toBe(false);
+  });
+});
+
+describe('isSoftwareRenderer', () => {
+  it('spots software rasterisers and leaves real GPUs alone', () => {
+    expect(isSoftwareRenderer('ANGLE (Google, Vulkan 1.3.0 (SwiftShader Device (Subzero)), SwiftShader driver)')).toBe(true);
+    expect(isSoftwareRenderer('llvmpipe (LLVM 15.0.7, 256 bits)')).toBe(true);
+    expect(isSoftwareRenderer('ANGLE (Apple, ANGLE Metal Renderer: Apple M2, Unspecified Version)')).toBe(false);
+    expect(isSoftwareRenderer('ANGLE (NVIDIA, NVIDIA GeForce RTX 3060 Direct3D11 vs_5_0 ps_5_0, D3D11)')).toBe(false);
+  });
+});
 
 describe('tiers', () => {
   it('match the story: Low trims, Medium is today, High adds glow', () => {

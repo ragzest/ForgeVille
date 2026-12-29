@@ -172,3 +172,17 @@ export function repaintDelay(distance: number): number {
 export function wantsPerfReadout(search: string): boolean {
   return new URLSearchParams(search).getAll('debug').some((v) => v.split(',').includes('perf'));
 }
+
+/** `?debug=ao` keeps ambient occlusion on even under software rendering, for screenshots. */
+export function forcesAmbientOcclusion(search: string): boolean {
+  return new URLSearchParams(search).getAll('debug').some((v) => v.split(',').includes('ao'));
+}
+
+/**
+ * True for a renderer string from a software rasteriser (no GPU): SwiftShader,
+ * llvmpipe, or Microsoft's Basic Render Driver. Screen-space effects there
+ * cost more than they show, so they stay off whatever the tier says.
+ */
+export function isSoftwareRenderer(renderer: string): boolean {
+  return /swiftshader|llvmpipe|softpipe|basic render driver/i.test(renderer);
+}
