@@ -31,13 +31,13 @@ export function ControlHint() {
     <div className="control-hint" aria-live="polite">
       {locked ? (
         <p>
-          <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows to move · <kbd>Shift</kbd> to run · <kbd>Esc</kbd>{' '}
+          <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows to move · <kbd>Shift</kbd> to run · <kbd>V</kbd> camera · <kbd>Esc</kbd>{' '}
           to release the mouse
         </p>
       ) : (
         <p>
           Click the office to look around, or a person, desk or screen to look closer · <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows to move ·{' '}
-          <kbd>Shift</kbd> to run
+          <kbd>Shift</kbd> to run · <kbd>V</kbd> camera
         </p>
       )}
     </div>
