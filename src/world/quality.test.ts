@@ -162,5 +162,14 @@ describe('software renderers', () => {
     expect(effectiveDpr([1, 2], true)).toBe(SOFTWARE_DPR);
     expect(effectiveDpr([1, 2], false)).toEqual([1, 2]);
     expect(effectiveDpr(1, false)).toBe(1);
+    expect(effectiveDpr([1, 2], false, true)).toEqual([1, 1.5]);
+    expect(effectiveDpr(1, false, true)).toBe(1);
+  });
+
+  it('counts touch-first, phone-sized screens as phones, not tablets or laptops', async () => {
+    const { isPhone } = await import('./quality.ts');
+    expect(isPhone(true, 412, 915)).toBe(true);
+    expect(isPhone(true, 820, 1180)).toBe(false);
+    expect(isPhone(false, 390, 844)).toBe(false);
   });
 });

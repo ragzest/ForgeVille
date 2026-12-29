@@ -24,6 +24,9 @@ Each story is one small pull request, merged once its checks pass.
 | S12-08 | Ambient occlusion on Medium and High; ceiling shades the room so sun enters through windows | done |
 | S12-09 | Ceiling detail: recessed 600 × 1200 LED panels in a bezel, lit by day too; 2 × 2-tile T-bar texture; sprinkler heads and return-air grilles, merged (+3 draw calls) | done |
 | S12-10 | Wall finishes (`world/wallFinish.ts`): vertical oak slats on black felt (west), tall felt acoustic panels (east), deep accent paint on the lift wall, chair rail removed, zone names no longer printed on the floor | done |
+| S12-11 | ACES filmic tone mapping (exposure × 0.82), ambient share 0.35 → 0.1, hemisphere 0.5 → 0.35, environment 1.1 → 1.3 per hemi; a linear black pendant over each desk replaces the recessed panel there | done |
+| S12-12 | `world/workstationGeometry.ts`: contoured seat, curved mesh back with lumbar and frame, spine, armrests, five-star base with twin-wheel casters; white powder-coat sit-stand frame with cable tray and a white pedestal with an oak top; thin-bezel monitor on a plate foot; low-profile aluminium keyboard with key caps and a mouse. Built once and instanced | done |
+| S12-13 | People textures 1024 → 768 px (WebP q75, normals q85): ten people 6.5 → 3.6 MB with no visible change at desk distance. Phones (coarse pointer, short side < 600 px) cap the pixel ratio at 1.5× | done |
 | S12-06 | Speed pass: merged static geometry and load size | planned |
 
 ## Done when

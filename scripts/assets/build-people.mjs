@@ -32,7 +32,7 @@ const OUT = join(ROOT, 'public', 'assets', 'people');
 const ROCKETBOX = process.env.ROCKETBOX;
 if (!ROCKETBOX) throw new Error('Set ROCKETBOX to a Microsoft-Rocketbox checkout.');
 const FBX2GLTF = createRequire(import.meta.url).resolve(`fbx2gltf/bin/${process.platform === 'darwin' ? 'Darwin' : 'Linux'}/FBX2glTF`);
-const TEXTURE_SIZE = 1024;
+const TEXTURE_SIZE = 768;
 
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder });
 await MeshoptEncoder.ready;
@@ -70,7 +70,7 @@ function readTga(file) {
   return sharp(pixels, { raw: { width, height, channels } });
 }
 
-async function webp(image, { size = TEXTURE_SIZE, quality = 82, alpha = false } = {}) {
+async function webp(image, { size = TEXTURE_SIZE, quality = 75, alpha = false } = {}) {
   let img = image.resize(size, size, { kernel: 'lanczos3' });
   if (!alpha) img = img.removeAlpha();
   return img.webp({ quality, alphaQuality: 90, effort: 6 }).toBuffer();
@@ -118,7 +118,7 @@ async function buildPerson(person) {
     }
     material.setBaseColorTexture(texture(doc, `${person.id}-${part}`, await webp(readTga(tex(`${part}_color`)))));
     if (existsSync(tex(`${part}_normal`))) {
-      material.setNormalTexture(texture(doc, `${person.id}-${part}-normal`, await webp(readTga(tex(`${part}_normal`)), { quality: 90 })));
+      material.setNormalTexture(texture(doc, `${person.id}-${part}-normal`, await webp(readTga(tex(`${part}_normal`)), { quality: 85 })));
     }
     if (existsSync(tex(`${part}_specular`))) {
       material.setMetallicRoughnessTexture(texture(doc, `${person.id}-${part}-rough`, await roughnessFromSpecular(tex(`${part}_specular`))));
