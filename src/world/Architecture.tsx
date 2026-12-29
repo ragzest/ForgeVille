@@ -57,7 +57,7 @@ const LIFT_MATERIALS = {
   darkSteel: new MeshStandardMaterial({ color: '#151619', metalness: 0.6, roughness: 0.45 }),
   brass: new MeshStandardMaterial({ color: '#B8945A', metalness: 1, roughness: 0.32 }),
   stone: new MeshStandardMaterial({ color: '#4A3324', roughness: 0.5, metalness: 0 }),
-  lobbyFloor: new MeshStandardMaterial({ color: '#8E8A85', roughness: 0.22, metalness: 0 }),
+  lobbyFloor: new MeshStandardMaterial({ color: '#4A4B4E', roughness: 0.25, metalness: 0 }),
   carWall: new MeshStandardMaterial({ color: '#6B4A33', roughness: 0.5, metalness: 0 }),
   carFloor: new MeshStandardMaterial({ color: '#2B2C2F', roughness: 0.4, metalness: 0 }),
   carLight: glow('#fff4e0'),

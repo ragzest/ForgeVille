@@ -252,6 +252,38 @@ function shelvingParts(): Part[] {
   return parts;
 }
 
+/**
+ * A low lounge chair facing +z, 0.78 wide: a deep rounded seat on a recessed
+ * black plinth, and a curved back that wraps into low arms, all upholstered.
+ */
+function loungeChairParts(fabric: Material): Part[] {
+  const w = 0.78;
+  const d = 0.76;
+  return [
+    { material: STEEL, position: [0, 0.03, 0], scale: [w - 0.14, 0.06, d - 0.14], castShadow: false },
+    { geometry: 'rounded', material: fabric, position: [0, 0.22, 0.02], scale: [w - 0.08, 0.3, d - 0.06] },
+    { geometry: 'rounded', material: fabric, position: [0, 0.42, 0.06], scale: [w - 0.24, 0.1, d - 0.26] },
+    // The wrap: a back and two arms, each a soft rounded block.
+    { geometry: 'rounded', material: fabric, position: [0, 0.5, -d / 2 + 0.1], rotation: [-0.12, 0, 0], scale: [w, 0.5, 0.2] },
+    { geometry: 'rounded', material: fabric, position: [-w / 2 + 0.08, 0.42, 0.02], rotation: [0, 0.12, 0], scale: [0.16, 0.34, d - 0.12] },
+    { geometry: 'rounded', material: fabric, position: [w / 2 - 0.08, 0.42, 0.02], rotation: [0, -0.12, 0], scale: [0.16, 0.34, d - 0.12] },
+  ];
+}
+
+/** A low, deep three-seat sofa facing +z, 2.1 wide, on a recessed black plinth. */
+function sofaParts(fabric: Material): Part[] {
+  const w = 2.1;
+  const d = 0.9;
+  return [
+    { material: STEEL, position: [0, 0.03, 0], scale: [w - 0.16, 0.06, d - 0.16], castShadow: false },
+    { geometry: 'rounded', material: fabric, position: [0, 0.2, 0.02], scale: [w, 0.28, d] },
+    ...[-0.64, 0, 0.64].map((x): Part => ({ geometry: 'rounded', material: fabric, position: [x, 0.39, 0.08], scale: [0.62, 0.12, d - 0.3] })),
+    { geometry: 'rounded', material: fabric, position: [0, 0.55, -d / 2 + 0.12], rotation: [-0.1, 0, 0], scale: [w - 0.04, 0.48, 0.24] },
+    { geometry: 'rounded', material: fabric, position: [-w / 2 + 0.09, 0.4, 0.02], scale: [0.18, 0.3, d - 0.04] },
+    { geometry: 'rounded', material: fabric, position: [w / 2 - 0.09, 0.4, 0.02], scale: [0.18, 0.3, d - 0.04] },
+  ];
+}
+
 /** Every piece of furniture on the ground floor. */
 export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
   const props: PlacedProp[] = [];
@@ -369,6 +401,16 @@ export function missionControlProps(materials: ThemeMaterials): PlacedProp[] {
       })),
     ],
   });
+  // Low, soft modern seats (photo 3): blue-grey lounge chairs, a taupe sofa.
+  const chairFabric = surface('#71818D', 'fabric');
+  for (const [at, rotationY] of [
+    [LOUNGE.chairs[0], Math.PI / 2],
+    [LOUNGE.chairs[1], -Math.PI / 2],
+    ...CEO_GUEST_CHAIRS.map((c) => [c, Math.PI] as const),
+  ] as const) {
+    props.push({ placement: { position: [at.x, 0, at.z], rotationY }, parts: loungeChairParts(chairFabric) });
+  }
+  props.push({ placement: { position: [LOUNGE.sofa.x, 0, LOUNGE.sofa.z], rotationY: Math.PI }, parts: sofaParts(surface('#9C8670', 'fabric')) });
   // Slim black disc pendants with a warm diffuser over the lounge and reception.
   for (const p of MISSION_PENDANTS) {
     const drop = WALL.height - p.y;
@@ -462,19 +504,13 @@ export const MISSION_RUGS: readonly ColorRug[] = [
 
 /** New colours for the furniture models, by material name in the GLB. */
 export const MISSION_RECOLOR: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  sofa_02: { sofa_02: '#B59C82' },
-  modern_arm_chair_01: { modern_arm_chair_01_pillow: '#8FA0AC', modern_arm_chair_01_legs: '#151619' },
   modern_coffee_table_01: { modern_coffee_table_01: '#4A3324' },
 };
 
 /** Plant pots on the ground floor: matte black. */
 export const MISSION_POT = '#2A2A2A';
 
-/** Sofa, armchairs, coffee table and CEO guest chairs, as model placements. */
+/** The lounge's coffee table, as a model placement. The seats are built below. */
 export const MISSION_MODELS: readonly ModelPlacement[] = [
-  { model: 'sofa_02', x: LOUNGE.sofa.x, z: LOUNGE.sofa.z, rotationY: Math.PI },
   { model: 'modern_coffee_table_01', x: LOUNGE.table.x, z: LOUNGE.table.z, rotationY: 0 },
-  { model: 'modern_arm_chair_01', x: LOUNGE.chairs[0].x, z: LOUNGE.chairs[0].z, rotationY: Math.PI / 2 },
-  { model: 'modern_arm_chair_01', x: LOUNGE.chairs[1].x, z: LOUNGE.chairs[1].z, rotationY: -Math.PI / 2 },
-  ...CEO_GUEST_CHAIRS.map((c) => ({ model: 'modern_arm_chair_01', x: c.x, z: c.z, rotationY: Math.PI })),
 ];
