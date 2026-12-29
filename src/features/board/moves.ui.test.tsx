@@ -1,4 +1,4 @@
-import { act, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { presenceOf } from '../../domain/index.ts';
@@ -12,6 +12,7 @@ import { InteractionPanel } from '../navigation/InteractionPanel.tsx';
 import { TwoDView } from '../navigation/TwoDView.tsx';
 import { BOARD_TARGET } from './openBoard.ts';
 import { moveOptions } from './moves.ts';
+import { boardGame } from './score.ts';
 
 /** The mock service on its default scenario, with the board open on one task. */
 function openOn(taskId: string): WorkflowStore {
@@ -36,6 +37,7 @@ beforeEach(() => {
   Object.defineProperty(document, 'pointerLockElement', { configurable: true, get: () => null });
   interactionStore.setState(INITIAL_INTERACTION);
   navigationStore.setState(INITIAL_NAVIGATION);
+  boardGame.getState().reset();
 });
 
 describe('task detail', () => {
@@ -129,5 +131,45 @@ describe('moveOptions', () => {
 
   it('is empty for an unknown task', () => {
     expect(moveOptions(createWorkflowStore().getState().snapshot, 'task-none')).toEqual([]);
+  });
+});
+
+describe('playing the board', () => {
+  const panel = () => screen.getByRole('dialog', { name: 'Kanban board' });
+  const lane = (label: string) => within(panel()).getByRole('region', { name: new RegExp(`^${label} ·`) });
+  const drag = (key: RegExp, to: string) => {
+    const data = new Map<string, string>();
+    const dataTransfer = {
+      setData: (t: string, v: string) => data.set(t, v),
+      getData: (t: string) => data.get(t) ?? '',
+      effectAllowed: 'all',
+      dropEffect: 'none',
+    };
+    fireEvent.dragStart(within(panel()).getByRole('button', { name: key }), { dataTransfer });
+    fireEvent.dragOver(lane(to), { dataTransfer });
+    fireEvent.drop(lane(to), { dataTransfer });
+  };
+
+  it('moves a note dragged to a legal column and scores it', () => {
+    const store = openOn('task-ln-5');
+    drag(/^LN-5/, 'In Progress');
+    expect(column(store, 'task-ln-5')).toBe('in_progress');
+    expect(screen.getByTestId('board-score')).toHaveTextContent('10');
+    expect(within(panel()).getByText('Streak ×2')).toBeInTheDocument();
+    expect(within(lane('In Progress')).getByRole('button', { name: /^LN-5/ })).toBeInTheDocument();
+  });
+
+  it('refuses an illegal drop with the reason and breaks the streak', () => {
+    const store = openOn('task-ln-6');
+    drag(/^LN-6/, 'Merged');
+    expect(column(store, 'task-ln-6')).toBe('backlog');
+    expect(within(panel()).getByText(/^Not moved: /)).toBeInTheDocument();
+    expect(screen.getByTestId('board-score')).toHaveTextContent('0');
+  });
+
+  it('scores the detail move buttons the same way', async () => {
+    openOn('task-ln-5');
+    await userEvent.click(within(detail()).getByRole('button', { name: 'Move to In Progress' }));
+    expect(boardGame.getState().score).toBe(10);
   });
 });

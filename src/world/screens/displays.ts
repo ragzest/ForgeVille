@@ -4,9 +4,8 @@ import {
   type MissionControlMetrics,
   type WorkflowSnapshot,
 } from '../../domain/index.ts';
-import { MONO_FONT, UI_FONT } from '../../ui/fonts.ts';
+import { UI_FONT } from '../../ui/fonts.ts';
 import { COLORS } from '../../ui/tokens.ts';
-import { COLUMN_NOTE, wallNotes, type BoardColumn } from './board.ts';
 import { CHECK_STATUS, type QaDisplay } from './qa.ts';
 
 /**
@@ -93,81 +92,6 @@ function rounded(ctx: CanvasRenderingContext2D, x: number, y: number, w: number,
     ctx.stroke();
   }
 }
-
-/** Whiteboard surface: column chips along the top, sticky notes below. Sized for a 4.2 × 1.5 m board. */
-/** `selected` is outlined, so the wall marks the same card as the overlay. */
-export function paintBoard(columns: readonly BoardColumn[], heading: string, selected: string | null = null): CanvasTexture | null {
-  const made = surface(1680, 600);
-  if (!made) return null;
-  const [canvas, ctx] = made;
-  ctx.fillStyle = COLORS.whiteboard;
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.fillStyle = COLORS.ink;
-  ctx.font = `700 34px ${UI_FONT}`;
-  ctx.fillText(heading, 24, 34);
-  ctx.fillStyle = COLORS.inkSoft;
-  ctx.font = `500 22px ${UI_FONT}`;
-  ctx.textAlign = 'right';
-  ctx.fillText('Simulated board · open for details', canvas.width - 24, 36);
-  ctx.textAlign = 'left';
-
-  const top = 70;
-  const lane = (canvas.width - 24) / columns.length;
-  columns.forEach((col, i) => {
-    const x = 12 + i * lane;
-    const colors = COLUMN_NOTE[col.column];
-    rounded(ctx, x + 6, top, lane - 12, 44, 22, colors.chip, COLORS.ink);
-    ctx.fillStyle = COLORS.ink;
-    ctx.font = `700 22px ${UI_FONT}`;
-    ctx.textAlign = 'center';
-    ctx.fillText(`${col.label} · ${String(col.cards.length)}`, x + lane / 2, top + 23);
-    ctx.textAlign = 'left';
-    if (i > 0) {
-      ctx.strokeStyle = COLORS.line;
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.moveTo(x, top + 60);
-      ctx.lineTo(x, canvas.height - 16);
-      ctx.stroke();
-    }
-    if (col.cards.length === 0) {
-      ctx.fillStyle = COLORS.inkSoft;
-      ctx.font = `500 20px ${UI_FONT}`;
-      ctx.textAlign = 'center';
-      ctx.fillText('Empty', x + lane / 2, top + 100);
-      ctx.textAlign = 'left';
-    }
-    const { notes, more } = wallNotes(col, selected);
-    notes.forEach(({ card, selected: isSelected }, k) => {
-      const y = top + 62 + k * 112;
-      const tilt = ((k + i) % 3 - 1) * 0.02;
-      ctx.save();
-      ctx.translate(x + lane / 2, y + 50);
-      ctx.rotate(tilt);
-      if (isSelected) {
-        // A thick ember ring around the selected note.
-        rounded(ctx, -lane / 2 + 6, -56, lane - 12, 114, 14, COLORS.ember, COLORS.ink);
-      }
-      rounded(ctx, -lane / 2 + 14, -48, lane - 28, 98, 8, colors.note, COLORS.ink);
-      ctx.fillStyle = COLORS.ink;
-      ctx.font = `700 22px ${MONO_FONT}`;
-      ctx.fillText(card.issueKey, -lane / 2 + 26, -26);
-      ctx.font = `500 19px ${UI_FONT}`;
-      ctx.fillText(fit(ctx, card.title, lane - 56), -lane / 2 + 26, 4);
-      ctx.fillStyle = COLORS.inkSoft;
-      ctx.font = `500 17px ${UI_FONT}`;
-      ctx.fillText(fit(ctx, card.assignee, lane - 56), -lane / 2 + 26, 32);
-      ctx.restore();
-    });
-    if (more > 0) {
-      ctx.fillStyle = COLORS.inkSoft;
-      ctx.font = `600 18px ${UI_FONT}`;
-      ctx.fillText(`+${String(more)} more`, x + 18, canvas.height - 18);
-    }
-  });
-  return done(canvas);
-}
-
 
 /** QA wall screen: the pull request and one row per required check, with icon and word. */
 export function paintQa(display: QaDisplay): CanvasTexture | null {
