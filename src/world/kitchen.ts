@@ -1,7 +1,8 @@
 import type { PlacedProp, Part } from './instancing.ts';
 import { COFFEE_CART, DECOR_FOOTPRINTS, WALL } from './layout.ts';
 import { MeshStandardMaterial } from 'three';
-import { MATERIALS, surface, type ThemeMaterials } from './materials.ts';
+import { MATERIALS, surface, tintedSurface, type ThemeMaterials } from './materials.ts';
+import { terrazzo } from './terrazzo.ts';
 import type { Seat } from './seats.ts';
 
 /**
@@ -39,15 +40,19 @@ export const KITCHEN_SEATS: readonly Seat[] = STOOL_XS.map((x, i) => ({
 }));
 
 // Materials: shared through `surface`'s cache.
-// Palette from the office style guide: white stone tops, oak fronts, black metal, sage tiles.
-const STONE = new MeshStandardMaterial({ color: '#e7e3db', roughness: 0.35, metalness: 0 });
+// Style guide v4 (dark, warm, premium): black terrazzo tops, smoked-oak and charcoal fronts, black metal,
+// deep green glazed tiles, warm hidden LED light under the splashback and a slim linear pendant over the island.
+const STONE = terrazzo();
+const SMOKED_OAK = tintedSurface('#4e3e31', 'oakVeneer', 1.5);
+const CHARCOAL = surface('#2a2b2f', 'satin');
+const LED = new MeshStandardMaterial({ color: '#2a2018', emissive: '#ffb56b', emissiveIntensity: 1.8, roughness: 0.9 });
 const PLINTH = surface('#1e1f22', 'matte');
 const SHADOW_GAP = surface('#121315', 'matte');
 const STEEL = MATERIALS.metal;
 const BLACK = surface('#1e1f22', 'satin');
 const CERAMIC = surface('#f2f0eb', 'gloss');
-const TILE = surface('#8fa58a', 'gloss');
-const OAK_SEAT = surface('#c8a57a', 'satin');
+const TILE = surface('#24392f', 'gloss');
+const OAK_SEAT = tintedSurface('#4a3324', 'oakVeneer', 0.4);
 
 const PLINTH_H = 0.1;
 const TOP = 0.03;
@@ -106,16 +111,18 @@ function counterParts(materials: ThemeMaterials): Part[] {
   const { depth, height } = COUNTER;
   const top = height;
   const fromWest = (d: number) => width / 2 - d;
-  const parts: Part[] = baseRun(materials.wood, width - 0.62, depth, height, 6).map((p) => shift(p, 0.31));
+  const parts: Part[] = baseRun(SMOKED_OAK, width - 0.62, depth, height, 6).map((p) => shift(p, 0.31));
   // A tall larder at the east end, the height of a door.
   const larderX = -width / 2 + 0.31;
   parts.push(
-    { material: materials.wood, position: [larderX, 1.1, 0], scale: [0.6, 2.2, depth - 0.02] },
+    { material: SMOKED_OAK, position: [larderX, 1.1, 0], scale: [0.6, 2.2, depth - 0.02] },
     { material: SHADOW_GAP, position: [larderX, 1.2, depth / 2 - 0.008], scale: [0.6, 0.006, 0.004], castShadow: false },
     { material: SHADOW_GAP, position: [larderX + 0.3, 1.1, depth / 2 - 0.008], scale: [0.006, 2.2, 0.004], castShadow: false },
   );
   // Tiled splashback between the worktop and the window line.
   parts.push({ material: TILE, position: [0.31, top + 0.3, -depth / 2 + 0.006], scale: [width - 0.62, 0.6, 0.012], castShadow: false });
+  // A warm LED strip along the top of the splashback, washing down the tiles.
+  parts.push({ material: LED, position: [0.31, top + 0.6, -depth / 2 + 0.02], scale: [width - 0.66, 0.012, 0.02], castShadow: false });
   // The coffee end is the west end, over `COFFEE_CART`.
   parts.push(...espresso(fromWest(0.45), top, materials.accentGlow));
   parts.push(...sink(fromWest(2.1), top));
@@ -130,17 +137,17 @@ function counterParts(materials: ThemeMaterials): Part[] {
   return parts;
 }
 
-/** The island in its own frame: stone waterfall ends, an oak front, a stone top with an overhang on the stool side (-z). */
+/** The island in its own frame: a charcoal body with terrazzo waterfall ends, a smoked-oak front, a stone top with an overhang on the stool side (-z). */
 function islandParts(materials: ThemeMaterials): Part[] {
   const { width, depth, height } = ISLAND;
   const overhang = 0.25;
   const body = depth - overhang;
   return [
     { material: PLINTH, position: [0, PLINTH_H / 2, overhang / 2], scale: [width - 0.1, PLINTH_H, body - 0.06], castShadow: false },
-    { material: STONE, position: [0, (height - TOP) / 2 + PLINTH_H / 2, overhang / 2], scale: [width - 0.1, height - TOP - PLINTH_H, body] },
+    { material: CHARCOAL, position: [0, (height - TOP) / 2 + PLINTH_H / 2, overhang / 2], scale: [width - 0.1, height - TOP - PLINTH_H, body] },
     { material: STONE, position: [-width / 2 + 0.03, (height - TOP) / 2, 0], scale: [0.06, height - TOP, depth] },
     { material: STONE, position: [width / 2 - 0.03, (height - TOP) / 2, 0], scale: [0.06, height - TOP, depth] },
-    { material: materials.wood, position: [0, (height - TOP) / 2 + PLINTH_H / 2, -depth / 2 + overhang - 0.011], scale: [width - 0.12, height - TOP - PLINTH_H, 0.02], castShadow: false },
+    { material: SMOKED_OAK, position: [0, (height - TOP) / 2 + PLINTH_H / 2, -depth / 2 + overhang - 0.011], scale: [width - 0.12, height - TOP - PLINTH_H, 0.02], castShadow: false },
     { material: STONE, position: [0, height - TOP / 2, 0], scale: [width + 0.02, TOP, depth] },
     // A carafe and two glasses on top.
     { geometry: 'cylinder', material: materials.window, position: [0.3, height + 0.12, 0.1], scale: [0.11, 0.24, 0.11], castShadow: false },
@@ -186,9 +193,21 @@ export function kitchenProps(materials: ThemeMaterials): PlacedProp[] {
     { placement: { position: [ISLAND.center.x, 0, ISLAND.center.z], rotationY: 0 }, parts: islandParts(materials) },
     // Stools face south (yaw π): their low back is on their north side, which is -z unturned.
     ...KITCHEN_SEATS.map((s) => ({ placement: { position: [s.position.x, 0, s.position.z] as const, rotationY: 0 }, parts: stool })),
+    { placement: { position: [ISLAND.center.x, ISLAND_PENDANT_Y, ISLAND.center.z] }, parts: pendantParts() },
   ];
 }
 
-/** Pendant lamps over the island, hung from the ceiling (shared lamp model, `Lounge.tsx`). */
-export const ISLAND_PENDANTS = [-0.55, 0.55].map((dx) => ({ x: ISLAND.center.x + dx, z: ISLAND.center.z, y: WALL.height - 0.952 }));
+/** The linear pendant over the island: its bar's height above the floor. */
+export const ISLAND_PENDANT_Y = 1.85;
+
+/** A slim black linear pendant along the island, glowing warm underneath, hung on two fine cables. */
+function pendantParts(): Part[] {
+  const length = ISLAND.width - 0.4;
+  const drop = WALL.height - ISLAND_PENDANT_Y;
+  return [
+    { material: BLACK, position: [0, 0, 0], scale: [length, 0.04, 0.07], castShadow: false },
+    { material: LED, position: [0, -0.021, 0], scale: [length - 0.04, 0.004, 0.05], castShadow: false },
+    ...[-1, 1].map((sx): Part => ({ geometry: 'cylinder', material: BLACK, position: [sx * (length / 2 - 0.1), drop / 2, 0], scale: [0.004, drop, 0.004], castShadow: false })),
+  ];
+}
 

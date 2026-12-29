@@ -1,4 +1,4 @@
-import { CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, TorusGeometry, Vector2, type BufferGeometry } from 'three';
+import { CylinderGeometry, ExtrudeGeometry, LatheGeometry, Shape, SphereGeometry, TorusGeometry, Vector2, type BufferGeometry } from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MEETING_TABLE } from './layout.ts';
 
@@ -116,6 +116,16 @@ export function upholsteryGeometries() {
     /** A swivel chair's leather seat pad and its curved back shell (open to +z, 0.46 high). */
     leatherSeat: new RoundedBoxGeometry(0.5, 0.08, 0.48, 4, 0.035),
     leatherBack: tubShell(0.28, 0.04, 0.46, 3.7),
+    /** A modular sofa, one seat module at a time: base block, seat and back cushions, back frame and an arm. */
+    sofaBase: new RoundedBoxGeometry(0.78, 0.24, 0.95, 3, 0.04),
+    sofaSeat: new RoundedBoxGeometry(0.75, 0.15, 0.7, 4, 0.06),
+    sofaBackFrame: new RoundedBoxGeometry(0.78, 0.46, 0.16, 3, 0.05),
+    sofaBack: new RoundedBoxGeometry(0.72, 0.36, 0.2, 4, 0.08),
+    sofaArm: new RoundedBoxGeometry(0.17, 0.44, 0.95, 4, 0.07),
+    /** An arc floor lamp's bow: a half circle of tube, radius 1, rising in the x-y plane from (1, 0) over to (-1, 0). */
+    lampArc: new TorusGeometry(1, 0.012, 6, 40, Math.PI),
+    /** A dome lamp shade, radius 0.5, open underneath. */
+    lampDome: new SphereGeometry(0.5, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2),
     planter: planter(),
   } as const;
 }

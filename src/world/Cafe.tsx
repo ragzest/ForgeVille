@@ -2,7 +2,7 @@ import { Suspense, useMemo } from 'react';
 import { MeshStandardMaterial } from 'three';
 import { assetUrl } from './assets.ts';
 import { boothProps } from './booths.ts';
-import { cafeProps, RECEPTION_SEATING } from './cafe.ts';
+import { cafeProps, receptionProps } from './cafe.ts';
 import { useFloorScene } from './floorScene.ts';
 import { batchParts } from './instancing.ts';
 import { InstancedBatch } from './InstancedProps.tsx';
@@ -32,8 +32,8 @@ function MeetingRug() {
 /** Cafe tables and chairs (`cafe.ts`), phone booths and window bars (`booths.ts`), storage (`storage.ts`), the meeting room (`meeting.ts`), and the reception waiting seats in shared real models. */
 export function Cafe() {
   const { materials } = useFloorScene();
-  const batches = useMemo(() => batchParts([...cafeProps(materials), ...boothProps(materials), ...storageProps(materials), ...meetingProps()], true), [materials]);
-  const groups = useMemo(() => byModel([...RECEPTION_SEATING, ...TABLETOP_PLANTS, ...MEETING_PLANTS]), []);
+  const batches = useMemo(() => batchParts([...cafeProps(), ...boothProps(materials), ...storageProps(materials), ...meetingProps(), ...receptionProps()], true), [materials]);
+  const groups = useMemo(() => byModel([...TABLETOP_PLANTS, ...MEETING_PLANTS]), []);
   return (
     <group name="cafe">
       <MeetingRug />

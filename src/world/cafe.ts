@@ -1,7 +1,8 @@
 import type { PlacedProp, Part } from './instancing.ts';
 import { DECOR_FOOTPRINTS } from './layout.ts';
-import type { ModelPlacement } from './lounge.ts';
-import { MATERIALS, surface, type ThemeMaterials } from './materials.ts';
+import { MATERIALS, surface, tintedSurface } from './materials.ts';
+import { terrazzo } from './terrazzo.ts';
+import { diningTubParts, roundTableParts, SOFA_SEAT, sofaParts, TUB_SEAT, tubChairParts } from './softFurniture.ts';
 import type { Seat } from './seats.ts';
 
 /**
@@ -47,10 +48,12 @@ export const CAFE_SEATS: readonly Seat[] = CAFE_TABLES.flatMap((t) =>
   })),
 );
 
-const STONE = surface('#e7e3db', 'satin');
+const STONE = terrazzo();
 const BLACK = surface('#1e1f22', 'satin');
-/** Wool shells in the cafe's muted accent (terracotta) and oatmeal. */
-const SHELLS = [surface('#c46e4f', 'fabric'), surface('#d8cfc0', 'fabric')] as const;
+const WALNUT = tintedSurface('#4a3324', 'oakVeneer', 0.4);
+const SEAM = surface('#1e1f22', 'fabric');
+/** Bouclé shells in deep rust and charcoal (style guide v4's velvety deep tones). */
+const SHELLS = [tintedSurface('#8e3f2a', 'boucle', 10), tintedSurface('#3a3b3e', 'boucle', 10)] as const;
 
 function tableParts(): Part[] {
   const { radius, height } = TABLE;
@@ -64,27 +67,10 @@ function tableParts(): Part[] {
   ];
 }
 
-/** A chair facing +z: oak legs, an upholstered seat and a curved-looking back. */
-function chairParts(oak: ThemeMaterials['wood'], shell: Part['material']): Part[] {
-  const legs: Part[] = [
-    [-0.19, 0.17],
-    [0.19, 0.17],
-    [-0.19, -0.17],
-    [0.19, -0.17],
-  ].map(([x = 0, z = 0]) => ({ geometry: 'cylinder', material: oak, position: [x, (CHAIR_SEAT - 0.04) / 2, z], scale: [0.03, CHAIR_SEAT - 0.04, 0.03] }));
-  return [
-    ...legs,
-    { geometry: 'rounded', material: shell, position: [0, CHAIR_SEAT - 0.02, 0], scale: [0.46, 0.06, 0.44] },
-    { geometry: 'rounded', material: shell, position: [0, CHAIR_SEAT + 0.2, -0.2], scale: [0.46, 0.36, 0.05], rotation: [-0.12, 0, 0] },
-    { geometry: 'rounded', material: shell, position: [-0.22, CHAIR_SEAT + 0.1, -0.06], scale: [0.04, 0.18, 0.3] },
-    { geometry: 'rounded', material: shell, position: [0.22, CHAIR_SEAT + 0.1, -0.06], scale: [0.04, 0.18, 0.3] },
-  ];
-}
-
 /** Every cafe table and chair on a floor. */
-export function cafeProps(materials: ThemeMaterials): PlacedProp[] {
+export function cafeProps(): PlacedProp[] {
   const table = tableParts();
-  const chairs = SHELLS.map((shell) => chairParts(materials.wood, shell));
+  const chairs = SHELLS.map((shell) => diningTubParts(shell, shell, SEAM, WALNUT));
   let n = 0;
   return CAFE_TABLES.flatMap((t): PlacedProp[] => [
     { placement: { position: [t.x, 0, t.z] }, parts: table },
@@ -101,14 +87,21 @@ const SOFA_X = rc.x - 0.55;
 /** Far enough from the sofa's front to walk between them. */
 const TABLE_X = rc.x + 0.6;
 
-/** The reception waiting corner, in real models shared with the lounge. */
-export const RECEPTION_SEATING: readonly ModelPlacement[] = [
-  // Back to the west, facing the reception desk.
-  { model: 'sofa_02', x: SOFA_X, z: rc.z + 0.15, rotationY: Math.PI / 2 },
-  { model: 'coffee_table_round_01', x: TABLE_X, z: rc.z + 0.15, rotationY: 0, scale: 0.62 },
-  // North of the table, facing south across it.
-  { model: 'modern_arm_chair_01', x: TABLE_X, z: rc.z - 0.75, rotationY: 0 },
-];
+const TAUPE = tintedSurface('#7d7064', 'boucle', 12);
+const TAUPE_SOFT = tintedSurface('#8a7d70', 'boucle', 10);
+const TAUPE_SEAM = surface('#6f6458', 'fabric');
+const MARBLE = surface('#2f2e2d', 'gloss');
+
+/** The reception waiting corner: a two-seat taupe bouclé sofa, a round marble table and a matching tub chair (`softFurniture.ts`). */
+export function receptionProps(): PlacedProp[] {
+  return [
+    // Back to the west, facing the reception desk.
+    { placement: { position: [SOFA_X, 0, rc.z + 0.15], rotationY: Math.PI / 2 }, parts: sofaParts(2, TAUPE, TAUPE_SOFT) },
+    { placement: { position: [TABLE_X, 0, rc.z + 0.15] }, parts: roundTableParts(MARBLE, 0.36, 0.42) },
+    // North of the table, facing south across it.
+    { placement: { position: [TABLE_X, 0, rc.z - 0.75] }, parts: tubChairParts(TAUPE, TAUPE_SOFT, TAUPE_SEAM) },
+  ];
+}
 
 /** Sofa places and the armchair, as seats. The sofa faces east (yaw -π/2), the armchair south (yaw π). */
 export const RECEPTION_SEATS: readonly Seat[] = [
@@ -117,7 +110,7 @@ export const RECEPTION_SEATS: readonly Seat[] = [
     kind: 'sofa',
     position: { x: SOFA_X + 0.05, z: rc.z + 0.15 + dz },
     yaw: -Math.PI / 2,
-    seatHeight: 0.42,
+    seatHeight: SOFA_SEAT,
     // From the south end, along the gap between the sofa and the table.
     approach: { x: SOFA_X + 0.55, z: rc.z + receptionSeating.depth / 2 + 0.35 },
   })),
@@ -126,7 +119,7 @@ export const RECEPTION_SEATS: readonly Seat[] = [
     kind: 'armchair',
     position: { x: TABLE_X, z: rc.z - 0.75 },
     yaw: Math.PI,
-    seatHeight: 0.42,
+    seatHeight: TUB_SEAT,
     approach: { x: TABLE_X, z: rc.z - receptionSeating.depth / 2 - 0.35 },
   },
 ];

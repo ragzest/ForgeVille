@@ -55,3 +55,28 @@ export function plantMatrix(plant: PottedPlant): Matrix4 {
     new Vector3(plant.scale, plant.scale, plant.scale),
   );
 }
+
+/**
+ * Office plants (style guide v4: lots of lush green on dark walls, in matte
+ * black planters): a money tree in a tall tapered planter at most spots, and
+ * every third a calathea in a low wide one. Real Poly Haven CC0 models.
+ */
+export const OFFICE_PLANTS = {
+  tree: { model: 'money_tree', planter: { radius: 0.25, height: 0.55 }, scale: [0.85, 1.05] },
+  low: { model: 'calathea', planter: { radius: 0.27, height: 0.42 }, scale: [1.05, 1.3] },
+} as const;
+
+export interface OfficePlant {
+  readonly kind: keyof typeof OFFICE_PLANTS;
+  readonly at: Point2;
+  readonly scale: number;
+  readonly turn: number;
+}
+
+export function officePlants(spots: readonly Point2[] = PLANTS): OfficePlant[] {
+  return spots.map((at, i) => {
+    const kind = i % 3 === 2 ? 'low' : 'tree';
+    const [lo, hi] = OFFICE_PLANTS[kind].scale;
+    return { kind, at, scale: lo + hash(i + 7) * (hi - lo), turn: hash(i + 50) * Math.PI * 2 };
+  });
+}
