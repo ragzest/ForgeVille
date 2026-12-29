@@ -1,9 +1,8 @@
 import type { DeskView } from './deskViews.ts';
 import type { PlacedProp, Part, Placement } from './instancing.ts';
 import { DESK, LANDMARKS, MEETING_TABLE, PLANTS, QA_STATION, QA_STATIONS } from './layout.ts';
-import { MATERIALS, WORKSTATION, workstationMaterials, type ThemeMaterials } from './materials.ts';
+import { WORKSTATION, workstationMaterials, type ThemeMaterials } from './materials.ts';
 import { MONITOR, MONITOR_SCREEN_Y } from './workstationGeometry.ts';
-
 
 /**
  * The repeated props of a floor (chairs, potted plants, monitor bodies) as
@@ -13,7 +12,6 @@ import { MONITOR, MONITOR_SCREEN_Y } from './workstationGeometry.ts';
  */
 
 /** Brushed aluminium for chair bases and desk frames: the shared metal. */
-const FRAME = MATERIALS.metal;
 
 /**
  * A mesh-back task chair facing -z, modelled (`workstationGeometry.ts`): a
@@ -21,19 +19,45 @@ const FRAME = MATERIALS.metal;
  * curved mesh back with lumbar support on a spine, and two armrests. Seat
  * height stays at 0.46 m, where the characters sit.
  */
-export function chairParts(materials: ThemeMaterials): Part[] {
-  const w = workstationMaterials(materials);
-  const back: Pick<Part, 'position' | 'rotation'> = { position: [0, 0.9, 0.31], rotation: [0.12, 0, 0] };
+export function chairParts(materials: ThemeMaterials, tone?: number): Part[] {
+  const w = workstationMaterials(materials, tone);
+  // Toned task chairs are light grey mesh on a white frame (photo 1); the others keep a black frame.
+  const frame = tone === undefined ? w.black : WORKSTATION.white;
+  const base = tone === undefined ? WORKSTATION.black : WORKSTATION.white;
+  const back: Pick<Part, 'position' | 'rotation'> = {
+    position: [0, 0.9, 0.31],
+    rotation: [0.12, 0, 0],
+  };
   return [
-    { geometry: 'chairBase', material: FRAME },
-    { geometry: 'cylinder', material: w.black, position: [0, 0.27, 0], scale: [0.05, 0.3, 0.05] },
-    { material: w.black, position: [0, 0.41, 0.02], scale: [0.24, 0.045, 0.22] },
+    { geometry: 'chairBase', material: base },
+    {
+      geometry: 'cylinder',
+      material: WORKSTATION.aluminium,
+      position: [0, 0.27, 0],
+      scale: [0.05, 0.3, 0.05],
+    },
+    { material: frame, position: [0, 0.41, 0.02], scale: [0.24, 0.045, 0.22] },
     { geometry: 'chairSeat', material: w.seat, position: [0, 0.462, 0] },
-    { geometry: 'chairSpine', material: w.black, position: [0, 0.42, 0], castShadow: false },
+    {
+      geometry: 'chairSpine',
+      material: frame,
+      position: [0, 0.42, 0],
+      castShadow: false,
+    },
     { geometry: 'chairBack', material: w.mesh, ...back },
-    { geometry: 'chairBackFrame', material: w.black, ...back, castShadow: false },
-    { geometry: 'chairArm', material: w.black, position: [-0.262, 0.43, 0], castShadow: false },
-    { geometry: 'chairArm', material: w.black, position: [0.262, 0.43, 0], castShadow: false },
+    { geometry: 'chairBackFrame', material: frame, ...back, castShadow: false },
+    {
+      geometry: 'chairArm',
+      material: frame,
+      position: [-0.262, 0.43, 0],
+      castShadow: false,
+    },
+    {
+      geometry: 'chairArm',
+      material: frame,
+      position: [0.262, 0.43, 0],
+      castShadow: false,
+    },
   ];
 }
 
@@ -59,38 +83,56 @@ export function keyboardParts(): Part[] {
  * floor feet, a stretcher, a modesty panel, and a three-drawer pedestal.
  * `width` and `depth` are the top's; the top itself stays with the desk.
  */
-export function deskFrameParts(materials: ThemeMaterials, width: number, depth: number, height: number, pedestal = true): Part[] {
-  const frame = WORKSTATION.frame;
+export function deskFrameParts(
+  materials: ThemeMaterials,
+  width: number,
+  depth: number,
+  height: number,
+  pedestal = true,
+): Part[] {
+  // A solid oak bench (photo 1): thick slab ends the full depth of the top, a
+  // recessed modesty panel, and a black cable tray. No metal legs, no pedestal.
   const legH = height - 0.03;
-  const legX = width / 2 - 0.12;
+  const slab = 0.06;
+  const legX = width / 2 - slab / 2;
   const parts: Part[] = [];
   for (const x of [-legX, legX]) {
-    parts.push(
-      // Sit-stand column: a wider lower stage and a slimmer upper one.
-      { material: frame, position: [x, 0.3, 0], scale: [0.08, 0.56, 0.06] },
-      { material: frame, position: [x, legH - 0.12, 0], scale: [0.065, 0.24, 0.05] },
-      { geometry: 'rounded', material: frame, position: [x, 0.02, 0], scale: [0.075, 0.04, depth - 0.06] },
-      { material: frame, position: [x, legH - 0.015, 0], scale: [0.06, 0.03, depth - 0.12] },
-    );
+    parts.push({
+      material: materials.deskTop,
+      position: [x, legH / 2, 0],
+      scale: [slab, legH, depth],
+    });
   }
   parts.push(
-    { material: frame, position: [0, legH - 0.035, 0], scale: [width - 0.3, 0.05, 0.08] },
-    // A cable tray under the top, toward the back.
-    { material: WORKSTATION.black, position: [0, legH - 0.1, -depth / 2 + 0.12], scale: [width - 0.5, 0.06, 0.12], castShadow: false },
+    {
+      material: materials.deskTop,
+      position: [0, legH - 0.2, -depth / 2 + 0.08],
+      scale: [width - slab * 2, 0.36, 0.025],
+      castShadow: false,
+    },
+    {
+      material: WORKSTATION.black,
+      position: [0, legH - 0.06, -depth / 2 + 0.2],
+      scale: [width - 0.4, 0.05, 0.12],
+      castShadow: false,
+    },
   );
   if (pedestal) {
-    // A white mobile pedestal with an oak top and shadow-gap drawer fronts.
-    const px = -width / 2 + 0.34;
-    parts.push(
-      { geometry: 'rounded', material: WORKSTATION.white, position: [px, 0.31, -0.02], scale: [0.42, 0.56, 0.56] },
-      { geometry: 'rounded', material: materials.deskTop, position: [px, 0.6, -0.02], scale: [0.42, 0.02, 0.56] },
-    );
-    for (const y of [0.22, 0.4]) {
-      parts.push({ material: WORKSTATION.black, position: [px, y, 0.261], scale: [0.4, 0.004, 0.004], castShadow: false });
-    }
-    for (const y of [0.17, 0.35, 0.53]) {
-      parts.push({ material: FRAME, position: [px, y, 0.262], scale: [0.14, 0.008, 0.006], castShadow: false });
-    }
+    // A slim charcoal drawer unit tucked under one end.
+    const px = -width / 2 + 0.3;
+    parts.push({
+      geometry: 'rounded',
+      material: WORKSTATION.black,
+      position: [px, 0.29, -0.05],
+      scale: [0.4, 0.5, 0.5],
+    });
+    for (const y of [0.2, 0.38])
+      parts.push({
+        material: WORKSTATION.aluminium,
+        position: [px, y, 0.2],
+        scale: [0.38, 0.004, 0.004],
+        castShadow: false,
+      });
   }
   return parts;
 }
@@ -151,7 +193,8 @@ export function keyboardPlacements(desks: readonly DeskView[]): Placement[] {
 
 /** Every instanced prop on a floor. Potted plants are real models (`PottedPlants.tsx`). */
 export function floorProps(materials: ThemeMaterials, desks: readonly DeskView[]): PlacedProp[] {
-  const chair = chairParts(materials);
+  // Every instanced chair is the light grey task chair (photo 1), so each chair part is one batch.
+  const chair = chairParts(materials, 0);
   const monitor = monitorBodyParts();
   const keyboard = keyboardParts();
   const deskFrame = deskFrameParts(materials, DESK.width, DESK.depth, DESK.height);
