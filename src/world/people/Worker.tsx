@@ -48,7 +48,7 @@ export function Worker({ agentId, name, slot, accent, tag, look, errand, meeting
   /** The route to the current or last meeting, to walk back along when it ends. */
   const lastRoute = useRef<readonly Point2[]>(meeting?.route ?? []);
   const activity = useRef<Activity>(activityFor(look, null));
-  const person = personFor(agentId, index);
+  const person = personFor(index);
   const seat = seatOf(slot);
   // Reduced motion: people still go where the work puts them, but hold a pose.
   const reduced = look.motion === 'none';

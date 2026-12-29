@@ -1,5 +1,6 @@
 import type { Point2 } from './layout.ts';
 import { CAFE_SEATS, RECEPTION_SEATS } from './cafe.ts';
+import { BOOTH_SEATS, WINDOW_SEATS } from './booths.ts';
 import { KITCHEN_SEATS } from './kitchen.ts';
 
 /**
@@ -21,4 +22,4 @@ export interface Seat {
 }
 
 /** Every seat outside the workstations, on every floor. */
-export const SEATS: readonly Seat[] = [...KITCHEN_SEATS, ...CAFE_SEATS, ...RECEPTION_SEATS];
+export const SEATS: readonly Seat[] = [...KITCHEN_SEATS, ...CAFE_SEATS, ...RECEPTION_SEATS, ...WINDOW_SEATS, ...BOOTH_SEATS];

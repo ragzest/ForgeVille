@@ -4,12 +4,12 @@
  */
 export const PEOPLE = [
   { id: 'm-shirt', folder: 'Adults/Male_Adult_08', code: 'm014', body: 'm' },
-  { id: 'f-cardigan', folder: 'Adults/Female_Adult_09', code: 'f009', body: 'f' },
+  { id: 'f-navy', folder: 'Professions/Business_Female_01', code: 'f014', body: 'f' },
   { id: 'm-denim', folder: 'Adults/Male_Adult_12', code: 'm007', body: 'm' },
   { id: 'f-pink', folder: 'Adults/Female_Adult_01', code: 'f001', body: 'f' },
   { id: 'm-sweater', folder: 'Adults/Male_Adult_02', code: 'm003', body: 'm' },
   { id: 'f-blouse', folder: 'Adults/Female_Adult_05', code: 'f005', body: 'f' },
-  { id: 'm-argyle', folder: 'Adults/Male_Adult_13', code: 'm010', body: 'm' },
+  { id: 'm-white', folder: 'Professions/Business_Male_06', code: 'm025', body: 'm' },
   { id: 'f-jacket', folder: 'Professions/Business_Female_02', code: 'f015', body: 'f' },
   { id: 'm-tee', folder: 'Adults/Male_Adult_16', code: 'm019', body: 'm' },
   { id: 'f-blazer', folder: 'Adults/Female_Adult_14', code: 'f017', body: 'f' },

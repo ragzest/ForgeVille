@@ -20,12 +20,12 @@ const FIRST: PersonAsset = { id: 'm-shirt', body: 'm' };
 /** Every person the office can cast. Ids match the files in `public/assets/people/`. */
 export const PEOPLE: readonly PersonAsset[] = [
   FIRST,
-  { id: 'f-cardigan', body: 'f' },
+  { id: 'f-navy', body: 'f' },
   { id: 'm-denim', body: 'm' },
   { id: 'f-pink', body: 'f' },
   { id: 'm-sweater', body: 'm' },
   { id: 'f-blouse', body: 'f' },
-  { id: 'm-argyle', body: 'm' },
+  { id: 'm-white', body: 'm' },
   { id: 'f-jacket', body: 'f' },
   { id: 'm-tee', body: 'm' },
   { id: 'f-blazer', body: 'f' },
@@ -36,10 +36,9 @@ const BASE = `${import.meta.env.BASE_URL}assets/people/`;
 export const personUrl = (person: PersonAsset) => `${BASE}${person.id}.glb`;
 export const clipsUrl = (body: Body) => `${BASE}clips-${body}.glb`;
 
-/** The person who works at an agent's desk: fixed per agent, and neighbours in desk order differ. */
-export function personFor(agentId: string, index: number): PersonAsset {
-  const offset = hashString(agentId) % PEOPLE.length;
-  return PEOPLE[(index + offset) % PEOPLE.length] ?? FIRST;
+/** The person at the `index`th desk of a floor: by desk order, so no two on a floor (up to ten) look alike. */
+export function personFor(index: number): PersonAsset {
+  return PEOPLE[index % PEOPLE.length] ?? FIRST;
 }
 
 /** Motion clips, by the names the build script gives them. */

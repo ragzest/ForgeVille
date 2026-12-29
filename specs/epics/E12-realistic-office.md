@@ -27,6 +27,7 @@ Each story is one small pull request, merged once its checks pass.
 | S12-11 | ACES filmic tone mapping (exposure × 0.82), ambient share 0.35 → 0.1, hemisphere 0.5 → 0.35, environment 1.1 → 1.3 per hemi; a linear black pendant over each desk replaces the recessed panel there | done |
 | S12-12 | `world/workstationGeometry.ts`: contoured seat, curved mesh back with lumbar and frame, spine, armrests, five-star base with twin-wheel casters; white powder-coat sit-stand frame with cable tray and a white pedestal with an oak top; thin-bezel monitor on a plate foot; low-profile aluminium keyboard with key caps and a mouse. Built once and instanced | done |
 | S12-13 | People textures 1024 → 768 px (WebP q75, normals q85): ten people 6.5 → 3.6 MB with no visible change at desk distance. Phones (coarse pointer, short side < 600 px) cap the pixel ratio at 1.5× | done |
+| S12-14 | N8AO's scene buffer gets 4× MSAA (it bypassed the canvas's antialiasing, so edges were jagged on every GPU at Medium and High). The argyle vest (read as an apron) and the long open cardigan give way to a white shirt (Business_Male_06) and a navy blazer (Business_Female_01). People go by desk order, so no outfit repeats on a floor of up to ten | done |
 | S12-06 | Speed pass: merged static geometry and load size | planned |
 
 ## Done when

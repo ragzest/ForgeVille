@@ -12,12 +12,12 @@ derived from the specular maps; motion clips trimmed, held in place, and resampl
 | File | Source |
 | --- | --- |
 | `m-shirt.glb` | `Assets/Avatars/Adults/Male_Adult_08` |
-| `f-cardigan.glb` | `Assets/Avatars/Adults/Female_Adult_09` |
+| `f-navy.glb` | `Assets/Avatars/Professions/Business_Female_01` |
 | `m-denim.glb` | `Assets/Avatars/Adults/Male_Adult_12` |
 | `f-pink.glb` | `Assets/Avatars/Adults/Female_Adult_01` |
 | `m-sweater.glb` | `Assets/Avatars/Adults/Male_Adult_02` |
 | `f-blouse.glb` | `Assets/Avatars/Adults/Female_Adult_05` |
-| `m-argyle.glb` | `Assets/Avatars/Adults/Male_Adult_13` |
+| `m-white.glb` | `Assets/Avatars/Professions/Business_Male_06` |
 | `f-jacket.glb` | `Assets/Avatars/Professions/Business_Female_02` |
 | `m-tee.glb` | `Assets/Avatars/Adults/Male_Adult_16` |
 | `f-blazer.glb` | `Assets/Avatars/Adults/Female_Adult_14` |
@@ -47,6 +47,7 @@ Poly Haven glTF models, simplified with meshoptimizer (about 10k and 6k triangle
 | --- | --- | --- |
 | `potted_plant_01.glb` | [Potted Plant 01](https://polyhaven.com/a/potted_plant_01) by Rico Cilliers, Poly Haven | CC0 |
 | `potted_plant_02.glb` | [Potted Plant 02](https://polyhaven.com/a/potted_plant_02) by Rico Cilliers, Poly Haven | CC0 |
+| `potted_plant_04.glb` | [Potted Plant 04](https://polyhaven.com/a/potted_plant_04) by James Ray Cock, Poly Haven (small succulent on tables) | CC0 |
 
 ## Ground: `ground/`
 
