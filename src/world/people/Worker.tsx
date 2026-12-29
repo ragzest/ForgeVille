@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { Suspense, useRef } from 'react';
+import { Suspense, useMemo, useRef } from 'react';
 import type { Group } from 'three';
 import { Overhead } from '../characters/Overhead.tsx';
 import type { CharacterProps } from '../characters/types.ts';
@@ -24,6 +24,8 @@ interface Walk {
   readonly since: number;
   readonly to: Place;
 }
+
+const DESK: Place = { kind: 'desk' };
 
 const startWalk = (path: readonly Point2[], since: number, to: Place): Walk => ({ path, length: pathLength(path), since, to });
 
@@ -50,14 +52,14 @@ export function Worker({ agentId, name, slot, accent, tag, look, errand, meeting
   const seat = seatOf(slot);
   // Reduced motion: people still go where the work puts them, but hold a pose.
   const reduced = look.motion === 'none';
+  const meetingId = meeting?.id ?? null;
+  const walkActivity = useMemo<Activity>(() => ({ clip: 'walk', typing: false, rate: pace / WALK_SPEED }), [pace]);
+  const target = useMemo<Place>(() => (meetingId ? { kind: 'meeting', id: meetingId } : DESK), [meetingId]);
 
   useFrame(({ clock }) => {
     const b = body.current;
     if (!b) return;
     const now = clock.elapsedTime;
-    const target: Place = meeting ? { kind: 'meeting', id: meeting.id } : { kind: 'desk' };
-    const routeTo = meeting ? meeting.route : [];
-
     // Where the body is right now, to start any new walk from.
     const here = (): Point2 => ({ x: b.position.x, z: b.position.z - (place.current.kind === 'desk' && !walk.current ? SEAT_BACK : 0) });
 
@@ -65,7 +67,7 @@ export function Worker({ agentId, name, slot, accent, tag, look, errand, meeting
     const wanted = meeting ? null : errand;
     if (running.current && running.current.plan !== wanted) {
       const frame = errandAt(running.current.plan, now - running.current.since);
-      if (frame) walk.current = startWalk(rejoin([...errandPath(running.current.plan.kind, slot)].reverse(), frame.position), now, { kind: 'desk' });
+      if (frame) walk.current = startWalk(rejoin([...errandPath(running.current.plan.kind, slot)].reverse(), frame.position), now, DESK);
       running.current = null;
     }
 
@@ -76,7 +78,7 @@ export function Worker({ agentId, name, slot, accent, tag, look, errand, meeting
         walk.current = null;
         place.current = target;
       } else if (target.kind === 'meeting') {
-        walk.current = startWalk(rejoin(routeTo, here()), now, target);
+        walk.current = startWalk(rejoin(meeting?.route ?? [], here()), now, target);
       } else {
         // Back from the meeting, along the way they came.
         walk.current = startWalk(rejoin([...lastRoute.current].reverse(), here()), now, target);
@@ -104,23 +106,28 @@ export function Worker({ agentId, name, slot, accent, tag, look, errand, meeting
     const errandFrame: ErrandFrame | null =
       !walking && place.current.kind === 'desk' && running.current ? errandAt(running.current.plan, now - running.current.since) : null;
 
+    // Replace the activity only when it changes, so steady frames allocate nothing.
+    const act = (next: Activity) => {
+      const cur = activity.current;
+      if (cur.clip !== next.clip || cur.typing !== next.typing || cur.rate !== next.rate) activity.current = next;
+    };
     const t = now + phase;
     if (walking) {
-      activity.current = { clip: 'walk', typing: false, rate: pace / WALK_SPEED };
+      act(walkActivity);
       b.position.set(walking.position.x, 0, walking.position.z);
       b.rotation.y = walking.yaw;
     } else if (place.current.kind === 'meeting' && meeting) {
-      activity.current = { clip: reduced ? 'sit-think' : seatedIdleClip(agentId, t, MEETING_MOODS), typing: false };
+      act({ clip: reduced ? 'sit-think' : seatedIdleClip(agentId, t, MEETING_MOODS), typing: false });
       b.position.set(meeting.seat.position.x, 0, meeting.seat.position.z);
       b.rotation.y = meeting.seat.yaw;
     } else if (errandFrame) {
-      activity.current = activityFor(look, errandFrame);
+      act(activityFor(look, errandFrame));
       b.position.set(errandFrame.position.x, 0, errandFrame.position.z);
       b.rotation.y = errandFrame.yaw;
     } else {
       const base = activityFor(look, null);
       // Idle at the desk: drift between leaning back, thinking and reading, never one loop.
-      activity.current = look.pose === 'leaning-back' && !reduced ? { clip: seatedIdleClip(agentId, t), typing: false } : base;
+      act(look.pose === 'leaning-back' && !reduced ? { clip: seatedIdleClip(agentId, t), typing: false } : base);
       b.position.set(seat.x, 0, seat.z + SEAT_BACK);
       b.rotation.y = 0;
     }
