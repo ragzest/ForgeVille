@@ -18,6 +18,8 @@ interface PersonProps {
   phase: number;
   /** Reduced motion: hold the clip's first frame. */
   still: boolean;
+  /** A point in the world to look at (whoever is talking in a meeting), read every frame. */
+  lookAt?: RefObject<Vector3 | null>;
 }
 
 // Scratch objects for the face, shared by everyone (frames run one at a time).
@@ -72,7 +74,7 @@ function softenHair(material: Material | Material[]) {
  * clips blend into each other when the activity changes; typing adds small
  * wrist and finger movements on top of the seated clip. Presentation only.
  */
-export function Person({ person, activity, phase, still }: PersonProps) {
+export function Person({ person, activity, phase, still, lookAt }: PersonProps) {
   const model = useGLTF(personUrl(person));
   const clips = useGLTF(clipsUrl(person.body));
 
@@ -139,12 +141,18 @@ export function Person({ person, activity, phase, still }: PersonProps) {
     const t = clock.elapsedTime + phase * 3.1;
     const head = bones.get(HEAD_BONE);
     let toPlayer = null;
+    let focus = null;
     if (head) {
       root.worldToLocal(head.getWorldPosition(eye));
       const at = root.worldToLocal(camera.getWorldPosition(axis)).sub(eye);
       toPlayer = { x: at.x, y: at.y, z: at.z };
+      const point = lookAt?.current;
+      if (point) {
+        const to = root.worldToLocal(axis.copy(point)).sub(eye);
+        focus = { x: to.x, y: to.y, z: to.z };
+      }
     }
-    const want = gazeTarget(toPlayer, t, phase, typing);
+    const want = gazeTarget(toPlayer, t, phase, typing, focus);
     const dt = Math.min(delta, 0.1);
     gaze.current.yaw = ease(gaze.current.yaw, want.yaw, dt, 0.25);
     gaze.current.pitch = ease(gaze.current.pitch, want.pitch, dt, 0.25);

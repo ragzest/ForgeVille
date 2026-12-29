@@ -49,6 +49,9 @@ export const CLIPS = [
   { name: 'sit-think', file: 'sit_table_gestic_thoughtful' },
   { name: 'sit-stuck', file: 'sit_table_idle_scratch_head' },
   { name: 'sit-relaxed', file: 'sit_chair_idle_relaxed_01', to: 20 },
+  // Meetings: whoever has the floor explains with open hands; the others listen.
+  { name: 'sit-explain', file: 'sit_table_gestic_shrug_02' },
+  { name: 'sit-listen', file: 'sit_table_idle_neutral_02', to: 20 },
   { name: 'stand', file: 'idle_neutral_01', to: 15 },
   { name: 'walk', file: 'walk_neutral_01', variant: 'xy', inPlace: true },
   { name: 'talk', file: 'gestic_talk_neutral_01', to: 10 },

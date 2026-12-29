@@ -47,6 +47,8 @@ export type Clip =
   | 'sit-think'
   | 'sit-stuck'
   | 'sit-relaxed'
+  | 'sit-explain'
+  | 'sit-listen'
   | 'stand'
   | 'walk'
   | 'talk'
@@ -57,7 +59,7 @@ export type Clip =
   | 'cheer';
 
 /** Clips the person sits through, so they are placed on the chair rather than the floor. */
-export const SEATED_CLIPS: ReadonlySet<Clip> = new Set(['sit-work', 'sit-think', 'sit-stuck', 'sit-relaxed']);
+export const SEATED_CLIPS: ReadonlySet<Clip> = new Set(['sit-work', 'sit-think', 'sit-stuck', 'sit-relaxed', 'sit-explain', 'sit-listen']);
 
 /** What the person is doing: the clip to play, and whether hands type on top of it. */
 export interface Activity {
@@ -88,7 +90,9 @@ export function seatedIdleClip(agentId: string, t: number, moods: readonly Clip[
 /** What an idle person at their desk drifts between. */
 export const IDLE_MOODS: readonly Clip[] = ['sit-relaxed', 'sit-relaxed', 'sit-think', 'sit-work'];
 /** What someone listening in a meeting drifts between. */
-export const MEETING_MOODS: readonly Clip[] = ['sit-think', 'sit-think', 'sit-relaxed'];
+export const MEETING_MOODS: readonly Clip[] = ['sit-listen', 'sit-listen', 'sit-think', 'sit-relaxed'];
+/** What whoever has the floor in a meeting drifts between. */
+export const SPEAKER_MOODS: readonly Clip[] = ['sit-explain', 'sit-explain', 'sit-think'];
 
 /**
  * The motion for the agent's derived look, or for the errand under way.
