@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { rng } from '../paper-toss/logic.ts';
 import { useCanvas2d, type GameProps } from '../useCanvas2d.ts';
 import { drawScene, toBoard } from './draw.ts';
@@ -71,7 +71,8 @@ export function DartsGame({ onFinish, seed }: GameProps) {
     viewRef.current = view;
   });
 
-  useEffect(() => {
+  // Layout effect: keys work from the first painted frame, not a moment later.
+  useLayoutEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const step = 8;
       const t = target.current;

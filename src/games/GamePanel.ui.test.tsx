@@ -64,6 +64,17 @@ describe('office mini-games', () => {
     expect(screen.getByText('Round', { exact: false })).toHaveTextContent('1/8');
   });
 
+  it('opens table tennis at love-all on your serve', async () => {
+    const user = userEvent.setup();
+    render(<Harness />);
+    act(() => {
+      interactionStore.getState().activate({ id: 'game:table-tennis', label: 'Table tennis' });
+    });
+    await user.click(await screen.findByRole('button', { name: 'Play' }));
+    expect(await screen.findByTestId('game-score')).toHaveTextContent('0');
+    expect(screen.getByText(/Your serve/)).toBeInTheDocument();
+  });
+
   it('every game spot is reachable, solid, and clear of the desks and landmarks', () => {
     const others = interactionTargets([{ id: 'a', name: 'A' }]);
     const colliders = playerColliders();
