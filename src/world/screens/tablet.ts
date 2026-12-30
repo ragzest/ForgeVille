@@ -45,7 +45,7 @@ export function tabletFace(tablet: Tablet | null, fallbackName = ''): TabletFace
         hasTask: tablet.task !== null,
         stage: tablet.stage ? { step: tablet.stage.step, of: tablet.stage.of, label: tablet.stage.label } : null,
         pullRequest: tablet.pullRequest ? `PR #${String(tablet.pullRequest.number)} · ${tablet.pullRequest.state}` : null,
-        source: tablet.source === 'github' ? 'GITHUB' : 'SIMULATED',
+        source: tablet.source === 'github' ? 'GITHUB' : tablet.source === 'local' ? 'LIVE' : 'SIMULATED',
       }
     : {
         name: fallbackName,

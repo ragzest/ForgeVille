@@ -13,10 +13,12 @@ const sources = import.meta.glob<string>(
     '!**/*.test.ts',
     '!/src/services/guard.ts',
     '!/src/services/github/client.ts',
+    '!/src/services/live/client.ts',
   ],
   { query: '?raw', import: 'default', eager: true },
 );
 const bridge = import.meta.glob<string>('/scripts/bridge/*.ts', { query: '?raw', import: 'default', eager: true });
+const liveReader = import.meta.glob<string>('/src/services/live/client.ts', { query: '?raw', import: 'default', eager: true });
 const githubReader = import.meta.glob<string>('/src/services/github/client.ts', { query: '?raw', import: 'default', eager: true });
 
 describe('external-effect guard', () => {
@@ -40,6 +42,15 @@ describe('external-effect guard', () => {
     expect(source).not.toMatch(/method\s*:/);
     expect(source).not.toMatch(/\b(POST|PUT|PATCH|DELETE)\b/);
     expect(source.match(/https?:\/\/[\w.-]+/g)?.every((u) => u === 'https://api.github.com' || u === 'https://github.com')).toBe(true);
+  });
+
+  it('the local sessions reader (LS-03) only GETs 127.0.0.1', () => {
+    const source = Object.values(liveReader)[0] ?? '';
+    expect(source).not.toBe('');
+    expect(findExternalEffects(source)).toEqual(['fetch call']);
+    expect(source).not.toMatch(/method\s*:/);
+    expect(source).not.toMatch(/\bbody\s*:/);
+    expect(source.match(/https?:\/\/[\w.-]+/g)).toEqual(['http://127.0.0.1']);
   });
 
   it('the local sessions helper (LS-02) only serves 127.0.0.1: no processes, no outbound calls, no SDKs', () => {

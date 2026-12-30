@@ -1,3 +1,4 @@
+import type { LiveStep } from '../../live/types.ts';
 import type { ScreenLine } from './screenModel.ts';
 
 /**
@@ -19,7 +20,7 @@ export function cliFlavor(runtimeLabel: string): CliFlavor {
   return 'shell';
 }
 
-export type CliTone = 'fg' | 'dim' | 'accent' | 'ok' | 'user';
+export type CliTone = 'fg' | 'dim' | 'accent' | 'ok' | 'user' | 'err';
 
 export interface CliRow {
   /** Bullet in the gutter (e.g. `⏺`, `•`, `⎿`), or empty. */
@@ -100,4 +101,63 @@ export function cliRows(flavor: CliFlavor, task: CliTask | null, lines: readonly
   if (task) rows.push(row(flavor === 'claude' ? '>' : '›', 'user', `${task.key}: ${task.title}`, 'user'));
   for (const line of lines) rows.push(...linesFor(flavor, line));
   return rows;
+}
+
+// ---------------------------------------------------------------------------
+// Real sessions (LS-03): rows straight from the steps the helper sent.
+
+/** Characters per wrapped reply row, and most rows one reply takes. */
+const REPLY_WIDTH = 62;
+const REPLY_ROWS = 3;
+
+function wrap(text: string, width: number, max: number): string[] {
+  const words = text.replace(/\s+/g, ' ').trim().split(' ');
+  const rows: string[] = [];
+  let line = '';
+  for (const word of words) {
+    if (line && line.length + 1 + word.length > width) {
+      rows.push(line);
+      line = word;
+      if (rows.length === max) break;
+    } else line = line ? `${line} ${word}` : word;
+  }
+  if (rows.length < max && line) rows.push(line);
+  else if (rows.length === max && line) rows[max - 1] = `${rows[max - 1] ?? ''}…`;
+  return rows;
+}
+
+function stepRows(flavor: 'claude' | 'codex', step: LiveStep): CliRow[] {
+  const claude = flavor === 'claude';
+  const bullet = claude ? '●' : '•';
+  const sub = claude ? '⎿' : '└';
+  const call = (claudeText: string, codexText: string) => [row(bullet, 'ok', claude ? claudeText : codexText, 'fg')];
+  switch (step.kind) {
+    case 'prompt':
+      return [row(claude ? '>' : '›', 'user', step.text.replace(/\s+/g, ' '), 'user')];
+    case 'reply': {
+      const [first = '', ...rest] = wrap(step.text, REPLY_WIDTH, REPLY_ROWS);
+      return [row(bullet, claude ? 'fg' : 'dim', first, 'fg'), ...rest.map((r) => row('', 'dim', r, 'fg', true))];
+    }
+    case 'read':
+      return call(`Read(${step.text})`, `Read ${step.text}`);
+    case 'edit':
+      return call(`Update(${step.text})`, `Edited ${step.text}`);
+    case 'command':
+      return call(`Bash(${step.text})`, `Ran ${step.text}`);
+    case 'search':
+      return call(`Search(${step.text})`, `Searched ${step.text}`);
+    case 'plan':
+      return call(claude ? 'Update Todos' : 'Updated Plan', step.text);
+    case 'tool':
+      return call(step.text, step.text);
+    case 'result':
+      return [row(sub, step.ok === false ? 'err' : 'dim', step.text, step.ok === false ? 'err' : 'dim', true)];
+    case 'note':
+      return [row('', 'dim', step.text, 'dim')];
+  }
+}
+
+/** A real session as CLI rows, oldest first. Every row comes from one step; none is added. */
+export function liveCliRows(flavor: 'claude' | 'codex', steps: readonly LiveStep[]): CliRow[] {
+  return steps.flatMap((s) => stepRows(flavor, s));
 }

@@ -1,4 +1,5 @@
 import { useInteraction } from '../../store/interaction.ts';
+import { liveCliRows } from '../../world/screens/cli.ts';
 import { deskById } from '../../office/officeState.ts';
 import { useOfficeState } from '../../office/useOfficeState.ts';
 
@@ -54,7 +55,22 @@ export function LiveDeskPanel({ deskId, title }: { deskId: string; title: string
               · {tablet.pullRequest.state}
             </p>
           )}
-          <p className="panel-note">From GitHub. No agent works at this desk yet.</p>
+          {found.desk.session ? (
+            <>
+              <ol className="live-session-log" aria-label="Latest steps of this session" data-flavor={found.desk.session.meta.cli}>
+                {liveCliRows(found.desk.session.meta.cli, found.desk.session.steps).map((r, i) => (
+                  <li key={String(i)} data-tone={r.tone} data-nested={r.nested || undefined}>
+                    <span aria-hidden="true">{r.glyph}</span> {r.text}
+                  </li>
+                ))}
+              </ol>
+              <p className="panel-note">
+                Live from your computer, read-only. Code, diffs and command output stay there; secrets are masked. {found.desk.session.meta.cwd}
+              </p>
+            </>
+          ) : (
+            <p className="panel-note">From GitHub. No agent works at this desk yet.</p>
+          )}
         </>
       )}
     </section>

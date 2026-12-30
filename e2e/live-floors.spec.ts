@@ -56,3 +56,49 @@ test('a live building has one floor per project, and live desks open their GitHu
   await expect(panel).toContainText('Add the lift lobby');
   await expect(panel).toContainText('From GitHub');
 });
+
+test('a paired local helper puts a real Claude Code session at a desk on its repo floor (LS-03)', async ({ page }) => {
+  const now = new Date().toISOString();
+  const feed = {
+    version: 1,
+    generatedAt: now,
+    sessions: [
+      {
+        meta: { id: 'sess-1', cli: 'claude', cwd: '~/code/forge', branch: 'lifts', model: 'claude-opus-5-5', repo: 'octo/forge', cliVersion: '2.3.1' },
+        lastActivityAt: now,
+        steps: [
+          { at: now, kind: 'prompt', text: 'Make the lift doors close slower' },
+          { at: now, kind: 'edit', text: 'src/world/lifts.ts' },
+          { at: now, kind: 'command', text: 'npm test' },
+        ],
+      },
+    ],
+  };
+  await page.addInitScript((p) => {
+    localStorage.setItem('forgeville.projects.v1', p);
+    localStorage.setItem('forgeville.bridge.v1', JSON.stringify({ code: 'test-code', port: 4317 }));
+  }, JSON.stringify(PROJECTS));
+  await page.route('https://api.github.com/**', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body: route.request().url().includes('/pulls') ? JSON.stringify(PULLS) : '[]',
+    }),
+  );
+  await page.route('http://127.0.0.1:4317/**', (route) =>
+    route.request().headers().authorization === 'Bearer test-code'
+      ? route.fulfill({ status: 200, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(feed) })
+      : route.fulfill({ status: 401, headers: { 'access-control-allow-origin': '*' }, body: '{}' }),
+  );
+  await page.goto('/');
+  await expect(page.locator('[data-shell-status="ready"]')).toBeVisible({ timeout: 30_000 });
+
+  await toolbar(page).getByRole('button', { name: '2D view' }).click();
+  await page.getByRole('button', { name: "Open Claude Code · lifts's desk" }).click();
+  const panel = page.getByRole('dialog', { name: "Claude Code · lifts's desk" });
+  await expect(panel).toContainText('Running npm test');
+  await expect(panel).toContainText('Add the lift lobby'); // its branch's pull request
+  await expect(panel.getByRole('list', { name: 'Latest steps of this session' })).toContainText('Update(src/world/lifts.ts)');
+  await expect(panel).toContainText('Live from your computer, read-only');
+});

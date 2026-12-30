@@ -118,10 +118,11 @@ function titleBar(ctx: CanvasRenderingContext2D, model: ScreenModel, barH: numbe
     ctx.fill();
   });
   ctx.font = `600 17px ${UI_FONT}`;
-  const tag = 'SIMULATED';
+  // A real session says LIVE, in green, so the two can never be confused.
+  const tag = model.real ? 'LIVE' : 'SIMULATED';
   const tagW = ctx.measureText(tag).width + 18;
-  pill(ctx, width - tagW - 10, barH / 2 - 10, tagW, 20, model.runtime.accent);
-  ctx.fillStyle = model.runtime.onAccent;
+  pill(ctx, width - tagW - 10, barH / 2 - 10, tagW, 20, model.real ? TERM.green : model.runtime.accent);
+  ctx.fillStyle = model.real ? '#0b2b14' : model.runtime.onAccent;
   ctx.fillText(tag, width - tagW - 1, barH / 2 + 1);
   ctx.fillStyle = TERM.fg;
   ctx.font = `500 16px ${MONO_FONT}`;
@@ -133,7 +134,7 @@ function paintCli(ctx: CanvasRenderingContext2D, model: ScreenModel): PaintedScr
   const { width, height } = SCREEN_PX;
   const codex = model.flavor === 'codex';
   const accent = model.runtime.accent;
-  const tones: Record<CliTone, string> = { fg: TERM.fg, dim: TERM.dim, accent, ok: codex ? TERM.fg : TERM.green, user: TERM.dim };
+  const tones: Record<CliTone, string> = { fg: TERM.fg, dim: TERM.dim, accent, ok: codex ? TERM.fg : TERM.green, user: TERM.dim, err: TERM.red };
   ctx.fillStyle = TERM.bg;
   ctx.fillRect(0, 0, width, height);
   const barH = 34;
@@ -171,7 +172,12 @@ function paintCli(ctx: CanvasRenderingContext2D, model: ScreenModel): PaintedScr
   const all = model.rows;
   let shown = all.slice(-fitCount);
   const prompt = all[0];
-  if (prompt?.tone === 'user' && fitCount >= 3 && shown[0] !== prompt) shown = [prompt, ...all.slice(-(fitCount - 1))];
+  if (prompt?.tone === 'user' && fitCount >= 3 && shown[0] !== prompt) {
+    const rest = all.slice(-(fitCount - 1));
+    // A result or wrapped line cut off from its call reads oddly under the pinned prompt.
+    while (rest[0]?.nested) rest.shift();
+    shown = [prompt, ...rest];
+  }
   ctx.font = `400 16px ${MONO_FONT}`;
   for (const r of shown) {
     const cy = y + lineH / 2;
@@ -216,7 +222,7 @@ function paintCli(ctx: CanvasRenderingContext2D, model: ScreenModel): PaintedScr
   ctx.fillStyle = TERM.dim;
   ctx.fillText(model.footer, pad, footerY);
   ctx.textAlign = 'right';
-  ctx.fillText(codex ? 'simulated session' : 'simulated · no real process', width - pad, footerY);
+  ctx.fillText(model.real ? 'live · read-only' : codex ? 'simulated session' : 'simulated · no real process', width - pad, footerY);
   ctx.textAlign = 'left';
 
   if (model.banner) paintBanner(ctx, model.banner);

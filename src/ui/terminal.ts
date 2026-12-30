@@ -16,6 +16,8 @@ export const TERMINAL_COLORS = {
   cyan: '#8be9fd',
   /** The spinner status line. */
   orange: '#ff9e64',
+  /** Failed commands in real sessions. */
+  red: '#ff7b72',
 } as const;
 
 /** Window buttons in the title bar: close, minimise, zoom. Decoration only. */
