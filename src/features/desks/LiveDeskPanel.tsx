@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import { useInteraction } from '../../store/interaction.ts';
 import { liveCliRows } from '../../world/screens/cli.ts';
 import { deskById } from '../../office/officeState.ts';
@@ -11,6 +12,14 @@ export function LiveDeskPanel({ deskId, title }: { deskId: string; title: string
   const close = useInteraction((s) => s.close);
   const found = deskById(useOfficeState(), deskId);
   const tablet = found?.desk.tablet;
+  const log = useRef<HTMLOListElement>(null);
+  const steps = found?.desk.session?.steps.length ?? 0;
+  const lastAt = found?.desk.session?.steps.at(-1)?.at;
+  // Open on the newest step, and follow new ones as they arrive.
+  useEffect(() => {
+    const el = log.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [steps, lastAt]);
   return (
     <section className="panel desk-panel" role="dialog" aria-modal="false" aria-labelledby="interaction-panel-title">
       <header className="panel-header">
@@ -57,7 +66,7 @@ export function LiveDeskPanel({ deskId, title }: { deskId: string; title: string
           )}
           {found.desk.session ? (
             <>
-              <ol className="live-session-log" aria-label="Latest steps of this session" data-flavor={found.desk.session.meta.cli}>
+              <ol ref={log} className="live-session-log" aria-label="Latest steps of this session" data-flavor={found.desk.session.meta.cli}>
                 {liveCliRows(found.desk.session.meta.cli, found.desk.session.steps).map((r, i) => (
                   <li key={String(i)} data-tone={r.tone} data-nested={r.nested || undefined}>
                     <span aria-hidden="true">{r.glyph}</span> {r.text}

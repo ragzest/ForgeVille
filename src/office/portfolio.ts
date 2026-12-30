@@ -20,12 +20,14 @@ export interface PortfolioRow {
   readonly openPullRequests: number;
   /** Needs the owner's eye: blocked work or a failed sync. */
   readonly attention: string | null;
+  /** The owner's real coding sessions on this floor (LS-04), and how many are writing right now. */
+  readonly sessions: { readonly total: number; readonly working: number };
 }
 
 export interface Portfolio {
   readonly mode: OfficeState['mode'];
   readonly rows: readonly PortfolioRow[];
-  readonly totals: ColumnCounts & { readonly openPullRequests: number; readonly projects: number };
+  readonly totals: ColumnCounts & { readonly openPullRequests: number; readonly projects: number; readonly sessions: number; readonly sessionsWorking: number };
 }
 
 const zero = (): Record<OfficeColumn, number> => ({ backlog: 0, ready: 0, in_progress: 0, in_review: 0, done: 0, blocked: 0 });
@@ -51,6 +53,10 @@ function row(project: OfficeProject): PortfolioRow {
     counts,
     openPullRequests,
     attention,
+    sessions: {
+      total: project.desks.filter((d) => d.session).length,
+      working: project.desks.filter((d) => d.session?.state === 'working').length,
+    },
   };
 }
 
@@ -65,7 +71,13 @@ export function portfolio(office: OfficeState): Portfolio {
   const result: Portfolio = {
     mode: office.mode,
     rows,
-    totals: { ...totals, openPullRequests: rows.reduce((n, r) => n + r.openPullRequests, 0), projects: rows.length },
+    totals: {
+      ...totals,
+      openPullRequests: rows.reduce((n, r) => n + r.openPullRequests, 0),
+      projects: rows.length,
+      sessions: rows.reduce((n, r) => n + r.sessions.total, 0),
+      sessionsWorking: rows.reduce((n, r) => n + r.sessions.working, 0),
+    },
   };
   cache.set(office, result);
   return result;

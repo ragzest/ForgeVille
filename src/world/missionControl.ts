@@ -449,11 +449,17 @@ export interface WallModel {
   readonly totals: { readonly projects: number; readonly inProgress: number; readonly inReview: number; readonly blocked: number; readonly openPullRequests: number };
 }
 
+/** ` · 2 coding sessions, 1 working`, or nothing when there are none. */
+export function sessionsNote(total: number, working: number): string {
+  if (total === 0) return '';
+  return ` · ${String(total)} coding session${total === 1 ? '' : 's'}${working ? `, ${String(working)} working` : ''}`;
+}
+
 /** What the video wall shows: one tile per project floor, from the portfolio only. */
 export function wallModel(portfolio: Portfolio): WallModel {
   return {
     title: 'Mission control',
-    source: portfolio.mode === 'live' ? 'Live from GitHub' : 'Simulated demo',
+    source: portfolio.mode === 'live' ? `Live from GitHub${sessionsNote(portfolio.totals.sessions, portfolio.totals.sessionsWorking)}` : 'Simulated demo',
     tiles: portfolio.rows.map((r) => ({
       name: r.name,
       badge: String(r.level),

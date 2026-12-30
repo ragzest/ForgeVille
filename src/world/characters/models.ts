@@ -5,7 +5,9 @@ import { deskAssignments } from '../layout.ts';
 import type { CharacterProps } from './types.ts';
 import { errandPlan, walkPace } from './errands.ts';
 import { attendeeSeat, meetingRoute, roomMeeting } from './meetings.ts';
-import { accessoryFor, presenceLook } from './presentation.ts';
+import { accessoryFor, presenceLook, type PresenceLook } from './presentation.ts';
+import { CLI_NAME } from '../../live/feed.ts';
+import type { OfficeDesk } from '../../office/officeState.ts';
 
 export type CharacterModel = Omit<CharacterProps, 'phase'>;
 
@@ -61,5 +63,40 @@ export function characterModels(
       errand: wanders[i] ? errandPlan(desk.agentId, desk.slot, snapshot.clock.now, i, callers[i]) : null,
       confetti: reducedMotion ? null : celebratedMerge(snapshot, desk.agentId),
     };
+  });
+}
+
+/** The owner's turn in a real session: leaning back, an hourglass saying so. */
+export const YOUR_TURN_LOOK: PresenceLook = { pose: 'leaning-back', mark: 'hourglass', tone: 'amber', label: 'Your turn', motion: 'sway' };
+
+/**
+ * People at the desks of the owner's real coding sessions (LS-04): typing
+ * while the session writes, leaning back with "Your turn" once it has replied,
+ * resting when quiet. They stay at their desks: nothing about a real session
+ * says where anyone walks. GitHub people's desks stay empty.
+ */
+export function sessionCharacters(team: readonly { id: string; name: string }[], desks: readonly OfficeDesk[], reducedMotion: boolean): CharacterModel[] {
+  return deskAssignments(team).flatMap((desk, i) => {
+    const office = desks.find((d) => d.id === `desk:${desk.agentId}`);
+    const session = office?.session;
+    if (!office || !session) return [];
+    const look = session.state === 'working' ? presenceLook('working', { celebrating: false, reducedMotion }) : session.state === 'waiting' ? YOUR_TURN_LOOK : presenceLook('idle', { celebrating: false, reducedMotion });
+    return [
+      {
+        agentId: desk.agentId,
+        name: office.tablet.name,
+        slot: desk.slot,
+        accessory: accessoryFor('', i),
+        shirt: CHARACTER_COLORS[i % CHARACTER_COLORS.length] ?? CHARACTER_COLORS[0],
+        hair: HAIR_COLORS[i % HAIR_COLORS.length] ?? HAIR_COLORS[0],
+        accent: runtimeStyle(CLI_NAME[session.meta.cli]).accent,
+        tag: office.tablet.name,
+        look: reducedMotion ? { ...look, motion: 'none' } : look,
+        meeting: null,
+        pace: walkPace(desk.agentId),
+        errand: null,
+        confetti: null,
+      },
+    ];
   });
 }
