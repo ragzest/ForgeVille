@@ -28,10 +28,10 @@ describe('mission control', () => {
     const p: Portfolio = {
       mode: 'live',
       rows: [
-        { projectId: 'a', name: 'Lantern', level: 1, repoSlug: 'me/lantern', repoUrl: null, sync: 'ok' as never, counts: counts(2), openPullRequests: 3, attention: null },
-        { projectId: 'b', name: 'Sprout', level: 2, repoSlug: null, repoUrl: null, sync: 'ok' as never, counts: { ...counts(1), blocked: 2 }, openPullRequests: 0, attention: '2 blocked' },
+        { projectId: 'a', name: 'Lantern', level: 1, repoSlug: 'me/lantern', repoUrl: null, sync: 'ok' as never, counts: counts(2), openPullRequests: 3, attention: null, sessions: { total: 2, working: 1 } },
+        { projectId: 'b', name: 'Sprout', level: 2, repoSlug: null, repoUrl: null, sync: 'ok' as never, counts: { ...counts(1), blocked: 2 }, openPullRequests: 0, attention: '2 blocked', sessions: { total: 0, working: 0 } },
       ],
-      totals: { ...counts(3), blocked: 2, openPullRequests: 3, projects: 2 },
+      totals: { ...counts(3), blocked: 2, openPullRequests: 3, projects: 2, sessions: 0, sessionsWorking: 0 },
     };
     const wall = wallModel(p);
     expect(wall.source).toBe('Live from GitHub');
@@ -41,5 +41,7 @@ describe('mission control', () => {
     ]);
     expect(wall.totals).toEqual({ projects: 2, inProgress: 3, inReview: 3, blocked: 2, openPullRequests: 3 });
     expect(wallModel({ ...p, mode: 'demo' }).source).toBe('Simulated demo');
+    // The owner's real coding sessions are counted on the wall (LS-04).
+    expect(wallModel({ ...p, totals: { ...p.totals, sessions: 2, sessionsWorking: 1 } }).source).toBe('Live from GitHub · 2 coding sessions, 1 working');
   });
 });

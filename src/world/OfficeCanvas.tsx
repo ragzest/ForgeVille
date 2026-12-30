@@ -14,7 +14,7 @@ import { floorSky } from './dayCycle.ts';
 import { Characters } from './characters/Characters.tsx';
 import { MeetingRoom } from './meeting/MeetingRoom.tsx';
 import { meetingRoomModel } from './meeting/meetingRoom.ts';
-import { characterModels } from './characters/models.ts';
+import { characterModels, sessionCharacters } from './characters/models.ts';
 import { floorDesks } from './deskViews.ts';
 import { Furniture } from './Furniture.tsx';
 import { GameProps } from './games/GameProps.tsx';
@@ -102,8 +102,8 @@ export function OfficeCanvas({ onReady, reducedMotion }: OfficeCanvasProps) {
     const statusTitle = occupantName ? `${occupantName} · status` : `${floorTitle(floor)} · vacant`;
     return {
       desks,
-      // No real agents exist yet, so a live floor has desks and tablets but nobody seated.
-      characters: vacant || liveProject ? [] : characterModels(here, reducedMotion),
+      // A live floor seats someone only at the owner's real coding sessions; GitHub people's desks stay empty.
+      characters: vacant ? [] : liveProject ? sessionCharacters(team, officeDesks, reducedMotion) : characterModels(here, reducedMotion),
       meetingRoom: vacant || liveProject || floor.kind !== 'project' ? null : meetingRoomModel(here),
       targets:
         floor.kind === 'mission-control'

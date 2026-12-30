@@ -53,7 +53,7 @@ Nothing is stored: the app keeps the last 40 steps per session in memory. The pa
 | LS-01 | This spec, the step format, Claude Code and Codex line readers, secret masking | done |
 | LS-02 | The helper: find and follow session files, git repo and branch, local feed with pairing code | done |
 | LS-03 | Sessions at desks: pairing in the Projects panel, live desks on the matching project floor, real header and rows | done |
-| LS-04 | Typing, waiting and finished states; live session count in mission control | todo |
+| LS-04 | People at session desks: typing, your turn, resting; session count in mission control | done |
 
 ## Verification
 
@@ -78,3 +78,10 @@ Nothing is stored: the app keeps the last 40 steps per session in memory. The pa
 - Monitor: the CLI's own header (model, folder, branch), one row per step (`liveCliRows`), failed results in red, spinner while working, a WAITING FOR YOU strip on your turn, a green **LIVE** tag instead of SIMULATED, footer `live · read-only`.
 - Desk panel: the tablet, the branch's pull request, and the latest steps.
 - Verification: `src/live/feed.test.ts`, `src/office/liveSessions.test.ts`, `src/world/screens/liveCli.test.ts`, the LS-03 cases in `officeState.test.ts`, the guard test, and `e2e/live-floors.spec.ts` (fake helper through `page.route`). Pictures in `docs/screenshots/LS-03/`, from the real helper run on a made-up home folder.
+
+## Life at the desk (LS-04)
+
+- `sessionCharacters` (`src/world/characters/models.ts`) seats one person at each real session's desk on a live floor: typing while it writes, leaning back with an amber hourglass and **Your turn** when it has replied, resting when quiet. No errands, meetings or confetti: nothing in a session says where anyone walks. GitHub people's desks stay empty, as before. Reduced motion keeps them still.
+- Mission control: `PortfolioRow.sessions` and totals; the video wall's source line reads `Live from GitHub · 2 coding sessions, 1 working`, and the Projects panel's portfolio lists them per floor.
+- The desk panel's step list opens on the newest step and follows new ones.
+- Verification: `src/world/characters/sessionCharacters.test.ts`, `missionControl.test.ts`. Pictures in `docs/screenshots/LS-04/`.

@@ -43,6 +43,12 @@ export function PortfolioSection() {
                   r.name
                 )}
                 <span className="portfolio-sync">{r.attention ?? syncText(r.sync)}</span>
+                {r.sessions.total > 0 && (
+                  <span className="portfolio-sync" data-sessions={r.sessions.total}>
+                    {r.sessions.total === 1 ? '1 coding session' : `${String(r.sessions.total)} coding sessions`}
+                    {r.sessions.working ? `, ${String(r.sessions.working)} working` : ''}
+                  </span>
+                )}
               </th>
               {SHOWN.map((c) => (
                 <td key={c} className={c === 'blocked' && r.counts.blocked > 0 ? 'is-blocked' : undefined}>
