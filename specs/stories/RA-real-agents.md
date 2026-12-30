@@ -68,7 +68,7 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 | Id | Title | Status |
 | --- | --- | --- |
 | RA-01 | This spec; task, agent and limit model; task machine; merge gate; work picking; guard covers `src/agents/` | done |
-| RA-02 | Agent runner `npm run agents`: worktrees, Claude Code and Codex runs, tests, limits, stop | not started |
+| RA-02 | Agent runner `npm run agents`: worktrees, Claude Code and Codex runs, tests, limits, stop | done |
 | RA-03 | New task from a project board becomes a GitHub issue and joins the queue | not started |
 | RA-04 | Pull request, second agent's review, checks, merge | not started |
 | RA-05 | Hired agents at desks, from their real steps | not started |
@@ -78,4 +78,14 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 ## Verification
 
 - RA-01: `src/agents/*.test.ts` (every stage change, retries, hand-backs, self-review refused, out-of-order events refused, merge gate reasons, protected paths, picking, limits) and the guard test, which now scans `src/agents/`.
+- RA-02: `src/agents/runner.test.ts` and `commands.test.ts` (the runner with fake effects: limits, stop, stop all, time-out, restart, hand-backs, API validation, exact CLI arguments, output parsing), the guard test for `scripts/agents/`, and `npm run agents:selftest` in CI.
 - From RA-02: end-to-end runs against a local test repo with stand-in `claude`, `codex` and `gh` programs that make a known change. No real account is used in CI or in the cloud. The owner's first real run is on a small test repo.
+
+## The agent runner (RA-02)
+
+- `scripts/agents/agents.ts`, run with `npm run agents` (Node 22.6+, no new dependencies). The logic is in `src/agents/runner.ts`, which gets every effect (git, the CLIs, tests, saving) passed in, so it is unit tested and starts nothing itself.
+- Files, all under `~/.forgeville/` (mode 600/700): `agents.json` (pairing code), `agents-state.json` (agents, tasks, projects, limits; no tokens, no code), `repos/<owner>/<name>` (one clone per repo, made with `gh repo clone`), `work/<owner>/<name>/<task id>` (worktrees), `logs/<task id>/` (full CLI, install and test output; stays on the computer).
+- A run: fetch, fresh worktree on `agent/<task id>` from the default branch, install dependencies (`npm ci`, `pnpm`/`yarn --frozen-lockfile`, or `npm install --no-package-lock`), the developer's CLI with the prompt from `commands.ts`, the repo's test command (project setting, else detected from `package.json`, `Cargo.toml`, `go.mod`, `pyproject.toml`, `Makefile`), then a commit authored `<name> (ForgeVille agent)` with `Closes #<issue>`. `node_modules` never goes into the commit. The task then waits in `pushing` for RA-04, and its developer stays with it until it merges.
+- Processes start with `spawn` and an argument list only, in their own process group; Stop, Stop all, the time limit and Ctrl+C kill the whole group. The agent's environment has `GH_TOKEN`/`GITHUB_TOKEN` removed.
+- Tasks that were running when the runner quit are handed back on start (`needs you`), never resumed blindly.
+- Local API on `127.0.0.1:4318` (`src/agents/api.ts`): `GET /v1/agents` (snapshot with usage); `POST /v1/projects`, `/v1/hire`, `/v1/fire`, `/v1/tasks`, `/v1/limits`, `/v1/stop`, `/v1/stop-all`, `/v1/requeue`. Host, origin and pairing code as for the bridge, and POSTs must be JSON (a page elsewhere can't send them without a preflight). Bodies are capped at 64 KB and validated; repo names, agent names and models are checked before use.

@@ -1,0 +1,168 @@
+import { describe, expect, it } from 'vitest';
+import type { CliCommand } from './commands.ts';
+import { handleApi } from './api.ts';
+import type { RunOutcome } from './output.ts';
+import { createRunner, type RunnerEffects } from './runner.ts';
+import { emptyState, type RunnerState } from './state.ts';
+import type { AgentTask } from './types.ts';
+
+interface Script {
+  cli?: (cmd: CliCommand, run: number) => RunOutcome | Promise<RunOutcome>;
+  tests?: (run: number) => boolean | null;
+  changed?: boolean;
+}
+
+function setup(script: Script = {}, init?: Partial<RunnerState>) {
+  let now = Date.parse('2026-12-30T08:00:00Z');
+  let ids = 0;
+  const calls: { cli: CliCommand[]; commits: string[]; saves: number; logs: string[] } = { cli: [], commits: [], saves: 0, logs: [] };
+  let cliRun = 0;
+  let testRun = 0;
+  const fx: RunnerEffects = {
+    now: () => now,
+    prepareWorkspace: (task) => Promise.resolve(`/work/${task.id}`),
+    runCli: async (cmd, _dir, signal) => {
+      calls.cli.push(cmd);
+      const out = await (script.cli?.(cmd, cliRun++) ?? { ok: true, reply: 'Added the footer.', costUsd: 0.12, turns: 4 });
+      if (signal.aborted) throw new Error('aborted');
+      return out;
+    },
+    runTests: () => Promise.resolve({ ok: script.tests ? script.tests(testRun++) : true }),
+    commit: (_task, _dir, message) => {
+      calls.commits.push(message);
+      return Promise.resolve({ changed: script.changed ?? true });
+    },
+    save: () => {
+      calls.saves++;
+    },
+    log: (m) => calls.logs.push(m),
+  };
+  const runner = createRunner({ ...emptyState(), ...init }, fx);
+  const ctx = { runner, now: () => now, newId: (p: string) => `${p}-${String(++ids)}` };
+  const api = (path: string, body?: unknown) => handleApi(ctx, body === undefined ? 'GET' : 'POST', path, body);
+  api('/v1/projects', { repo: 'Ragzest/Demo', allowed: true });
+  return { runner, api, calls, advance: (ms: number) => (now += ms), task: (id = 'task-3'): AgentTask => {
+      const t = runner.state().tasks.find((x) => x.id === id);
+      if (!t) throw new Error(`no ${id}`);
+      return t;
+    } };
+}
+
+function hireTeam(api: ReturnType<typeof setup>['api']) {
+  api('/v1/hire', { name: 'Ada', role: 'developer', tool: 'claude', repo: 'ragzest/demo' });
+  api('/v1/hire', { name: 'Rex', role: 'reviewer', tool: 'codex', repo: 'ragzest/demo' });
+}
+
+describe('agent runner (RA-02)', () => {
+  it('codes, tests and commits a task, then waits to push', async () => {
+    const { runner, api, calls, task } = setup();
+    hireTeam(api);
+    const res = api('/v1/tasks', { repo: 'ragzest/demo', title: 'Add a footer', body: 'Copyright line', issue: 12 });
+    expect(res.status).toBe(201);
+    await runner.idle();
+    expect(task()).toMatchObject({ stage: 'pushing', assignee: 'agent-1', summary: 'Added the footer.' });
+    expect(calls.cli[0]?.program).toBe('claude');
+    expect(calls.cli[0]?.args).toContain('--allowedTools');
+    expect(calls.commits[0]).toBe('Add a footer\n\nAdded the footer.\n\nCloses #12\nForgeVille task task-3');
+    const snap = api('/v1/agents').body as { usage: { startedToday: number; costUsdToday: number } };
+    expect(snap.usage).toMatchObject({ startedToday: 1, costUsdToday: 0.12 });
+  });
+
+  it('sends failing tests back to the agent with feedback, then hands back', async () => {
+    const { runner, api, calls, task } = setup({ tests: () => false });
+    hireTeam(api);
+    api('/v1/tasks', { repo: 'ragzest/demo', title: 'Fix it' });
+    await runner.idle();
+    expect(calls.cli).toHaveLength(2);
+    expect(calls.cli[1]?.args[1]).toContain('The tests failed after your change');
+    expect(task()).toMatchObject({ stage: 'needs_you', reason: 'Tests still fail after 2 tries' });
+  });
+
+  it('hands back when the CLI fails, finds no tests, or changes nothing', async () => {
+    for (const [script, reason] of [
+      [{ cli: () => ({ ok: false, reply: null, costUsd: null, turns: null }) }, 'Claude Code stopped without finishing'],
+      [{ tests: () => null }, 'No test command found. Set one for this project.'],
+      [{ changed: false }, 'The agent made no changes'],
+    ] as const) {
+      const { runner, api, task } = setup(script);
+      hireTeam(api);
+      api('/v1/tasks', { repo: 'ragzest/demo', title: 'x' });
+      await runner.idle();
+      expect(task()).toMatchObject({ stage: 'needs_you', reason });
+    }
+  });
+
+  it('only works on allowed projects with a reviewer on the floor', async () => {
+    const { runner, api, task } = setup();
+    expect(api('/v1/tasks', { repo: 'other/repo', title: 'x' }).status).toBe(403);
+    api('/v1/hire', { name: 'Ada', role: 'developer', tool: 'claude', repo: 'ragzest/demo' });
+    api('/v1/tasks', { repo: 'ragzest/demo', title: 'x' });
+    await runner.idle();
+    expect(task('task-2').stage).toBe('queued');
+    api('/v1/hire', { name: 'Rex', role: 'reviewer', tool: 'codex', repo: 'ragzest/demo' });
+    runner.tick();
+    await runner.idle();
+    expect(task('task-2').stage).toBe('pushing');
+  });
+
+  it('keeps to the concurrency and daily limits', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const { runner, api } = setup({ cli: async () => (await gate, { ok: true, reply: 'ok', costUsd: null, turns: 1 }) });
+    hireTeam(api);
+    for (const n of [1, 2, 3]) api('/v1/hire', { name: `Dev${String(n)}`, role: 'developer', tool: 'codex', repo: 'ragzest/demo' });
+    api('/v1/limits', { tasksPerDay: 3 });
+    for (const n of [1, 2, 3, 4]) api('/v1/tasks', { repo: 'ragzest/demo', title: `t${String(n)}` });
+    expect(runner.running()).toHaveLength(2);
+    release();
+    await runner.idle();
+    runner.tick();
+    await runner.idle();
+    expect(runner.state().tasks.filter((t) => t.stage === 'pushing')).toHaveLength(3);
+    expect(runner.state().tasks.filter((t) => t.stage === 'queued')).toHaveLength(1);
+  });
+
+  it('stops one task, stops all, and times out long runs', async () => {
+    let release: () => void = () => undefined;
+    const gate = new Promise<void>((r) => (release = r));
+    const { runner, api, task, advance } = setup({ cli: async () => (await gate, { ok: true, reply: 'ok', costUsd: null, turns: 1 }) });
+    hireTeam(api);
+    api('/v1/hire', { name: 'Bo', role: 'developer', tool: 'codex', repo: 'ragzest/demo' });
+    api('/v1/tasks', { repo: 'ragzest/demo', title: 'one' });
+    api('/v1/tasks', { repo: 'ragzest/demo', title: 'two' });
+    expect(api('/v1/stop', { task: 'task-4' }).status).toBe(200);
+    expect(task('task-4')).toMatchObject({ stage: 'stopped', reason: 'Stopped by you' });
+    advance(31 * 60_000);
+    runner.tick();
+    expect(task('task-5')).toMatchObject({ stage: 'needs_you', reason: 'Took longer than 30 minutes' });
+    release();
+    await runner.idle();
+    expect(task('task-5').stage).toBe('needs_you');
+
+    api('/v1/requeue', { task: 'task-4' });
+    expect(runner.running()).toEqual(['task-4']);
+    api('/v1/stop-all', { on: true });
+    expect(task('task-4').reason).toBe('Stopped by Stop all');
+    api('/v1/requeue', { task: 'task-4' });
+    await runner.idle();
+    runner.tick();
+    expect(runner.running()).toEqual([]);
+    expect(task('task-4').stage).toBe('queued');
+  });
+
+  it('hands back tasks that were running when it restarted', () => {
+    const { runner } = setup({}, {
+      tasks: [{ id: 't', repo: 'ragzest/demo', title: 't', body: '', stage: 'coding', issue: null, branch: 'agent/t', pr: null, assignee: 'a', reviewer: null, attempts: { tests: 0, review: 0, checks: 0 }, createdAt: '', startedAt: '', updatedAt: '', reason: null, feedback: null, summary: null }],
+    });
+    expect(runner.state().tasks[0]?.stage).toBe('needs_you');
+  });
+
+  it('validates what it is sent', () => {
+    const { api } = setup();
+    expect(api('/v1/hire', { name: 'X', role: 'boss', tool: 'claude', repo: 'a/b' }).status).toBe(400);
+    expect(api('/v1/hire', { name: 'X', role: 'developer', tool: 'claude', repo: 'a/b', model: 'x; rm -rf' }).status).toBe(400);
+    expect(api('/v1/projects', { repo: '../etc' }).status).toBe(400);
+    expect(api('/v1/nope', {}).status).toBe(404);
+    expect(api('/v1/limits', { concurrent: 99 }).body).toMatchObject({ concurrent: 6 });
+  });
+});
