@@ -79,8 +79,11 @@ export function sessionCharacters(team: readonly { id: string; name: string }[],
   return deskAssignments(team).flatMap((desk, i) => {
     const office = desks.find((d) => d.id === `desk:${desk.agentId}`);
     const session = office?.session;
-    if (!office || !session) return [];
-    const look = session.state === 'working' ? presenceLook('working', { celebrating: false, reducedMotion }) : session.state === 'waiting' ? YOUR_TURN_LOOK : presenceLook('idle', { celebrating: false, reducedMotion });
+    // Seated: the owner's real sessions, and every agent the owner hired (RA-05).
+    if (!office || (!session && office.occupant !== 'hired-agent')) return [];
+    const hiredLook = office.behaviour === 'working' || office.behaviour === 'reviewing' ? presenceLook(office.behaviour, { celebrating: false, reducedMotion }) : presenceLook('idle', { celebrating: false, reducedMotion });
+    const look = !session ? hiredLook : session.state === 'working' ? presenceLook('working', { celebrating: false, reducedMotion }) : session.state === 'waiting' ? YOUR_TURN_LOOK : presenceLook('idle', { celebrating: false, reducedMotion });
+    const tool = session ? CLI_NAME[session.meta.cli] : office.tablet.role.includes('Codex') ? 'Codex' : 'Claude Code';
     return [
       {
         agentId: desk.agentId,
@@ -89,7 +92,7 @@ export function sessionCharacters(team: readonly { id: string; name: string }[],
         accessory: accessoryFor('', i),
         shirt: CHARACTER_COLORS[i % CHARACTER_COLORS.length] ?? CHARACTER_COLORS[0],
         hair: HAIR_COLORS[i % HAIR_COLORS.length] ?? HAIR_COLORS[0],
-        accent: runtimeStyle(CLI_NAME[session.meta.cli]).accent,
+        accent: runtimeStyle(tool).accent,
         tag: office.tablet.name,
         look: reducedMotion ? { ...look, motion: 'none' } : look,
         meeting: null,

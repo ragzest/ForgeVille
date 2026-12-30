@@ -265,3 +265,20 @@ describe('agent runner (RA-02)', () => {
     expect(api('/v1/limits', { concurrent: 99 }).body).toMatchObject({ concurrent: 6 });
   });
 });
+
+describe('CEO hiring in the runner (RA-07)', () => {
+  it('fills the missing reviewer after work waits ten minutes, and the task then runs', async () => {
+    const { runner, api, calls, task, advance } = setup();
+    api('/v1/hire', { name: 'Ada', role: 'developer', tool: 'claude', repo: 'ragzest/demo' });
+    api('/v1/limits', { ceoHeadcount: 1 });
+    api('/v1/tasks', { repo: 'ragzest/demo', title: 'Add a footer' });
+    runner.tick();
+    expect(runner.state().agents).toHaveLength(1);
+    advance(10 * 60_000);
+    runner.tick();
+    await runner.idle();
+    expect(runner.state().agents.at(-1)).toMatchObject({ role: 'reviewer', tool: 'codex', hiredBy: 'ceo', repo: 'ragzest/demo' });
+    expect(calls.logs.some((l) => l.startsWith('CEO hired'))).toBe(true);
+    expect(task('task-2').stage).toBe('pushing');
+  });
+});

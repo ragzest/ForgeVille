@@ -15,6 +15,7 @@ const LIMIT_FIELDS: readonly { key: keyof AgentLimits; label: string }[] = [
   { key: 'tasksPerDay', label: 'Tasks started per day' },
   { key: 'minutesPerTask', label: 'Minutes per run' },
   { key: 'reviewRounds', label: 'Review rounds' },
+  { key: 'ceoHeadcount', label: 'Agents the CEO may hire on its own' },
 ];
 
 /**
@@ -207,6 +208,11 @@ export function HiringPanel() {
                   </label>
                 );
               })}
+              <p className="panel-note">
+                {snapshot.limits.ceoHeadcount > 0
+                  ? `The CEO hires up to ${String(snapshot.limits.ceoHeadcount)} agents itself when a task has waited 10 minutes: a reviewer when a floor has none, or a developer when tasks outnumber free developers. It never lets anyone go.`
+                  : 'The CEO hires nobody on its own until you raise this above 0.'}
+              </p>
               <button type="submit" className="btn btn-quiet">
                 Save limits
               </button>

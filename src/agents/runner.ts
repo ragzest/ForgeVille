@@ -5,6 +5,7 @@ import { mergeBlockers, type MergeFacts } from './merge.ts';
 import { reviewVerdict, type RunOutcome } from './output.ts';
 import { pickReviewer, pickWork } from './pick.ts';
 import { allowedRepos, type RunnerState } from './state.ts';
+import { ceoHires } from './ceo.ts';
 import type { AgentTask, HiredAgent, TaskEvent } from './types.ts';
 
 /**
@@ -246,6 +247,17 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
     runs.set(taskId, { controller, done });
   }
 
+  /** RA-07: the CEO fills positions on its own, within the owner's headcount. */
+  function hireForTheCeo(now: number): void {
+    const hires = ceoHires({ tasks: state.tasks, agents: state.agents, allowedRepos: allowedRepos(state), headcount: state.limits.ceoHeadcount, stopAll: state.stopAll, now });
+    if (!hires.length) return;
+    const at = new Date(now).toISOString();
+    const added = hires.map((h, i): HiredAgent => ({ id: `ceo-${now.toString(36)}-${String(i)}`, name: h.name, role: h.role, tool: h.tool, model: null, repo: h.repo, hiredAt: at, hiredBy: 'ceo' }));
+    state = { ...state, agents: [...state.agents, ...added] };
+    save();
+    for (const a of added) fx.log(`CEO hired ${a.name} as ${a.role} (${toolName(a)}) for ${a.repo}: work was waiting`);
+  }
+
   const runner: Runner = {
     state: () => state,
     update(fn) {
@@ -266,6 +278,7 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
           apply(t.id, { type: 'timeout' });
         }
       }
+      hireForTheCeo(now);
       const key = dayKey(now);
       const usage = { running: runs.size, startedToday: state.day.key === key ? state.day.started : 0 };
       if (startBlocked(usage, state.limits, state.stopAll)) return;

@@ -1,4 +1,5 @@
 import { useWorkflow } from '../store/context.ts';
+import { useAgentsRunner } from './agentsRunner.ts';
 import { useLiveSessions } from './liveSessions.ts';
 import { selectOfficeState, type OfficeState } from './officeState.ts';
 import { useProjects } from './projectsStore.ts';
@@ -10,5 +11,6 @@ export function useOfficeState(): OfficeState {
   const projects = useProjects((s) => s.projects);
   const repos = useRepoSync((s) => s.repos);
   const sessions = useLiveSessions((s) => s.feed);
-  return selectOfficeState({ simulated, projects, repos, sessions });
+  const agents = useAgentsRunner((s) => s.snapshot);
+  return selectOfficeState({ simulated, projects, repos, sessions, agents });
 }

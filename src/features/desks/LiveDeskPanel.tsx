@@ -77,6 +77,8 @@ export function LiveDeskPanel({ deskId, title }: { deskId: string; title: string
                 Live from your computer, read-only. Code, diffs and command output stay there; secrets are masked. {found.desk.session.meta.cwd}
               </p>
             </>
+          ) : found.desk.occupant === 'hired-agent' ? (
+            <p className="panel-note">An agent you hired, run by the agent runner on your computer. Pair the live sessions helper too to see its steps on this monitor.</p>
           ) : (
             <p className="panel-note">From GitHub. No agent works at this desk yet.</p>
           )}
