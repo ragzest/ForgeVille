@@ -1,4 +1,5 @@
 import { useState, type SyntheticEvent } from 'react';
+import { AgentsRunner } from '../agents/AgentsRunner.tsx';
 import { LocalSessions } from './LocalSessions.tsx';
 import { syncText } from './projectsText.ts';
 import { useInteraction } from '../../store/interaction.ts';
@@ -284,7 +285,7 @@ export function ProjectsPanel() {
         </p>
       ) : (
         <p className="panel-note">
-          Each project has its own floor, read live from GitHub. Nothing here is simulated, and nothing is ever written to GitHub.
+          Each project has its own floor, read live from GitHub. Nothing here is simulated. The office never writes to GitHub itself; only agents you hire do, through the agent runner on your computer.
         </p>
       )}
       {office.mode === 'live' && (
@@ -309,6 +310,7 @@ export function ProjectsPanel() {
       )}
       <TokenSettings />
       <LocalSessions />
+      <AgentsRunner />
       <p className="panel-note">
         Press <kbd>Esc</kbd> to close.
       </p>

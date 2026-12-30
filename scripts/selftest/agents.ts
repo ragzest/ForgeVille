@@ -38,7 +38,14 @@ const script = (name: string, body: string) => {
   writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`);
   chmodSync(join(bin, name), 0o755);
 };
-script('gh', `if [ "$1 $2" = "repo clone" ]; then exec git clone -q "${origin}/$3.git" "$4"; fi; echo "gh $*" >&2; exit 1`);
+script(
+  'gh',
+  `if [ "$1 $2" = "repo clone" ]; then exec git clone -q "${origin}/$3.git" "$4"; fi
+if [ "$1" = "api" ] && [ "$3 $4" = "-X POST" ]; then
+  n=$(( $(cat "${root}/issues" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/issues"; printf '%s\n' "$@" > "${root}/issue-$n.args"; echo $n; exit 0
+fi
+echo "gh $*" >&2; exit 1`,
+);
 // Fake Claude Code: proves its env and flags, then edits like an agent would.
 script(
   'claude',
@@ -101,7 +108,7 @@ async function main() {
   await api('/v1/hire', { name: 'Bo', role: 'developer', tool: 'claude', repo: 'acme/demo' });
   await api('/v1/hire', { name: 'Cy', role: 'developer', tool: 'claude', repo: 'acme/demo' });
 
-  const made = (await api('/v1/tasks', { repo: 'acme/demo', title: 'Add a footer', issue: 3 })).json as unknown as Task;
+  const made = (await api('/v1/tasks', { repo: 'acme/demo', title: 'Add a footer', body: 'A short copyright line' })).json as unknown as Task;
   const done = await until(made.id, ['pushing', 'needs_you']);
   check(done.stage === 'pushing', `task codes, passes tests and is committed (stage ${done.stage}${done.reason ? `: ${done.reason}` : ''})`);
   const wt = join(home, '.forgeville', 'work', 'acme', 'demo', made.id);
@@ -109,7 +116,9 @@ async function main() {
   check(!existsSync(join(wt, 'leaked-token.txt')), 'the agent did not get the GitHub token');
   check(sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], wt) === done.branch, `worktree is on ${done.branch}`);
   const log = sh('git', ['log', '-1', '--format=%an|%B'], wt);
-  check(log.startsWith('Ada (ForgeVille agent)|Add a footer') && log.includes('Closes #3'), 'committed as the agent, closing the issue');
+  const issueArgs = readFileSync(join(root, 'issue-1.args'), 'utf8');
+  check(issueArgs.includes('repos/acme/demo/issues') && issueArgs.includes('title=Add a footer') && issueArgs.includes('labels[]=forgeville'), 'the task was opened as a GitHub issue labelled forgeville');
+  check(log.startsWith('Ada (ForgeVille agent)|Add a footer') && log.includes('Closes #1'), 'committed as the agent, closing the issue');
   check(sh('git', ['ls-remote', '--heads', join(origin, 'acme', 'demo.git')], root).split('\n').length === 1, 'nothing was pushed');
 
   const broken = (await api('/v1/tasks', { repo: 'acme/demo', title: 'break the build' })).json as unknown as Task;

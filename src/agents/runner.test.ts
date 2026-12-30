@@ -7,6 +7,7 @@ import { emptyState, type RunnerState } from './state.ts';
 import type { AgentTask } from './types.ts';
 
 interface Script {
+  issue?: () => Promise<number>;
   cli?: (cmd: CliCommand, run: number) => RunOutcome | Promise<RunOutcome>;
   tests?: (run: number) => boolean | null;
   changed?: boolean;
@@ -32,6 +33,7 @@ function setup(script: Script = {}, init?: Partial<RunnerState>) {
       calls.commits.push(message);
       return Promise.resolve({ changed: script.changed ?? true });
     },
+    ...(script.issue ? { openIssue: script.issue } : {}),
     save: () => {
       calls.saves++;
     },
@@ -155,6 +157,27 @@ describe('agent runner (RA-02)', () => {
       tasks: [{ id: 't', repo: 'ragzest/demo', title: 't', body: '', stage: 'coding', issue: null, branch: 'agent/t', pr: null, assignee: 'a', reviewer: null, attempts: { tests: 0, review: 0, checks: 0 }, createdAt: '', startedAt: '', updatedAt: '', reason: null, feedback: null, summary: null }],
     });
     expect(runner.state().tasks[0]?.stage).toBe('needs_you');
+  });
+
+  it('opens the GitHub issue first, and hands back when it cannot (RA-03)', async () => {
+    const ok = setup({ issue: () => Promise.resolve(41) });
+    hireTeam(ok.api);
+    ok.api('/v1/tasks', { repo: 'ragzest/demo', title: 'Add a footer' });
+    await ok.runner.idle();
+    expect(ok.task()).toMatchObject({ issue: 41, stage: 'pushing' });
+    expect(ok.calls.commits[0]).toContain('Closes #41');
+
+    const queued = setup({ issue: () => Promise.resolve(7) });
+    queued.api('/v1/tasks', { repo: 'ragzest/demo', title: 'No team yet' });
+    await queued.runner.idle();
+    expect(queued.task('task-1')).toMatchObject({ issue: 7, stage: 'queued' });
+
+    const down = setup({ issue: () => Promise.reject(new Error('gh: not logged in')) });
+    hireTeam(down.api);
+    down.api('/v1/tasks', { repo: 'ragzest/demo', title: 'x' });
+    await down.runner.idle();
+    expect(down.task()).toMatchObject({ stage: 'needs_you', reason: 'Could not open the GitHub issue. Is gh signed in?' });
+    expect(down.calls.cli).toHaveLength(0);
   });
 
   it('validates what it is sent', () => {

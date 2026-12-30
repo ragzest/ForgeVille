@@ -130,8 +130,7 @@ export function handleApi(ctx: ApiContext, method: string, path: string, body: u
       if (!s.projects.some((p) => p.repo === repo && p.allowed)) return { status: 403, body: { error: 'Agents may not work on this project yet' } };
       const issue = typeof body.issue === 'number' && Number.isInteger(body.issue) && body.issue > 0 ? body.issue : null;
       const task = newTask({ id: ctx.newId('task'), repo, title, body: typeof body.body === 'string' ? body.body : '', issue, now: at });
-      runner.update((st) => ({ ...st, tasks: [...st.tasks, task] }));
-      runner.tick();
+      runner.addTask(task);
       return { status: 201, body: runner.state().tasks.find((t) => t.id === task.id) ?? task };
     }
     case '/v1/limits': {

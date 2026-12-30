@@ -15,11 +15,13 @@ const sources = import.meta.glob<string>(
     '!/src/services/guard.ts',
     '!/src/services/github/client.ts',
     '!/src/services/live/client.ts',
+    '!/src/services/agents/client.ts',
   ],
   { query: '?raw', import: 'default', eager: true },
 );
 const agentsHelper = import.meta.glob<string>('/scripts/agents/*.ts', { query: '?raw', import: 'default', eager: true });
 const bridge = import.meta.glob<string>('/scripts/bridge/*.ts', { query: '?raw', import: 'default', eager: true });
+const agentsClient = import.meta.glob<string>('/src/services/agents/client.ts', { query: '?raw', import: 'default', eager: true });
 const liveReader = import.meta.glob<string>('/src/services/live/client.ts', { query: '?raw', import: 'default', eager: true });
 const githubReader = import.meta.glob<string>('/src/services/github/client.ts', { query: '?raw', import: 'default', eager: true });
 
@@ -54,6 +56,15 @@ describe('external-effect guard', () => {
     expect(source).not.toMatch(/method\s*:/);
     expect(source).not.toMatch(/\bbody\s*:/);
     expect(source.match(/https?:\/\/[\w.-]+/g)).toEqual(['http://127.0.0.1']);
+  });
+
+  it('the agents client (RA-03) only talks to 127.0.0.1, with a fixed list of commands', () => {
+    const source = Object.values(agentsClient)[0] ?? '';
+    expect(source).not.toBe('');
+    expect(findExternalEffects(source)).toEqual(['fetch call']);
+    expect(source.match(/https?:\/\/[\w.-]+/g)).toEqual(['http://127.0.0.1']);
+    expect(source).toMatch(/if \(!AGENT_COMMANDS\.includes\(command\)\)/);
+    expect(source).not.toMatch(/\b(PUT|PATCH|DELETE)\b/);
   });
 
   it('the local sessions helper (LS-02) only serves 127.0.0.1: no processes, no outbound calls, no SDKs', () => {

@@ -69,7 +69,7 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 | --- | --- | --- |
 | RA-01 | This spec; task, agent and limit model; task machine; merge gate; work picking; guard covers `src/agents/` | done |
 | RA-02 | Agent runner `npm run agents`: worktrees, Claude Code and Codex runs, tests, limits, stop | done |
-| RA-03 | New task from a project board becomes a GitHub issue and joins the queue | not started |
+| RA-03 | New task from a project board becomes a GitHub issue and joins the queue | done |
 | RA-04 | Pull request, second agent's review, checks, merge | not started |
 | RA-05 | Hired agents at desks, from their real steps | not started |
 | RA-06 | CEO hiring desk, Stop all, usage in mission control | not started |
@@ -89,3 +89,11 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 - Processes start with `spawn` and an argument list only, in their own process group; Stop, Stop all, the time limit and Ctrl+C kill the whole group. The agent's environment has `GH_TOKEN`/`GITHUB_TOKEN` removed.
 - Tasks that were running when the runner quit are handed back on start (`needs you`), never resumed blindly.
 - Local API on `127.0.0.1:4318` (`src/agents/api.ts`): `GET /v1/agents` (snapshot with usage); `POST /v1/projects`, `/v1/hire`, `/v1/fire`, `/v1/tasks`, `/v1/limits`, `/v1/stop`, `/v1/stop-all`, `/v1/requeue`. Host, origin and pairing code as for the bridge, and POSTs must be JSON (a page elsewhere can't send them without a preflight). Bodies are capped at 64 KB and validated; repo names, agent names and models are checked before use.
+
+## Tasks from the office (RA-03)
+
+- Pairing: Projects panel → **Agents you hire**: pairing code and port (4318). Saved as `forgeville.agents.v1` in this browser. `src/office/agentsRunner.ts` polls `GET /v1/agents` every 3 s (10 s while the runner is down, paused while the tab is hidden) through `src/services/agents/client.ts`, the only code allowed to talk to the runner: 127.0.0.1 only, a fixed list of command paths, GET and POST only. `src/agents/feed.ts` checks the snapshot with the runner's own state reader.
+- Per project, **Agents may work on <project>** switches `POST /v1/projects`. Off until switched on.
+- Board panel on a live project: **Tasks for agents**, with **New task** (title, optional details) and the project's latest agent tasks: stage in plain words, the developer, why it was handed back, **Stop** while running and **Try again** once stopped or handed back. It says what is missing first: the runner, the project switch, a developer, a reviewer.
+- The runner opens each task as a GitHub issue with the owner's `gh` login (`gh api repos/<repo>/issues -X POST`, label `forgeville`) as soon as it is created, so the board shows it as a card after the next GitHub sync (asked for 4 s after creating). A run waits for that issue; if `gh` cannot open it, the task is handed back and no agent starts. The issue number goes into the commit as `Closes #n`.
+- Pictures in `docs/screenshots/RA-03/` use a made-up runner snapshot; no agent ran.

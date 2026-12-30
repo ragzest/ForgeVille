@@ -191,6 +191,15 @@ async function commit(task: AgentTask, dir: string, message: string): Promise<{ 
   return { changed: true };
 }
 
+/** The task as a GitHub issue, opened with your `gh` login, labelled `forgeville`. */
+async function openIssue(task: AgentTask): Promise<number> {
+  const body = `${task.body.trim()}\n\n_Opened in ForgeVille for a hired agent to pick up (task ${task.id})._`.trim();
+  const r = await run('gh', ['api', `repos/${task.repo}/issues`, '-X', 'POST', '-f', `title=${task.title}`, '-f', `body=${body}`, '-f', 'labels[]=forgeville', '--jq', '.number'], ROOT);
+  const number = Number(r.stdout.trim());
+  if (r.code !== 0 || !Number.isInteger(number) || number <= 0) throw new Error('gh could not open the issue');
+  return number;
+}
+
 function save(state: RunnerState): void {
   mkdirSync(ROOT, { recursive: true, mode: 0o700 });
   const tmp = `${STATE_FILE}.tmp`;
@@ -204,6 +213,7 @@ const runner = createRunner(loadState(existsSync(STATE_FILE) ? readFileSync(STAT
   runCli,
   runTests,
   commit,
+  openIssue,
   save,
   log: (message) => { console.log(`[${new Date().toLocaleTimeString()}] ${message}`); },
 });

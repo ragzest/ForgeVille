@@ -2488,3 +2488,104 @@ kbd {
 .live-session-log li[data-tone='err'] {
   color: #ff7b72;
 }
+
+/* RA-03: tasks for hired agents, on a live board; pairing in the Projects panel. */
+.agents-runner .bridge-port {
+  width: 5.5rem;
+  flex: 0 0 auto;
+}
+.agents-projects {
+  list-style: none;
+  margin: 0.5rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.agents-projects li {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+.agents-projects input {
+  width: 1.1rem;
+  height: 1.1rem;
+  accent-color: #2f9e55;
+}
+.panel-note.is-error {
+  color: #a3361f;
+  font-weight: 600;
+}
+.agent-tasks {
+  margin-top: 0.9rem;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.55);
+  border: 1px solid var(--fv-accent-soft);
+}
+.agent-tasks-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.agent-tasks-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+.agent-task-form {
+  display: grid;
+  gap: 0.35rem;
+  margin-top: 0.6rem;
+  max-width: 40rem;
+}
+.agent-task-form label {
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.agent-task-form input,
+.agent-task-form textarea {
+  font: inherit;
+  font-size: 16px;
+  padding: 0.45rem 0.6rem;
+  border-radius: 8px;
+  border: 1px solid var(--fv-accent-soft);
+  background: #fff;
+  color: var(--fv-ink);
+}
+.agent-task-list {
+  list-style: none;
+  margin: 0.6rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.4rem;
+}
+.agent-task-list li {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  border-left: 3px solid #9a9ab8;
+}
+.agent-task-list li[data-stage='coding'],
+.agent-task-list li[data-stage='testing'],
+.agent-task-list li[data-stage='setup'] {
+  border-left-color: #2f9e55;
+}
+.agent-task-list li[data-stage='reviewing'],
+.agent-task-list li[data-stage='checks'],
+.agent-task-list li[data-stage='pushing'] {
+  border-left-color: #2f6fd1;
+}
+.agent-task-list li[data-stage='merged'] {
+  border-left-color: #7a5af5;
+}
+.agent-task-list li[data-stage='needs_you'],
+.agent-task-list li[data-stage='stopped'] {
+  border-left-color: #a3361f;
+}
+.agent-task-title {
+  font-weight: 600;
+}
