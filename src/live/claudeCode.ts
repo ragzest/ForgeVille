@@ -84,6 +84,7 @@ export function createClaudeCodeReader(options: ReaderOptions): SessionLineReade
   return {
     cli: 'claude',
     meta: () => meta,
+    folder: () => rawCwd,
     push(line) {
       const rec = parseJson(line);
       if (!rec || rec.isSidechain === true) return [];

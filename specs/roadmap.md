@@ -107,7 +107,7 @@ The owner's real Claude Code and Codex sessions on the desk monitors, read-only,
 | Order | Id | Title | Status |
 | --- | --- | --- | --- |
 | 15.1 | LS-01 | Spec, step format, session line readers, secret masking | done |
-| 15.2 | LS-02 | The helper: follow session files, local feed with pairing code | todo |
+| 15.2 | LS-02 | The helper: follow session files, local feed with pairing code | done |
 | 15.3 | LS-03 | Real sessions at desks on the matching project floor | todo |
 | 15.4 | LS-04 | Typing, waiting and finished states; mission control count | todo |
 
