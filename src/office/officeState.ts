@@ -11,6 +11,10 @@ import {
 import { byFloor, repoSlug, repoUrl, type RepoRef, type UserProject } from './projects.ts';
 import { CLI_NAME, folderName, liveActivity, liveSessionState, sameRepo, type LiveSessionState } from '../live/feed.ts';
 import type { LiveFeed, LiveSessionWire } from '../live/store.ts';
+import type { AgentsSnapshot } from '../agents/api.ts';
+import { STAGE_WORDS } from '../agents/feed.ts';
+import { isActive } from '../agents/machine.ts';
+import type { AgentTask, HiredAgent } from '../agents/types.ts';
 import { repoKey, type RepoIssue, type RepoPull, type RepoSnapshot, type RepoSync, type RepoSyncMap } from './repoData.ts';
 
 /**
@@ -55,7 +59,7 @@ export interface OfficePerson {
   /** Agent id for simulated agents, GitHub login for real people. */
   readonly id: string;
   readonly name: string;
-  readonly kind: 'agent' | 'github-user' | 'local-session';
+  readonly kind: 'agent' | 'github-user' | 'local-session' | 'hired-agent';
   /** Profile link for GitHub users. */
   readonly url: string | null;
 }
@@ -168,6 +172,8 @@ export interface OfficeInputs {
   readonly repos: RepoSyncMap;
   /** The owner's real sessions from the local helper, when paired (LS-03). Live mode only. */
   readonly sessions?: LiveFeed | null;
+  /** Agents the owner hired, from the agent runner, when paired (RA-05). Live mode only. */
+  readonly agents?: AgentsSnapshot | null;
 }
 
 /** Most Done cards a board shows. */
@@ -415,6 +421,71 @@ export function sessionDesks(
     });
 }
 
+const ROLE_WORDS = { developer: 'Developer', reviewer: 'Reviewer' } as const;
+const TOOL_WORDS = { claude: 'Claude Code', codex: 'Codex' } as const;
+
+/** The task an agent is on now: as its developer, or as the reviewer of a task in review. */
+export function agentTask(agent: HiredAgent, tasks: readonly AgentTask[]): AgentTask | null {
+  return tasks.find((t) => isActive(t.stage) && (t.assignee === agent.id || (t.stage === 'reviewing' && t.reviewer === agent.id))) ?? null;
+}
+
+/**
+ * Desks of the agents the owner hired onto this project (RA-05). Everything
+ * on the tablet comes from the agent runner and GitHub. When the bridge also
+ * follows the agent's CLI session (same branch, same tool), the monitor shows
+ * that session's real steps; the session then has no desk of its own.
+ */
+export function agentDesks(
+  project: { name: string; slug: string | null },
+  snapshot: AgentsSnapshot | null | undefined,
+  feed: LiveFeed | null | undefined,
+  board: { readonly pulls: readonly RepoPull[]; readonly cards: readonly OfficeCard[] } = { pulls: [], cards: [] },
+): { desks: OfficeDesk[]; claimed: Set<string> } {
+  const claimed = new Set<string>();
+  if (!snapshot || !project.slug) return { desks: [], claimed };
+  const slug = project.slug.toLowerCase();
+  const desks = snapshot.agents
+    .filter((a) => a.repo === slug)
+    .map((agent) => {
+      const task = agentTask(agent, snapshot.tasks);
+      const reviewing = task?.stage === 'reviewing' && task.reviewer === agent.id;
+      const live = task ? feed?.sessions.find((s) => s.meta.branch === task.branch && s.meta.cli === agent.tool && sameRepo(s.meta.repo, slug) && !claimed.has(s.meta.id)) : undefined;
+      if (live) claimed.add(live.meta.id);
+      const pr = task?.pr ? board.pulls.find((p) => p.number === task.pr) : undefined;
+      const card = task?.issue ? board.cards.find((c) => c.kind === 'issue' && c.key === `#${String(task.issue)}`) : undefined;
+      const handedBack = snapshot.tasks.find((t) => t.assignee === agent.id && t.stage === 'needs_you');
+      const status: TabletStatus = task ? (reviewing ? 'reviewing' : 'working') : handedBack ? 'blocked' : 'available';
+      const label = task ? (reviewing ? 'Reviewing' : STAGE_WORDS[task.stage]) : handedBack ? 'Needs you' : 'Available';
+      const activity = task
+        ? `${task.issue ? `#${String(task.issue)} · ` : ''}${task.title}`
+        : handedBack
+          ? `Handed back ${handedBack.title}: ${handedBack.reason ?? 'needs you'}`
+          : snapshot.stopAll
+            ? 'All agents are stopped'
+            : 'Free for the next task';
+      return {
+        id: `desk:agent:${agent.id}`,
+        agentId: `agent:${agent.id}`,
+        occupant: 'hired-agent',
+        behaviour: task ? (reviewing ? 'reviewing' : 'working') : 'idle',
+        ...(live ? { session: { ...live, state: liveSessionState(live, feed?.generatedAt ?? snapshot.generatedAt) } } : {}),
+        tablet: {
+          name: agent.name,
+          role: `${ROLE_WORDS[agent.role]} · ${TOOL_WORDS[agent.tool]}${agent.model ? ` (${agent.model})` : ''}`,
+          project: project.name,
+          status,
+          statusLabel: label,
+          activity,
+          task: task ? (card ? { key: card.key, title: card.title, url: card.url } : { key: task.issue ? `#${String(task.issue)}` : 'Task', title: task.title, url: null }) : null,
+          stage: card ? cardStage(card.column) : null,
+          pullRequest: pr ? officePr(pr) : null,
+          source: 'local',
+        },
+      } satisfies OfficeDesk;
+    });
+  return { desks, claimed };
+}
+
 function projectSync(repo: RepoRef | null, sync: RepoSync | undefined): ProjectSync {
   if (!repo) return { status: 'no-repo' };
   if (!sync || (sync.status === 'loading' && !sync.data)) return { status: 'loading' };
@@ -422,7 +493,7 @@ function projectSync(repo: RepoRef | null, sync: RepoSync | undefined): ProjectS
   return sync.data ? { status: 'ok', fetchedAt: sync.data.fetchedAt } : { status: 'loading' };
 }
 
-function liveProject(project: UserProject, repos: RepoSyncMap, sessions: LiveFeed | null | undefined): OfficeProject {
+function liveProject(project: UserProject, repos: RepoSyncMap, sessions: LiveFeed | null | undefined, agents?: AgentsSnapshot | null): OfficeProject {
   const sync = project.repo ? repos[repoKey(project.repo)] : undefined;
   const data = project.repo ? (sync?.data ?? null) : null;
   const board = data ? repoCards(data) : { cards: [], hiddenDone: 0, people: [] };
@@ -436,11 +507,14 @@ function liveProject(project: UserProject, repos: RepoSyncMap, sessions: LiveFee
     sync: projectSync(project.repo, sync),
     cards: board.cards,
     hiddenDone: board.hiddenDone,
-    // Real sessions first: they are the ones at work right now.
-    desks: [
-      ...sessionDesks({ name: project.name, slug: project.repo ? repoSlug(project.repo) : null }, sessions, { pulls: data?.pulls ?? [], cards: board.cards }),
-      ...githubDesks(project.name, board.cards, board.people),
-    ],
+    // Hired agents first, then real sessions: they are the ones at work right now.
+    desks: (() => {
+      const where = { name: project.name, slug: project.repo ? repoSlug(project.repo) : null };
+      const links = { pulls: data?.pulls ?? [], cards: board.cards };
+      const hired = agentDesks(where, agents, sessions, links);
+      const rest = sessions ? { ...sessions, sessions: sessions.sessions.filter((x) => !hired.claimed.has(x.meta.id)) } : sessions;
+      return [...hired.desks, ...sessionDesks(where, rest, links), ...githubDesks(project.name, board.cards, board.people)];
+    })(),
     people: board.people,
   };
 }
@@ -566,9 +640,9 @@ function floorsFor(projects: readonly OfficeProject[]): OfficeFloor[] {
 }
 
 /** Builds the office view. Pure; see `selectOfficeState` for the cached version. */
-export function buildOfficeState({ simulated, projects, repos, sessions }: OfficeInputs): OfficeState {
+export function buildOfficeState({ simulated, projects, repos, sessions, agents }: OfficeInputs): OfficeState {
   const mode: OfficeMode = projects.length > 0 ? 'live' : 'demo';
-  const list = mode === 'live' ? byFloor(projects).map((p) => liveProject(p, repos, sessions)) : demoProjects(simulated);
+  const list = mode === 'live' ? byFloor(projects).map((p) => liveProject(p, repos, sessions, agents)) : demoProjects(simulated);
   return { mode, floors: floorsFor(list), projects: list };
 }
 
@@ -580,7 +654,8 @@ export function selectOfficeState(inputs: OfficeInputs): OfficeState {
     last?.inputs.simulated === inputs.simulated &&
     last.inputs.projects === inputs.projects &&
     last.inputs.repos === inputs.repos &&
-    last.inputs.sessions === inputs.sessions
+    last.inputs.sessions === inputs.sessions &&
+    last.inputs.agents === inputs.agents
   ) {
     return last.state;
   }

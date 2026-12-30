@@ -22,7 +22,8 @@ export function liveScreen(empty: WorkflowSnapshot, project: OfficeProject, seat
   if (desk.session) return sessionScreen(base, desk.session, desk.tablet.name);
   const { tablet } = desk;
   const on = tablet.task ? `${tablet.task.key} ${tablet.task.title}` : tablet.activity;
-  return { ...base, name: tablet.name, caption: [tablet.name, on], title: `github · ${tablet.name}@${project.name.toLowerCase()}` };
+  const source = desk.occupant === 'hired-agent' ? 'agent' : 'github';
+  return { ...base, name: tablet.name, caption: [tablet.name, on], title: `${source} · ${tablet.name}@${project.name.toLowerCase()}` };
 }
 
 const SPINNER_VERB = { read: 'Reading', edit: 'Editing', search: 'Searching', command: 'Running', tool: 'Working', plan: 'Planning' } as const;

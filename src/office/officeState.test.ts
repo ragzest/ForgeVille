@@ -13,6 +13,10 @@ import {
   type OfficeInputs,
 } from './officeState.ts';
 import type { LiveFeed, LiveSessionWire } from '../live/store.ts';
+import type { AgentsSnapshot } from '../agents/api.ts';
+import { DEFAULT_LIMITS } from '../agents/limits.ts';
+import { newTask } from '../agents/machine.ts';
+import type { AgentTask } from '../agents/types.ts';
 import type { LiveStep } from '../live/types.ts';
 import type { UserProject } from './projects.ts';
 import { closingIssues, type RepoIssue, type RepoPull, type RepoSnapshot } from './repoData.ts';
@@ -295,5 +299,66 @@ describe('real coding sessions (LS-03)', () => {
   it('recomputes when the feed changes', () => {
     const inputs: OfficeInputs = { simulated, projects: [userProject()], repos: {}, sessions: null };
     expect(selectOfficeState(inputs)).not.toBe(selectOfficeState({ ...inputs, sessions: feed([]) }));
+  });
+});
+
+describe('hired agents at desks (RA-05)', () => {
+  const simulated = buildScenario('feature-in-progress');
+  const at = '2026-12-30T07:00:00.000Z';
+  const hire = (id: string, name: string, role: 'developer' | 'reviewer', tool: 'claude' | 'codex', repo = 'acme/portal') => ({ id, name, role, tool, model: null, repo, hiredAt: at, hiredBy: 'owner' as const });
+  const snap = (tasks: AgentsSnapshot['tasks']): AgentsSnapshot => ({
+    version: 1,
+    generatedAt: at,
+    agents: [hire('a1', 'Ada', 'developer', 'claude'), hire('r1', 'Rex', 'reviewer', 'codex'), hire('x1', 'Xi', 'developer', 'claude', 'acme/other')],
+    tasks,
+    projects: [{ repo: 'acme/portal', allowed: true, testCommand: null }],
+    limits: DEFAULT_LIMITS,
+    stopAll: false,
+    usage: { running: 0, startedToday: 0, costUsdToday: 0 },
+  });
+  const task = (stage: AgentTask['stage'], extra: Partial<AgentTask> = {}): AgentTask => ({ ...newTask({ id: 'task-1', repo: 'acme/portal', title: 'Add a footer', issue: 1, now: at }), stage, assignee: 'a1', ...extra });
+
+  it('seats every agent hired onto the floor first, free ones as available', () => {
+    const desks = buildOfficeState({ simulated, projects: [userProject()], repos: {}, agents: snap([]) }).projects[0]?.desks ?? [];
+    expect(desks.map((d) => [d.id, d.agentId, d.occupant, d.behaviour])).toEqual([
+      ['desk:agent:a1', 'agent:a1', 'hired-agent', 'idle'],
+      ['desk:agent:r1', 'agent:r1', 'hired-agent', 'idle'],
+    ]);
+    expect(desks[0]?.tablet).toMatchObject({ name: 'Ada', role: 'Developer · Claude Code', statusLabel: 'Available', activity: 'Free for the next task', task: null });
+    expect(desks[1]?.tablet.role).toBe('Reviewer · Codex');
+  });
+
+  it('shows the developer coding and the reviewer reviewing, with the issue and pull request', () => {
+    const synced = data([issue(1, { assignees: [] })], [pull(7, { headRef: 'agent/task-1', draft: false })]);
+    const repos = { 'acme/portal': { status: 'ok' as const, data: synced } };
+    const coding = buildOfficeState({ simulated, projects: [userProject()], repos, agents: snap([task('coding')]) }).projects[0]?.desks ?? [];
+    expect(coding[0]?.tablet).toMatchObject({ status: 'working', statusLabel: 'Coding', activity: '#1 · Add a footer', task: { key: '#1' } });
+    expect(coding[0]?.behaviour).toBe('working');
+    const review = buildOfficeState({ simulated, projects: [userProject()], repos, agents: snap([task('reviewing', { pr: 7, reviewer: 'r1' })]) }).projects[0]?.desks ?? [];
+    expect(review[0]?.tablet).toMatchObject({ statusLabel: 'In review by an agent', pullRequest: { number: 7 } });
+    expect(review[1]?.tablet).toMatchObject({ status: 'reviewing', statusLabel: 'Reviewing' });
+    expect(review[1]?.behaviour).toBe('reviewing');
+  });
+
+  it('a task handed back shows on its developer’s tablet', () => {
+    const desk = buildOfficeState({ simulated, projects: [userProject()], repos: {}, agents: snap([task('needs_you', { reason: 'Tests still fail after 2 tries' })]) }).projects[0]?.desks[0];
+    expect(desk?.tablet).toMatchObject({ status: 'blocked', statusLabel: 'Needs you', activity: 'Handed back Add a footer: Tests still fail after 2 tries' });
+  });
+
+  it('puts the agent’s own CLI session on its monitor instead of a second desk', () => {
+    const sessions: LiveFeed = {
+      version: 1,
+      generatedAt: at,
+      sessions: [{ meta: { id: 's1', cli: 'claude', cwd: '~/.forgeville/work/acme/portal/task-1', branch: 'agent/task-1', model: null, repo: 'acme/portal', cliVersion: '2.1.0' }, lastActivityAt: at, steps: [] }],
+    };
+    const desks = buildOfficeState({ simulated, projects: [userProject()], repos: {}, sessions, agents: snap([task('coding')]) }).projects[0]?.desks ?? [];
+    expect(desks.map((d) => d.id)).toEqual(['desk:agent:a1', 'desk:agent:r1']);
+    expect(desks[0]?.session?.meta.id).toBe('s1');
+  });
+
+  it('no agents in demo mode, and recomputes when the runner changes', () => {
+    expect(buildOfficeState({ simulated, projects: [], repos: {}, agents: snap([]) }).projects.flatMap((p) => p.desks).some((d) => d.occupant === 'hired-agent')).toBe(false);
+    const inputs: OfficeInputs = { simulated, projects: [userProject()], repos: {}, agents: null };
+    expect(selectOfficeState(inputs)).not.toBe(selectOfficeState({ ...inputs, agents: snap([]) }));
   });
 });

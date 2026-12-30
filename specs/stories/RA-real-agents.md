@@ -71,9 +71,9 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 | RA-02 | Agent runner `npm run agents`: worktrees, Claude Code and Codex runs, tests, limits, stop | done |
 | RA-03 | New task from a project board becomes a GitHub issue and joins the queue | done |
 | RA-04 | Pull request, second agent's review, checks, merge | done |
-| RA-05 | Hired agents at desks, from their real steps | not started |
+| RA-05 | Hired agents at desks, from their real steps | done |
 | RA-06 | CEO hiring desk, Stop all, usage in mission control | done |
-| RA-07 | CEO hires on its own within the owner's headcount | not started |
+| RA-07 | CEO hires on its own within the owner's headcount | done |
 
 ## Verification
 
@@ -118,3 +118,19 @@ Built before RA-05, because without it nobody can be hired from the office.
 - **Limits**: agents at once, tasks per day, minutes per run, review rounds, within the ranges in `limits.ts`.
 - Mission control shows one line from the runner: hired, working, merged, needing you, and whether all are stopped.
 - Pictures in `docs/screenshots/RA-06/` use a made-up runner snapshot.
+
+## RA-05: Hired agents at desks
+
+- Every agent hired onto a project floor gets a desk (`desk:agent:<id>`, occupant `hired-agent`), ahead of real sessions and GitHub people. Only in live mode.
+- The tablet shows name, role and tool, and the runner's stage in words. It also shows the GitHub issue and pull request the task points at. A free agent reads "Available". A task handed back reads "Needs you" with the reason. A reviewer shows "Reviewing" while a task is in review.
+- If the live sessions helper also follows the agent's CLI session (same repo, tool and `agent/<task>` branch), that session's real steps fill the monitor. The session then gets no second desk.
+- Characters sit at every hired agent's desk, typing while coding or reviewing.
+
+## RA-07: The CEO hires on its own
+
+- The owner sets "Agents the CEO may hire on its own" on the hiring desk (default 0, so nothing happens until they raise it, max 12). Only the CEO's own hires count against it.
+- On each runner tick, for every floor open to agents whose oldest queued task has waited 10 minutes:
+  - no reviewer on the floor: hire a reviewer on the other tool than most developers use;
+  - otherwise, more queued tasks than free developers: hire a developer on the tool most developers use (Claude Code when tied).
+- One hire per floor at a time, then a 10 minute pause on that floor. Nothing is hired while Stop all is on. The CEO never lets anyone go.
+- Hires carry `hiredBy: 'ceo'`, show "hired by the CEO" on the desk, and are logged by the runner. Code: `src/agents/ceo.ts`, called from the runner's tick.

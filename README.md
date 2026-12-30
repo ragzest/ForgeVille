@@ -121,7 +121,7 @@ npm run bridge
 
 It reads only the session files the two CLIs already write (`~/.claude/projects` and `~/.codex/sessions`), and serves short cleaned steps (prompts, replies, files read and edited, commands and whether they passed) on `127.0.0.1:4317`, to pages that send the pairing code it prints. Code, diffs, command output and thinking never leave the helper; keys, tokens, passwords, e-mail addresses and your home folder name are masked. It runs no commands and calls nothing on the internet. Options: `--port 4317`, `--hours 12` (how long a quiet session stays), `--origin https://your.host` (allow another page origin), `--new-code`. Details in [the LS spec](specs/stories/LS-live-sessions.md).
 
-## Agents you hire (in progress)
+## Agents you hire
 
 Hired agents do real work on your projects with your own Claude Code and Codex. Start the runner on the computer where those two and the GitHub CLI (`gh`) are installed and signed in:
 
@@ -129,7 +129,9 @@ Hired agents do real work on your projects with your own Claude Code and Codex. 
 npm run agents
 ```
 
-Each task gets its own git worktree under `~/.forgeville/work`, on a branch `agent/<task>`. The agent's CLI may write only there and never gets your GitHub token; the runner alone commits, pushes the agent branch, opens the pull request, gets a second agent to review it, waits for GitHub's checks and squash-merges only when all of them pass. It listens on `127.0.0.1:4318` for pages that send the pairing code it prints, and keeps limits on how many agents run, tasks per day and minutes per task. Ctrl+C stops every agent. `npm run agents:selftest` checks it end to end with stand-in programs. Details in [the RA spec](specs/stories/RA-real-agents.md).
+Each task gets its own git worktree under `~/.forgeville/work`, on a branch `agent/<task>`. The agent's CLI may write only there and never gets your GitHub token; the runner alone commits, pushes the agent branch, opens the pull request, gets a second agent to review it, waits for GitHub's checks and squash-merges only when all of them pass. It listens on `127.0.0.1:4318` for pages that send the pairing code it prints, and keeps limits on how many agents run, tasks per day and minutes per task. Ctrl+C stops every agent.
+
+In the office, pair the runner under **Projects**, switch a project on for agents, then hire developers and reviewers at the **Hiring** desk. Each hire sits at a desk on that project's floor, showing what it is doing. Add work with **New task** on the floor's Kanban board. If you set a headcount for the CEO, it hires on its own when a task has waited ten minutes and nobody is free. `npm run agents:selftest` checks it end to end with stand-in programs. Details in [the RA spec](specs/stories/RA-real-agents.md).
 
 ## Demo scenarios
 
