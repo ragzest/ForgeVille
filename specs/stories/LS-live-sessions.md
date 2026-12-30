@@ -1,0 +1,61 @@
+# LS — Real coding sessions on desk screens
+
+Status: in progress
+Milestone: 0.9 (live sessions)
+Plan the owner approved: https://claude.ai/artifact/3fzxQAo5TYL5NJwcN7q7UE
+
+This is the follow-up spec that [E11](../epics/E11-future-boundary.md) asks for before any real session data reaches the office. It does **not** start E11: nothing here runs, steers, or talks to an agent.
+
+## Story
+
+As the owner, I want the desk monitors to show the Claude Code and Codex sessions I really have open on my computer, so the office shows my real work as it happens. I want my code and secrets to stay on my machine.
+
+## The runtime boundary
+
+- **Runtimes:** Claude Code and the Codex CLI, as already installed and used by the owner. ForgeVille does not start, install, or configure them.
+- **What is read:** only the session files those CLIs already write: `~/.claude/projects/**/*.jsonl` (Claude Code) and `~/.codex/sessions/**/rollout-*.jsonl` (Codex). Read-only. Nothing in them is changed, moved, or deleted.
+- **Who reads them:** a small helper, `forgeville-bridge` (`scripts/bridge/`), started by the owner on their own computer. It spawns no shells, imports no agent SDK, and makes no outbound network calls.
+- **Permission boundary:** the office only watches. Pause, interrupt, request changes and merge stay simulated-only and are hidden on live desks. No keystroke, prompt, or file ever goes from the office to a session.
+- **Network boundary:** the helper listens on `127.0.0.1` only, and every request must carry the pairing code it prints at start. In the app, `src/services/live/client.ts` is the only code allowed to reach `127.0.0.1`, and only with GET. The guard test enforces both.
+- **Simulated labels** are removed only on desks fed by a live session. Demo mode stays fully simulated and is never mixed with live sessions.
+
+## What leaves the session file
+
+The helper turns each new line into a short **step** before anything leaves it (`src/live/`, pure code shared with the app for tests):
+
+| Kind | Example on the screen | Source |
+| --- | --- | --- |
+| `prompt` | `> fix the flaky lift test` | the owner's message, first 240 characters |
+| `reply` | `● The test waits for…` | Claude's or Codex's written reply, code blocks replaced by `[code]`, 600 characters |
+| `read` | `Read(src/world/lift.ts)` | file read |
+| `edit` | `Update(src/world/lift.ts)` | file edited or written (path only) |
+| `search` | `Search("liftDoor")` | grep, glob, web search |
+| `command` | `Bash(npm test)` | shell command, first line, 160 characters |
+| `result` | `⎿ Failed (exit 1)` | pass or fail of a command or edit; never its output |
+| `tool` | `● Task: review the diff` | any other tool, by name and a short label |
+| `plan` | `● Updated todos (3/5 done)` | todo or plan updates, counts only |
+| `note` | `Interrupted by user` | interruptions, errors from the API |
+
+Dropped in the helper and never sent: file contents, diffs, command output, tool results, thinking, sub-agent transcripts, system and instruction messages, images.
+
+Owner decision (2026-12-30): **actions and replies** are shown. Replies and prompts are still cleaned:
+
+- secret-looking text is masked as `•••`: private keys, API keys and tokens of the common providers (Anthropic, OpenAI, GitHub, Slack, AWS, Google, Stripe, npm), JWTs, `Bearer` tokens, passwords in URLs, `NAME=value` where the name says key, token, secret, password or credential, e-mail addresses, and long random-looking strings;
+- the home folder becomes `~`, and paths inside the session's folder become relative;
+- terminal escape codes and control characters are removed.
+
+Nothing is stored: the app keeps the last 40 steps per session in memory. The pairing code is the only thing saved, in this browser's local storage.
+
+## Slices
+
+| Id | Title | Status |
+| --- | --- | --- |
+| LS-01 | This spec, the step format, Claude Code and Codex line readers, secret masking | done |
+| LS-02 | The helper: find and follow session files, git repo and branch, local feed with pairing code | todo |
+| LS-03 | Sessions at desks: Local sessions panel, live desks on the matching project floor or "Other work", real header and rows | todo |
+| LS-04 | Typing, waiting and finished states; live session count in mission control | todo |
+
+## Verification
+
+- LS-01: `src/live/*.test.ts` on made-up session lines only. No real session file is ever committed.
+- Screenshots use a fake feed, never the owner's sessions.

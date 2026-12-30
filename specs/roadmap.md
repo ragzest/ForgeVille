@@ -100,6 +100,17 @@ Presentation only. Makes the office explorable like a premium simulation: realis
 | 14.3 | CAM-03 | Click agents, desks, tablets and tasks to inspect them | done |
 | 14.4 | CAM-04 | Third-person camera | done |
 
+## Milestone 0.9 — real coding sessions
+
+The owner's real Claude Code and Codex sessions on the desk monitors, read-only, through a local helper. Code and secrets stay on the owner's computer. This is the follow-up spec E11 asks for; it does not start E11. See [LS stories](stories/LS-live-sessions.md).
+
+| Order | Id | Title | Status |
+| --- | --- | --- | --- |
+| 15.1 | LS-01 | Spec, step format, session line readers, secret masking | done |
+| 15.2 | LS-02 | The helper: follow session files, local feed with pairing code | todo |
+| 15.3 | LS-03 | Real sessions at desks on the matching project floor | todo |
+| 15.4 | LS-04 | Typing, waiting and finished states; mission control count | todo |
+
 ## Milestone 1 — not started
 
 | Id | Title | Status |
