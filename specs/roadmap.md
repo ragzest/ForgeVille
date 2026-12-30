@@ -1,6 +1,6 @@
 # Roadmap
 
-Build top to bottom. Stories inside an epic stay in order unless the story says otherwise. Do not start E11.
+Build top to bottom. Stories inside an epic stay in order unless the story says otherwise. E11 is lifted only through the RA stories.
 
 Status key: `todo` | `in-progress` | `done`
 
@@ -111,13 +111,19 @@ The owner's real Claude Code and Codex sessions on the desk monitors, read-only,
 | 15.3 | LS-03 | Real sessions at desks on the matching project floor | done |
 | 15.4 | LS-04 | People at session desks; session count in mission control | done |
 
-## Milestone 1 — not started
+## Milestone 1 — real agents
 
-| Id | Title | Status |
-| --- | --- | --- |
-| [E11](epics/E11-future-boundary.md) | One real agent runtime, isolated workspace | blocked |
+Hired agents take a task from the office to a merged pull request on the owner's computer, with the owner's Claude Code and Codex. This lifts [E11](epics/E11-future-boundary.md) through its follow-up spec. See [RA stories](stories/RA-real-agents.md).
 
-E11 stays blocked until every milestone-0 story is `done` and the definition of done in `product-brief.md` is checked.
+| Order | Id | Title | Status |
+| --- | --- | --- | --- |
+| 16.1 | RA-01 | Spec, task machine, merge gate, limits, work picking | done |
+| 16.2 | RA-02 | Agent runner `npm run agents` | not started |
+| 16.3 | RA-03 | New task from the office becomes a GitHub issue | not started |
+| 16.4 | RA-04 | Pull request, second agent's review, checks, merge | not started |
+| 16.5 | RA-05 | Hired agents at desks | not started |
+| 16.6 | RA-06 | CEO hiring desk, Stop all, usage | not started |
+| 16.7 | RA-07 | CEO hires on its own | not started |
 
 ## Parallelism
 

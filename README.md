@@ -174,7 +174,7 @@ The app makes no requests to GitHub or agent vendors, and the end-to-end walkthr
 
 ### Recommended next milestone
 
-Connect **one real coding-agent runtime to an isolated local workspace**, keeping the office on `WorkflowPort` with a new adapter in place of the mock. That work is only specified as a boundary in [E11](specs/epics/E11-future-boundary.md) and is **not implemented**. It stays blocked until its entry criteria are met.
+Connect **one real coding-agent runtime to an isolated local workspace**, keeping the office on `WorkflowPort` with a new adapter in place of the mock. [E11](specs/epics/E11-future-boundary.md) set the boundary; the [RA stories](specs/stories/RA-real-agents.md) lift it for agents you hire, which run on your own computer through `npm run agents` and are being built now.
 
 ## Contributing
 

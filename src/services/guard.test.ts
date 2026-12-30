@@ -10,6 +10,7 @@ const sources = import.meta.glob<string>(
     '/src/store/**/*.ts',
     '/src/office/**/*.ts',
     '/src/live/**/*.ts',
+    '/src/agents/**/*.ts',
     '!**/*.test.ts',
     '!/src/services/guard.ts',
     '!/src/services/github/client.ts',
@@ -29,6 +30,7 @@ describe('external-effect guard', () => {
     expect(files).toContain('/src/store/workflowStore.ts');
     expect(files).toContain('/src/domain/policy.ts');
     expect(files).toContain('/src/live/claudeCode.ts');
+    expect(files).toContain('/src/agents/machine.ts');
   });
 
   it.each(Object.entries(sources))('%s has no process, network, GitHub, or agent SDK access', (_file, source) => {
