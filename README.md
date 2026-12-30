@@ -111,6 +111,16 @@ A connected repository's issues and pull requests are read from GitHub's REST AP
 
 While you have no projects, the office shows the simulated demo below. Once you create one, the Projects panel shows only your real data. Views read both through `OfficeState` (`src/office/officeState.ts`).
 
+## Your real coding sessions
+
+The desk monitors can show the Claude Code and Codex sessions you have open on your computer. Start the helper on that computer, from your clone (Node 22.6 or newer):
+
+```sh
+npm run bridge
+```
+
+It reads only the session files the two CLIs already write (`~/.claude/projects` and `~/.codex/sessions`), and serves short cleaned steps (prompts, replies, files read and edited, commands and whether they passed) on `127.0.0.1:4317`, to pages that send the pairing code it prints. Code, diffs, command output and thinking never leave the helper; keys, tokens, passwords, e-mail addresses and your home folder name are masked. It runs no commands and calls nothing on the internet. Options: `--port 4317`, `--hours 12` (how long a quiet session stays), `--origin https://your.host` (allow another page origin), `--new-code`. Details in [the LS spec](specs/stories/LS-live-sessions.md).
+
 ## Demo scenarios
 
 Each scenario is deterministic data plus a fixed event log, not random timers.

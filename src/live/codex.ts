@@ -120,6 +120,7 @@ export function createCodexReader(options: ReaderOptions): SessionLineReader {
   return {
     cli: 'codex',
     meta: () => meta,
+    folder: () => rawCwd,
     push(line) {
       const rec = parseJson(line);
       if (!rec) return [];

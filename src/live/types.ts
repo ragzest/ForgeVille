@@ -35,6 +35,8 @@ export interface LiveSessionMeta {
 export interface SessionLineReader {
   readonly cli: LiveCli;
   meta(): LiveSessionMeta;
+  /** The session's real folder, uncleaned. Stays in the helper (to find the git repo); never sent. */
+  folder(): string | null;
   /** One raw line of the file. Bad or unknown lines give no steps. */
   push(line: string): LiveStep[];
 }

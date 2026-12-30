@@ -15,7 +15,8 @@
     "lint": "eslint . --max-warnings 0 --report-unused-disable-directives",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "bridge": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/bridge/bridge.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",

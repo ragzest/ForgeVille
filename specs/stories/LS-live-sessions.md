@@ -51,11 +51,20 @@ Nothing is stored: the app keeps the last 40 steps per session in memory. The pa
 | Id | Title | Status |
 | --- | --- | --- |
 | LS-01 | This spec, the step format, Claude Code and Codex line readers, secret masking | done |
-| LS-02 | The helper: find and follow session files, git repo and branch, local feed with pairing code | todo |
+| LS-02 | The helper: find and follow session files, git repo and branch, local feed with pairing code | done |
 | LS-03 | Sessions at desks: Local sessions panel, live desks on the matching project floor or "Other work", real header and rows | todo |
 | LS-04 | Typing, waiting and finished states; live session count in mission control | todo |
 
 ## Verification
 
 - LS-01: `src/live/*.test.ts` on made-up session lines only. No real session file is ever committed.
+- LS-02: `src/live/store.test.ts` (following files, quiet sessions, who may read the feed), and a guard test that the helper imports only `node:http` for networking, listens on 127.0.0.1 and writes only its pairing code file. Manual check: a fake home built from the fixtures, `HOME=<fake> npm run bridge`, then `curl` with and without the code, from a foreign origin, and a preflight.
+
+## The helper (LS-02)
+
+- `scripts/bridge/bridge.ts`, run with `npm run bridge` (Node 22.6+ type stripping, no new dependencies). Logic lives in `src/live/store.ts` so it is unit tested.
+- Rescans every 1.5 s; reads only bytes added since last time, keeping a half-written last line for the next pass. A file that shrinks is read again from the start.
+- Claude Code files don't record the remote, so the helper reads the nearest `.git/config` above the session folder (worktrees through `commondir`) for `owner/name`. Codex records it.
+- `GET /v1/sessions` with `Authorization: Bearer <code>` returns `{ version: 1, generatedAt, sessions: [{ meta, steps, lastActivityAt }] }`. Host must be `127.0.0.1` or `localhost` on the port (stops DNS rebinding); Origin must be ForgeVille's dev or preview server or one passed with `--origin`. Preflights answer `Access-Control-Allow-Private-Network: true` so Chrome lets a hosted page ask.
+- Pairing code: 12 random characters in `~/.forgeville/bridge.json` (mode 600), kept across restarts; `--new-code` replaces it.
 - Screenshots use a fake feed, never the owner's sessions.
