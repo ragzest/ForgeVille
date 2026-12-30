@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { agentsRunnerStore, startAgentsRunner } from '../office/agentsRunner.ts';
 import { liveSessionsStore, startLiveSessions } from '../office/liveSessions.ts';
 import { repoSyncStore, startRepoSync } from '../office/repoSync.ts';
 import { createMockWorkflowService } from '../services/mock/index.ts';
@@ -27,6 +28,8 @@ export function App({ environment, store }: AppProps) {
   useEffect(() => startRepoSync(repoSyncStore), []);
   // Reads the owner's real coding sessions from the local helper, once paired.
   useEffect(() => startLiveSessions(liveSessionsStore), []);
+  // Follows the agents you hired, once the agent runner is paired.
+  useEffect(() => startAgentsRunner(agentsRunnerStore), []);
   return (
     <WorkflowProvider store={workflow}>
       {environment ? <AppShell environment={environment} /> : <AppShell />}

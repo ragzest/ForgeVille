@@ -26,14 +26,18 @@ export interface RunnerEffects {
   runTests(task: AgentTask, dir: string, signal: AbortSignal): Promise<{ ok: boolean | null }>;
   /** Commits everything in the worktree. `changed: false` when there was nothing to commit. */
   commit(task: AgentTask, dir: string, message: string): Promise<{ changed: boolean }>;
+  /** Opens the task as a GitHub issue labelled `forgeville` (RA-03). Returns its number. */
+  openIssue?(task: AgentTask): Promise<number>;
   save(state: RunnerState): void;
   log(message: string): void;
 }
 
 export interface Runner {
   state(): RunnerState;
-  /** Change the state from outside (hire, add a task, limits). The change is saved. */
+  /** Change the state from outside (hire, limits). The change is saved. */
   update(fn: (s: RunnerState) => RunnerState): void;
+  /** Adds a task to the queue and, when the task has none yet, opens its GitHub issue. */
+  addTask(task: AgentTask): void;
   /** Starts what may start and times out what ran too long. Call every few seconds. */
   tick(): void;
   /** Stops one task: its CLI or test run is killed, the task goes back to the owner. */
@@ -49,6 +53,28 @@ export interface Runner {
 export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
   let state = initial;
   const runs = new Map<string, { controller: AbortController; done: Promise<void> }>();
+  const issueJobs = new Map<string, Promise<void>>();
+
+  /** Opens the task's issue once; later callers wait for the same attempt. */
+  const ensureIssue = (taskId: string): Promise<void> => {
+    const task = getTask(taskId);
+    if (!fx.openIssue || task?.issue !== null) return Promise.resolve();
+    const pending = issueJobs.get(taskId);
+    if (pending) return pending;
+    const job = fx
+      .openIssue(task)
+      .then((issue) => {
+        const now = getTask(taskId);
+        if (now) setTask({ ...now, issue, updatedAt: iso() });
+        fx.log(`${taskId}: opened issue #${String(issue)} on ${task.repo}`);
+      })
+      .catch((err: unknown) => {
+        fx.log(`${taskId}: could not open the GitHub issue: ${err instanceof Error ? err.message : String(err)}`);
+      })
+      .finally(() => issueJobs.delete(taskId));
+    issueJobs.set(taskId, job);
+    return job;
+  };
   const iso = () => new Date(fx.now()).toISOString();
 
   const save = () => { fx.save(state); };
@@ -83,6 +109,12 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
   async function pipeline(taskId: string, agent: HiredAgent, signal: AbortSignal): Promise<void> {
     const alive = () => !signal.aborted && isActive(getTask(taskId)?.stage ?? 'queued');
     try {
+      await ensureIssue(taskId);
+      if (fx.openIssue && mustTask(taskId).issue === null) {
+        apply(taskId, { type: 'failed', reason: 'Could not open the GitHub issue. Is gh signed in?' });
+        return;
+      }
+      if (!alive()) return;
       const dir = await fx.prepareWorkspace(mustTask(taskId), signal);
       if (!alive() || !apply(taskId, { type: 'workspace_ready' })) return;
       for (;;) {
@@ -145,6 +177,12 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
       state = fn(state);
       save();
     },
+    addTask(task) {
+      state = { ...state, tasks: [...state.tasks, task] };
+      save();
+      void ensureIssue(task.id);
+      runner.tick();
+    },
     tick() {
       const now = fx.now();
       for (const t of state.tasks) {
@@ -170,7 +208,7 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
     },
     running: () => [...runs.keys()],
     async idle() {
-      while (runs.size) await Promise.all([...runs.values()].map((r) => r.done));
+      while (runs.size || issueJobs.size) await Promise.all([...[...runs.values()].map((r) => r.done), ...issueJobs.values()]);
     },
   };
   return runner;

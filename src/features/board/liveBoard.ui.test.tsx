@@ -38,7 +38,7 @@ describe('the board on a live GitHub project', () => {
   it('shows the repo, its sync, and real issues and pull requests in six columns', () => {
     expect(panel()).toHaveTextContent('Customer Portal · acme/portal');
     expect(screen.getByTestId('board-sync')).toHaveTextContent(/^Synced from GitHub/);
-    expect(within(panel()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
+    expect(within(panel()).getAllByRole('heading', { level: 3 }).map((h) => h.textContent).filter((t) => t !== 'Tasks for agents')).toEqual([
       'Backlog · 1',
       'Ready · 1',
       'In Progress · 1',

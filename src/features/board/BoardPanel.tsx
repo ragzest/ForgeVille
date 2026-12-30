@@ -6,6 +6,7 @@ import { useNavigation } from '../../store/navigation.ts';
 import { floorById } from '../../world/building.ts';
 import { OFFICE_EMPTY_COPY, PRIORITY_WORDS, assigneeLine, boardForLevel, cardStatus, progress, taskColumnFor } from '../../world/board/officeBoard.ts';
 import { OFFICE_INK, OFFICE_PAPER, PRIORITY_MAGNET, PR_TAG, avatarColor, initials } from '../../world/board/whiteboard.ts';
+import { AgentTasks } from '../agents/AgentTasks.tsx';
 import { CardDetail } from './CardDetail.tsx';
 import { useBoardGame } from './score.ts';
 import { TaskDetail } from './TaskDetail.tsx';
@@ -212,6 +213,8 @@ export function BoardPanel({ title }: { title: string }) {
           <span className="board-eraser" />
         </div>
       </div>
+
+      {office.mode === 'live' && board.project?.repo && <AgentTasks project={board.project} />}
 
       {selected &&
         (selected.source === 'simulated' ? (
