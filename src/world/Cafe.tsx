@@ -32,7 +32,7 @@ function MeetingRug() {
 /** Cafe tables and chairs (`cafe.ts`), phone booths and window bars (`booths.ts`), storage (`storage.ts`), the meeting room (`meeting.ts`), and the reception waiting seats in shared real models. */
 export function Cafe() {
   const { materials } = useFloorScene();
-  const batches = useMemo(() => batchParts([...cafeProps(), ...boothProps(materials), ...storageProps(materials), ...meetingProps(), ...receptionProps()], true), [materials]);
+  const batches = useMemo(() => batchParts([...cafeProps(), ...boothProps(materials), ...storageProps(), ...meetingProps(), ...receptionProps()], true), [materials]);
   const groups = useMemo(() => byModel([...TABLETOP_PLANTS, ...MEETING_PLANTS]), []);
   return (
     <group name="cafe">
