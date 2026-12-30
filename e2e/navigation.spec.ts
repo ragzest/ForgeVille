@@ -73,9 +73,11 @@ test('the 2D view replaces the canvas and lists zones, team, and tasks', async (
 
 test('keyboard users reach the view and zone controls without pointer lock', async ({ page }) => {
   await ready(page);
-  // The header's Projects button (PG-03) and scenario switcher (S09-01) come first in reading order.
+  // The header's Projects (PG-03) and Hiring (RA-06) buttons and scenario switcher (S09-01) come first in reading order.
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Projects' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Hiring', exact: true })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('combobox', { name: 'Scenario' })).toBeFocused();
   await page.keyboard.press('Tab');
