@@ -20,7 +20,7 @@ import { dirname, join } from 'node:path';
 import { AGENTS_PORT, MAX_BODY_BYTES, checkApiRequest, handleApi } from '../../src/agents/api.ts';
 import { ROOT_FILES_FOR_DETECTION, detectInstallCommand, detectTestCommand, type CliCommand } from '../../src/agents/commands.ts';
 import { claudeOutcome, codexOutcome, type RunOutcome } from '../../src/agents/output.ts';
-import { createRunner } from '../../src/agents/runner.ts';
+import { createRunner, type GithubEffects } from '../../src/agents/runner.ts';
 import { loadState, type RunnerState } from '../../src/agents/state.ts';
 import type { AgentTask } from '../../src/agents/types.ts';
 import { DEFAULT_ORIGINS } from '../../src/live/store.ts';
@@ -110,6 +110,9 @@ function run(program: string, argv: readonly string[], cwd: string, opts: { sign
   });
 }
 
+/** git talks to GitHub with your `gh` login, whatever credential helper is set up. */
+const GH_CREDENTIALS = ['-c', 'credential.helper=', '-c', 'credential.helper=!gh auth git-credential'];
+
 async function git(cwd: string, argv: readonly string[], signal?: AbortSignal): Promise<string> {
   const r = await run('git', argv, cwd, { signal });
   if (r.code !== 0) throw new Error(`git ${argv.find((a) => !a.startsWith('-') && !a.includes('=')) ?? ''} failed`);
@@ -142,7 +145,7 @@ async function prepareWorkspace(task: AgentTask, signal: AbortSignal): Promise<s
     const r = await run('gh', ['repo', 'clone', task.repo, main], ROOT, { signal });
     if (r.code !== 0) throw new Error(`Could not clone ${task.repo} with gh`);
   }
-  await git(main, ['fetch', 'origin', '--prune'], signal);
+  await git(main, [...GH_CREDENTIALS, 'fetch', 'origin', '--prune'], signal);
   const base = await defaultBranch(main, signal);
   const dir = workDir(task);
   if (existsSync(dir)) {
@@ -200,6 +203,99 @@ async function openIssue(task: AgentTask): Promise<number> {
   return number;
 }
 
+// --- GitHub: push, pull request, review, checks, merge (RA-04) ---------------
+async function gh<T>(argv: readonly string[], signal?: AbortSignal): Promise<T> {
+  const r = await run('gh', argv, ROOT, { signal });
+  if (r.code !== 0) throw new Error(`gh ${argv.slice(0, 2).join(' ')} failed`);
+  return JSON.parse(r.stdout || 'null') as T;
+}
+
+const sleep = (ms: number, signal: AbortSignal) =>
+  new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(resolve, ms);
+    signal.addEventListener('abort', () => {
+      clearTimeout(timer);
+      reject(new Error('Stopped'));
+    }, { once: true });
+  });
+
+const CHECKS_POLL_MS = 20_000;
+const CHECKS_MAX_MS = 45 * 60_000;
+/** How long a repo with no checks at all is given to start one. */
+const CHECKS_GRACE_MS = 60_000;
+
+const github: GithubEffects = {
+  async push(task, dir, signal) {
+    if (!task.branch.startsWith('agent/')) throw new Error('Refusing to push a branch that is not an agent branch');
+    // Only the task's own agent branch. A lease, so a branch someone else pushed to is never overwritten.
+    await git(dir, [...GH_CREDENTIALS, 'push', '--force-with-lease', 'origin', `HEAD:refs/heads/${task.branch}`], signal);
+    return git(dir, ['rev-parse', 'HEAD'], signal);
+  },
+  async openPullRequest(task, signal) {
+    const [owner] = task.repo.split('/');
+    const open = await gh<{ number: number }[]>(['api', `repos/${task.repo}/pulls?state=open&head=${owner ?? ''}:${task.branch}`], signal);
+    if (open[0]) return open[0].number;
+    const repo = await gh<{ default_branch: string }>(['api', `repos/${task.repo}`], signal);
+    const agent = runner.state().agents.find((a) => a.id === task.assignee);
+    const body = [
+      task.summary ?? '',
+      '',
+      task.issue ? `Closes #${String(task.issue)}` : '',
+      '',
+      `_Made by ${agent?.name ?? 'an agent'} (${agent?.tool === 'codex' ? 'Codex' : 'Claude Code'}) in ForgeVille. A second agent reviews it, and it merges only when the tests, the review and GitHub's checks pass._`,
+    ].join('\n').trim();
+    const pr = await gh<{ number: number }>(['api', `repos/${task.repo}/pulls`, '-X', 'POST', '-f', `title=${task.title}`, '-f', `head=${task.branch}`, '-f', `base=${repo.default_branch}`, '-f', `body=${body}`], signal);
+    return pr.number;
+  },
+  async postReview(task, reviewer, approve, notes) {
+    // Your own login opened the pull request, so GitHub only takes a comment review from it.
+    const body = `**${reviewer.name}** (reviewer agent, ${reviewer.tool === 'codex' ? 'Codex' : 'Claude Code'}): ${approve ? 'approved' : 'changes requested'}\n\n${notes}`;
+    await gh(['api', `repos/${task.repo}/pulls/${String(task.pr ?? 0)}/reviews`, '-X', 'POST', '-f', 'event=COMMENT', '-f', `body=${body}`]);
+  },
+  async waitForChecks(task, sha, signal) {
+    const started = Date.now();
+    for (;;) {
+      const runs = await gh<{ check_runs: { status: string; conclusion: string | null }[] }>(['api', `repos/${task.repo}/commits/${sha}/check-runs?per_page=100`], signal);
+      const status = await gh<{ state: string; statuses: unknown[] }>(['api', `repos/${task.repo}/commits/${sha}/status`], signal);
+      const checks = runs.check_runs;
+      const none = checks.length === 0 && status.statuses.length === 0;
+      if (none && Date.now() - started > CHECKS_GRACE_MS) return 'none';
+      if (!none) {
+        const pending = checks.some((c) => c.status !== 'completed') || status.state === 'pending';
+        const failed = checks.some((c) => c.conclusion !== null && !['success', 'skipped', 'neutral'].includes(c.conclusion)) || status.state === 'failure' || status.state === 'error';
+        if (failed && !pending) return 'failure';
+        if (!pending) return 'success';
+      }
+      if (Date.now() - started > CHECKS_MAX_MS) throw new Error('GitHub checks did not finish in 45 minutes');
+      await sleep(CHECKS_POLL_MS, signal);
+    }
+  },
+  async pullFacts(task) {
+    const n = String(task.pr ?? 0);
+    let pull = await gh<{ mergeable: boolean | null; base: { ref: string }; head: { sha: string } }>(['api', `repos/${task.repo}/pulls/${n}`]);
+    // GitHub works out mergeability in the background; ask again briefly.
+    for (let i = 0; i < 5 && pull.mergeable === null; i++) {
+      await new Promise((r) => setTimeout(r, 3_000));
+      pull = await gh(['api', `repos/${task.repo}/pulls/${n}`]);
+    }
+    const repo = await gh<{ default_branch: string }>(['api', `repos/${task.repo}`]);
+    const changedPaths: string[] = [];
+    for (let page = 1; page <= 30; page++) {
+      const files = await gh<{ filename: string; previous_filename?: string }[]>(['api', `repos/${task.repo}/pulls/${n}/files?per_page=100&page=${String(page)}`]);
+      for (const f of files) changedPaths.push(f.filename, ...(f.previous_filename ? [f.previous_filename] : []));
+      if (files.length < 100) break;
+    }
+    return { mergeable: pull.mergeable === true, base: pull.base.ref, defaultBranch: repo.default_branch, changedPaths, headSha: pull.head.sha };
+  },
+  async merge(task, sha) {
+    await gh(['api', `repos/${task.repo}/pulls/${String(task.pr ?? 0)}/merge`, '-X', 'PUT', '-f', 'merge_method=squash', '-f', `sha=${sha}`]);
+  },
+  async cleanup(task) {
+    if (task.branch.startsWith('agent/')) await gh(['api', `repos/${task.repo}/git/refs/heads/${task.branch}`, '-X', 'DELETE']).catch(() => undefined);
+    await run('git', ['worktree', 'remove', '--force', workDir(task)], repoDir(task.repo));
+  },
+};
+
 function save(state: RunnerState): void {
   mkdirSync(ROOT, { recursive: true, mode: 0o700 });
   const tmp = `${STATE_FILE}.tmp`;
@@ -214,6 +310,7 @@ const runner = createRunner(loadState(existsSync(STATE_FILE) ? readFileSync(STAT
   runTests,
   commit,
   openIssue,
+  github,
   save,
   log: (message) => { console.log(`[${new Date().toLocaleTimeString()}] ${message}`); },
 });
