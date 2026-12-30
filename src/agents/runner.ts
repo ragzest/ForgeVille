@@ -1,8 +1,9 @@
-import { cliCommand, developerPrompt, type CliCommand } from './commands.ts';
+import { cliCommand, developerPrompt, reviewerPrompt, type CliCommand } from './commands.ts';
 import { dayKey, overTime, startBlocked } from './limits.ts';
 import { advance, isActive } from './machine.ts';
-import type { RunOutcome } from './output.ts';
-import { pickWork } from './pick.ts';
+import { mergeBlockers, type MergeFacts } from './merge.ts';
+import { reviewVerdict, type RunOutcome } from './output.ts';
+import { pickReviewer, pickWork } from './pick.ts';
 import { allowedRepos, type RunnerState } from './state.ts';
 import type { AgentTask, HiredAgent, TaskEvent } from './types.ts';
 
@@ -13,9 +14,31 @@ import type { AgentTask, HiredAgent, TaskEvent } from './types.ts';
  * implements with real processes and tests implement with fakes. So this file
  * starts nothing itself, and the guard test checks that.
  *
- * RA-02 runs a task from the queue through coding and tests to a local
- * commit, and leaves it in `pushing`. RA-04 adds the push, review and merge.
+ * A run goes from the queue through coding and tests to a local commit
+ * (RA-02), then, with `github` effects, through the push, pull request,
+ * second agent's review, GitHub's checks and the merge gate to a merge
+ * (RA-04). Without them it stops in `pushing`.
  */
+
+export type ChecksResult = 'success' | 'failure' | 'none';
+
+/** What the runner does on GitHub, always with the owner's `gh` login, never the agent's. */
+export interface GithubEffects {
+  /** Pushes the task branch (only `agent/*`). Returns the pushed head commit. */
+  push(task: AgentTask, dir: string, signal: AbortSignal): Promise<string>;
+  /** Opens the pull request, or finds the one already open for the branch. Returns its number. */
+  openPullRequest(task: AgentTask, signal: AbortSignal): Promise<number>;
+  /** Posts the reviewer agent's review on the pull request as a comment review. */
+  postReview(task: AgentTask, reviewer: HiredAgent, approve: boolean, notes: string): Promise<void>;
+  /** Waits for GitHub's checks on the commit to finish. */
+  waitForChecks(task: AgentTask, sha: string, signal: AbortSignal): Promise<ChecksResult>;
+  /** What GitHub says about the pull request just before merging. */
+  pullFacts(task: AgentTask): Promise<Pick<MergeFacts, 'mergeable' | 'changedPaths' | 'base' | 'defaultBranch'> & { readonly headSha: string }>;
+  /** Squash-merges the pull request at exactly this head commit. */
+  merge(task: AgentTask, sha: string): Promise<void>;
+  /** Removes the worktree and the merged branch. Best effort. */
+  cleanup(task: AgentTask): Promise<void>;
+}
 export interface RunnerEffects {
   now(): number;
   /** Fresh worktree for the task on its branch, from the repo's default branch. Returns its folder. */
@@ -28,6 +51,8 @@ export interface RunnerEffects {
   commit(task: AgentTask, dir: string, message: string): Promise<{ changed: boolean }>;
   /** Opens the task as a GitHub issue labelled `forgeville` (RA-03). Returns its number. */
   openIssue?(task: AgentTask): Promise<number>;
+  /** Push, pull request, review, checks and merge (RA-04). */
+  github?: GithubEffects;
   save(state: RunnerState): void;
   log(message: string): void;
 }
@@ -104,7 +129,7 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
   };
 
   // Tasks that were running when the runner last quit cannot be resumed safely.
-  for (const t of state.tasks) if (isActive(t.stage) && t.stage !== 'pushing') apply(t.id, { type: 'failed', reason: 'The agent runner restarted while this task was running' });
+  for (const t of state.tasks) if (isActive(t.stage)) apply(t.id, { type: 'failed', reason: 'The agent runner restarted while this task was running' });
 
   async function pipeline(taskId: string, agent: HiredAgent, signal: AbortSignal): Promise<void> {
     const alive = () => !signal.aborted && isActive(getTask(taskId)?.stage ?? 'queued');
@@ -117,35 +142,85 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
       if (!alive()) return;
       const dir = await fx.prepareWorkspace(mustTask(taskId), signal);
       if (!alive() || !apply(taskId, { type: 'workspace_ready' })) return;
+      const gh = fx.github;
+      let head: string | null = null;
+      let reviewed: string | null = null;
       for (;;) {
         const task = getTask(taskId);
-        if (task?.stage !== 'coding' || !alive()) return;
-        const outcome = await fx.runCli(cliCommand(agent, developerPrompt(agent, task), state.limits), dir, signal, `code-${String(task.attempts.tests + task.attempts.review + task.attempts.checks)}`);
-        if (!alive()) return;
-        if (outcome.costUsd) addCost(outcome.costUsd);
-        if (!outcome.ok) {
-          apply(taskId, { type: 'failed', reason: `${agent.tool === 'claude' ? 'Claude Code' : 'Codex'} stopped without finishing` });
-          return;
-        }
-        if (!apply(taskId, { type: 'coded', summary: outcome.reply })) return;
-        const tests = await fx.runTests(mustTask(taskId), dir, signal);
-        if (!alive()) return;
-        if (tests.ok === null) {
-          apply(taskId, { type: 'failed', reason: 'No test command found. Set one for this project.' });
-          return;
-        }
-        if (tests.ok) {
-          // Commit before the task shows as ready to push, so nothing sees it half done.
-          const { changed } = await fx.commit(mustTask(taskId), dir, commitMessage(mustTask(taskId)));
+        if (!task || !alive()) return;
+        if (task.stage === 'coding') {
+          const outcome = await fx.runCli(cliCommand(agent, developerPrompt(agent, task), state.limits), dir, signal, `code-${String(task.attempts.tests + task.attempts.review + task.attempts.checks)}`);
           if (!alive()) return;
-          if (!changed) {
-            apply(taskId, { type: 'failed', reason: 'The agent made no changes' });
+          if (outcome.costUsd) addCost(outcome.costUsd);
+          if (!outcome.ok) {
+            apply(taskId, { type: 'failed', reason: `${toolName(agent)} stopped without finishing` });
             return;
           }
+          if (!apply(taskId, { type: 'coded', summary: outcome.reply })) return;
+          const tests = await fx.runTests(mustTask(taskId), dir, signal);
+          if (!alive()) return;
+          if (tests.ok === null) {
+            apply(taskId, { type: 'failed', reason: 'No test command found. Set one for this project.' });
+            return;
+          }
+          if (tests.ok) {
+            // Commit before the task shows as ready to push, so nothing sees it half done.
+            const { changed } = await fx.commit(mustTask(taskId), dir, commitMessage(mustTask(taskId)));
+            if (!alive()) return;
+            if (!changed) {
+              apply(taskId, { type: 'failed', reason: 'The agent made no changes' });
+              return;
+            }
+          }
+          if (!apply(taskId, { type: 'tests', ok: tests.ok })) return;
+        } else if (task.stage === 'pushing') {
+          if (!gh) return;
+          head = await gh.push(task, dir, signal);
+          const pr = task.pr ?? (await gh.openPullRequest(task, signal));
+          if (!alive() || !apply(taskId, { type: 'pushed', pr })) return;
+        } else if (task.stage === 'reviewing') {
+          if (!gh) return;
+          const reviewer = pickReviewer(state.agents, agent);
+          if (!reviewer) {
+            apply(taskId, { type: 'failed', reason: 'No reviewer is hired on this floor' });
+            return;
+          }
+          const sha = head;
+          const outcome = await fx.runCli(cliCommand(reviewer, reviewerPrompt(reviewer, task), state.limits, true), dir, signal, `review-${String(task.attempts.review)}`);
+          if (!alive()) return;
+          if (outcome.costUsd) addCost(outcome.costUsd);
+          if (!outcome.ok) {
+            apply(taskId, { type: 'failed', reason: `The reviewer's ${toolName(reviewer)} stopped without finishing` });
+            return;
+          }
+          const verdict = reviewVerdict(outcome.reply);
+          await gh.postReview(task, reviewer, verdict.approve, verdict.notes);
+          if (verdict.approve) reviewed = sha;
+          if (!apply(taskId, { type: 'review', reviewer: reviewer.id, approve: verdict.approve, notes: verdict.notes })) return;
+        } else if (task.stage === 'checks') {
+          if (!gh || !head) return;
+          const result = await gh.waitForChecks(task, head, signal);
+          if (!alive()) return;
+          if (!apply(taskId, { type: 'checks', ok: result !== 'failure' })) return;
+        } else if (task.stage === 'merging') {
+          if (!gh || !head) return;
+          const pull = await gh.pullFacts(task);
+          if (!alive()) return;
+          const facts: MergeFacts = { ...pull, testsPassed: true, approvedHead: reviewed !== null && reviewed === pull.headSha, checks: 'success' };
+          const blockers = mergeBlockers(task, facts);
+          if (pull.headSha !== head) blockers.push('Someone else pushed to the branch');
+          if (blockers.length) {
+            apply(taskId, { type: 'failed', reason: `Not merged: ${blockers.join('; ')}` });
+            return;
+          }
+          await gh.merge(task, pull.headSha);
+          const merged = apply(taskId, { type: 'merged' });
+          fx.log(`${taskId}: merged pull request #${String(task.pr ?? 0)} on ${task.repo}`);
+          if (merged) await gh.cleanup(merged).catch(() => undefined);
+          return;
+        } else {
+          return;
         }
-        const after = apply(taskId, { type: 'tests', ok: tests.ok });
-        if (!after || after.stage === 'pushing') return;
-        // Back in coding with feedback (tests failed): loop. Anything else ends the run.
       }
     } catch (err) {
       if (!signal.aborted) apply(taskId, { type: 'failed', reason: err instanceof Error ? err.message.slice(0, 200) : 'The run failed' });
@@ -186,7 +261,7 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
     tick() {
       const now = fx.now();
       for (const t of state.tasks) {
-        if (runs.has(t.id) && overTime(t.startedAt, now, state.limits)) {
+        if (runs.has(t.id) && t.stage !== 'checks' && overTime(t.startedAt, now, state.limits)) {
           runs.get(t.id)?.controller.abort();
           apply(t.id, { type: 'timeout' });
         }
@@ -212,6 +287,10 @@ export function createRunner(initial: RunnerState, fx: RunnerEffects): Runner {
     },
   };
   return runner;
+}
+
+function toolName(agent: HiredAgent): string {
+  return agent.tool === 'claude' ? 'Claude Code' : 'Codex';
 }
 
 export function commitMessage(task: AgentTask): string {

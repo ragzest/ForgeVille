@@ -70,7 +70,7 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 | RA-01 | This spec; task, agent and limit model; task machine; merge gate; work picking; guard covers `src/agents/` | done |
 | RA-02 | Agent runner `npm run agents`: worktrees, Claude Code and Codex runs, tests, limits, stop | done |
 | RA-03 | New task from a project board becomes a GitHub issue and joins the queue | done |
-| RA-04 | Pull request, second agent's review, checks, merge | not started |
+| RA-04 | Pull request, second agent's review, checks, merge | done |
 | RA-05 | Hired agents at desks, from their real steps | not started |
 | RA-06 | CEO hiring desk, Stop all, usage in mission control | not started |
 | RA-07 | CEO hires on its own within the owner's headcount | not started |
@@ -97,3 +97,12 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 - Board panel on a live project: **Tasks for agents**, with **New task** (title, optional details) and the project's latest agent tasks: stage in plain words, the developer, why it was handed back, **Stop** while running and **Try again** once stopped or handed back. It says what is missing first: the runner, the project switch, a developer, a reviewer.
 - The runner opens each task as a GitHub issue with the owner's `gh` login (`gh api repos/<repo>/issues -X POST`, label `forgeville`) as soon as it is created, so the board shows it as a card after the next GitHub sync (asked for 4 s after creating). A run waits for that issue; if `gh` cannot open it, the task is handed back and no agent starts. The issue number goes into the commit as `Closes #n`.
 - Pictures in `docs/screenshots/RA-03/` use a made-up runner snapshot; no agent ran.
+
+## Pull request, review and merge (RA-04)
+
+- After the commit, the runner pushes `HEAD` to `refs/heads/agent/<task id>` only, with `--force-with-lease` (a retried task starts its branch again; a branch someone else pushed to is never overwritten), using `gh auth git-credential` for git.
+- It opens the pull request with the owner's `gh` login against the default branch (or reuses the open one for the branch): the developer's summary, `Closes #n`, and a line saying an agent made it.
+- The reviewer is a reviewer on the floor, the other tool where possible, never the author. It runs in the same worktree read-only (Claude Code without edit tools; Codex `--sandbox read-only`), looks at `git diff origin/HEAD...HEAD`, and ends with `VERDICT: APPROVE` or `VERDICT: CHANGES`; anything unclear counts as changes. Its review goes on the pull request as a comment review naming the reviewer agent (GitHub doesn't let the pull request's own author approve). Changes send its notes to the developer's next run.
+- Checks: the runner polls the head commit's check runs and statuses every 20 s, up to 45 minutes. A repo with no checks gets 60 s to start one, then counts as having none. Waiting for checks doesn't count against the run's time limit. A failure sends the task back to the developer once.
+- Merge: the merge gate (`mergeBlockers`) with what GitHub says (mergeable, base and default branch, every changed path across pages, the head commit) plus: the head is the commit the runner pushed and the reviewer approved. Then a squash merge pinned to that commit (`sha=`), the agent branch deleted, the worktree removed. Anything off hands the task back with the reasons, e.g. `Not merged: Pull request has conflicts`.
+- On restart, every task that was running is handed back.

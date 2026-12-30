@@ -120,7 +120,7 @@ Hired agents take a task from the office to a merged pull request on the owner's
 | 16.1 | RA-01 | Spec, task machine, merge gate, limits, work picking | done |
 | 16.2 | RA-02 | Agent runner `npm run agents` | done |
 | 16.3 | RA-03 | New task from the office becomes a GitHub issue | done |
-| 16.4 | RA-04 | Pull request, second agent's review, checks, merge | not started |
+| 16.4 | RA-04 | Pull request, second agent's review, checks, merge | done |
 | 16.5 | RA-05 | Hired agents at desks | not started |
 | 16.6 | RA-06 | CEO hiring desk, Stop all, usage | not started |
 | 16.7 | RA-07 | CEO hires on its own | not started |

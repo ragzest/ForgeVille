@@ -129,7 +129,7 @@ Hired agents do real work on your projects with your own Claude Code and Codex. 
 npm run agents
 ```
 
-Each task gets its own git worktree under `~/.forgeville/work`, on a branch `agent/<task>`. The agent's CLI may write only there and never gets your GitHub token; the runner alone commits (and, once RA-04 lands, pushes, opens the pull request and merges after a second agent's review and GitHub's checks). It listens on `127.0.0.1:4318` for pages that send the pairing code it prints, and keeps limits on how many agents run, tasks per day and minutes per task. Ctrl+C stops every agent. `npm run agents:selftest` checks it end to end with stand-in programs. Details in [the RA spec](specs/stories/RA-real-agents.md).
+Each task gets its own git worktree under `~/.forgeville/work`, on a branch `agent/<task>`. The agent's CLI may write only there and never gets your GitHub token; the runner alone commits, pushes the agent branch, opens the pull request, gets a second agent to review it, waits for GitHub's checks and squash-merges only when all of them pass. It listens on `127.0.0.1:4318` for pages that send the pairing code it prints, and keeps limits on how many agents run, tasks per day and minutes per task. Ctrl+C stops every agent. `npm run agents:selftest` checks it end to end with stand-in programs. Details in [the RA spec](specs/stories/RA-real-agents.md).
 
 ## Demo scenarios
 

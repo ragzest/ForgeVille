@@ -76,7 +76,7 @@ describe('external-effect guard', () => {
     expect(source).not.toMatch(/writeFileSync\((?!CONFIG_FILE)/);
   });
 
-  it('the agent runner (RA-02) starts processes only as argument lists, serves only 127.0.0.1, calls nothing outbound', () => {
+  it('the agent runner (RA-02, RA-04) starts processes only as argument lists, serves only 127.0.0.1, pushes only agent branches', () => {
     const source = Object.values(agentsHelper).join('\n');
     expect(source).not.toBe('');
     expect(findExternalEffects(source).sort()).toEqual(['child_process import', 'node net/http import']);
@@ -85,8 +85,11 @@ describe('external-effect guard', () => {
     expect(source).not.toMatch(/\bshell\s*:/);
     expect(source).not.toMatch(/\b(exec|execSync|execFileSync|spawnSync)\s*\(/);
     expect(source).not.toMatch(/\b(request|get)\s*\(\s*['"`]https?:/);
-    // It never pushes or merges in RA-02, and never force-pushes at all.
-    expect(source).not.toMatch(/['"]--force['"],?\s*['"]?push|push['"],\s*['"](-f|--force)/);
+    // RA-04: pushes only agent/* branches, with a lease, never a plain force push or a push to another ref.
+    expect(source.match(/'push',[^\]]*\]/g)).toEqual(["'push', '--force-with-lease', 'origin', `HEAD:refs/heads/${task.branch}`]"]);
+    expect(source).toMatch(/if \(!task\.branch\.startsWith\('agent\/'\)\) throw/);
+    // Merges only at the reviewed head commit, by squash.
+    expect(source).toMatch(/'merge_method=squash', '-f', `sha=\$\{sha\}`/);
     // The agent's environment never carries a GitHub token.
     expect(source).toMatch(/'GH_TOKEN', 'GITHUB_TOKEN'/);
   });

@@ -38,13 +38,49 @@ const script = (name: string, body: string) => {
   writeFileSync(join(bin, name), `#!/usr/bin/env bash\n${body}\n`);
   chmodSync(join(bin, name), 0o755);
 };
+// Fake GitHub CLI: clones from the local origin, and answers the few API calls the runner makes from it.
+writeFileSync(
+  join(bin, 'gh'),
+  `#!/usr/bin/env node
+const { execFileSync } = require('child_process');
+const fs = require('fs');
+const root = ${JSON.stringify(root)};
+const origin = ${JSON.stringify(origin)};
+const a = process.argv.slice(2);
+const field = (k) => { const i = a.findIndex((x, n) => a[n - 1] === '-f' && x.startsWith(k + '=')); return i < 0 ? null : a[i].slice(k.length + 1); };
+const method = a.includes('-X') ? a[a.indexOf('-X') + 1] : (a.includes('-f') ? 'POST' : 'GET');
+const log = (line) => fs.appendFileSync(root + '/gh.log', line + '\\n');
+const jq = a.includes('--jq') ? a[a.indexOf('--jq') + 1].slice(1) : null;
+const out = (v) => { process.stdout.write(jq ? String(v[jq]) : JSON.stringify(v)); process.exit(0); };
+const bare = origin + '/acme/demo.git';
+const git = (...args) => execFileSync('git', ['--git-dir', bare, ...args], { encoding: 'utf8' }).trim();
+if (a[0] === 'repo' && a[1] === 'clone') { execFileSync('git', ['clone', '-q', origin + '/' + a[2] + '.git', a[3]]); process.exit(0); }
+if (a[0] !== 'api') process.exit(1);
+const path = a[1];
+log(method + ' ' + path + (field('event') ? ' ' + field('event') : '') + (field('sha') ? ' sha=' + field('sha') : ''));
+if (method === 'POST' && /\\/issues$/.test(path)) { fs.writeFileSync(root + '/issue.args', a.join('\\n')); out({ number: 1 }); }
+if (method === 'GET' && /\\/pulls\\?state=open/.test(path)) out(fs.existsSync(root + '/pr-head') ? [{ number: 7 }] : []);
+if (method === 'GET' && path === 'repos/acme/demo') out({ default_branch: 'main' });
+if (method === 'POST' && /\\/pulls$/.test(path)) { fs.writeFileSync(root + '/pr-head', field('head')); out({ number: 7 }); }
+if (method === 'POST' && /\\/reviews$/.test(path)) { fs.appendFileSync(root + '/reviews', field('body') + '\\n---\\n'); out({}); }
+if (/check-runs/.test(path)) out({ check_runs: [{ status: 'completed', conclusion: 'success' }] });
+if (/\\/status$/.test(path)) out({ state: 'success', statuses: [{}] });
+const head = () => git('rev-parse', 'refs/heads/' + fs.readFileSync(root + '/pr-head', 'utf8'));
+if (method === 'GET' && /\\/pulls\\/7$/.test(path)) out({ mergeable: true, base: { ref: 'main' }, head: { sha: head() } });
+if (method === 'GET' && /\\/pulls\\/7\\/files/.test(path)) out(git('diff', '--name-only', 'main', head()).split('\\n').filter(Boolean).map((filename) => ({ filename })));
+if (method === 'PUT' && /\\/merge$/.test(path)) { git('update-ref', 'refs/heads/main', field('sha')); out({ merged: true }); }
+if (method === 'DELETE') { git('update-ref', '-d', 'refs/' + path.split('/refs/')[1]); process.exit(0); }
+process.exit(1);
+`,
+);
+chmodSync(join(bin, 'gh'), 0o755);
+// Fake Codex, used here as the reviewer: must be read-only, then approves.
 script(
-  'gh',
-  `if [ "$1 $2" = "repo clone" ]; then exec git clone -q "${origin}/$3.git" "$4"; fi
-if [ "$1" = "api" ] && [ "$3 $4" = "-X POST" ]; then
-  n=$(( $(cat "${root}/issues" 2>/dev/null || echo 0) + 1 )); echo $n > "${root}/issues"; printf '%s\n' "$@" > "${root}/issue-$n.args"; echo $n; exit 0
-fi
-echo "gh $*" >&2; exit 1`,
+  'codex',
+  `case "$*" in *"--sandbox read-only"*) ;; *) exit 9 ;; esac
+echo '{"type":"thread.started"}'
+echo '{"type":"item.completed","item":{"type":"agent_message","text":"Adds footer.txt as asked.\\nVERDICT: APPROVE"}}'
+echo '{"type":"turn.completed"}'`,
 );
 // Fake Claude Code: proves its env and flags, then edits like an agent would.
 script(
@@ -109,17 +145,21 @@ async function main() {
   await api('/v1/hire', { name: 'Cy', role: 'developer', tool: 'claude', repo: 'acme/demo' });
 
   const made = (await api('/v1/tasks', { repo: 'acme/demo', title: 'Add a footer', body: 'A short copyright line' })).json as unknown as Task;
-  const done = await until(made.id, ['pushing', 'needs_you']);
-  check(done.stage === 'pushing', `task codes, passes tests and is committed (stage ${done.stage}${done.reason ? `: ${done.reason}` : ''})`);
-  const wt = join(home, '.forgeville', 'work', 'acme', 'demo', made.id);
-  check(existsSync(join(wt, 'footer.txt')), 'the change is in the task worktree');
-  check(!existsSync(join(wt, 'leaked-token.txt')), 'the agent did not get the GitHub token');
-  check(sh('git', ['rev-parse', '--abbrev-ref', 'HEAD'], wt) === done.branch, `worktree is on ${done.branch}`);
-  const log = sh('git', ['log', '-1', '--format=%an|%B'], wt);
-  const issueArgs = readFileSync(join(root, 'issue-1.args'), 'utf8');
+  const done = await until(made.id, ['merged', 'needs_you']);
+  check(done.stage === 'merged', `task is coded, tested, pushed, reviewed and merged (stage ${done.stage}${done.reason ? `: ${done.reason}` : ''})`);
+  const bare = join(origin, 'acme', 'demo.git');
+  const mainLog = sh('git', ['--git-dir', bare, 'log', '-1', '--format=%an|%B', 'main'], root);
+  const log = mainLog;
+  check(sh('git', ['--git-dir', bare, 'show', 'main:footer.txt'], root) === 'footer', 'the change reached main on the GitHub side');
+  check(!existsSync(join(home, '.forgeville', 'work', 'acme', 'demo', made.id, 'leaked-token.txt')) && !sh('git', ['--git-dir', bare, 'ls-tree', '-r', '--name-only', 'main'], root).includes('leaked-token'), 'the agent did not get the GitHub token');
+  const ghLog = readFileSync(join(root, 'gh.log'), 'utf8');
+  check(ghLog.includes('POST repos/acme/demo/pulls\n') && ghLog.includes('reviews COMMENT'), 'opened a pull request and posted the reviewer agent\'s review');
+  check(readFileSync(join(root, 'reviews'), 'utf8').includes('**Rex** (reviewer agent, Codex): approved'), 'the review names the reviewer agent and its verdict');
+  check(new RegExp(`PUT repos/acme/demo/pulls/7/merge sha=${sh('git', ['--git-dir', bare, 'rev-parse', 'main'], root)}`).test(ghLog), 'merged by squash at the reviewed head commit');
+  check(!sh('git', ['--git-dir', bare, 'branch'], root).includes(done.branch), `deleted ${done.branch} after the merge`);
+  const issueArgs = readFileSync(join(root, 'issue.args'), 'utf8');
   check(issueArgs.includes('repos/acme/demo/issues') && issueArgs.includes('title=Add a footer') && issueArgs.includes('labels[]=forgeville'), 'the task was opened as a GitHub issue labelled forgeville');
   check(log.startsWith('Ada (ForgeVille agent)|Add a footer') && log.includes('Closes #1'), 'committed as the agent, closing the issue');
-  check(sh('git', ['ls-remote', '--heads', join(origin, 'acme', 'demo.git')], root).split('\n').length === 1, 'nothing was pushed');
 
   const broken = (await api('/v1/tasks', { repo: 'acme/demo', title: 'break the build' })).json as unknown as Task;
   const back = await until(broken.id, ['needs_you', 'pushing']);

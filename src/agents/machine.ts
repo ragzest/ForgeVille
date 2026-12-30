@@ -76,10 +76,11 @@ export function advance(task: AgentTask, event: TaskEvent, limits: AgentLimits, 
       return next({ stage: 'coding', reviewer: event.reviewer, feedback: event.notes ?? null, attempts: { ...task.attempts, review } });
     }
     case 'checks': {
-      if (event.ok) return next({ stage: 'merging' });
+      // Waiting for GitHub's checks does not count against the run's time limit.
+      if (event.ok) return next({ stage: 'merging', startedAt: now });
       const checks = task.attempts.checks + 1;
       if (checks > limits.checkRetries) return handBack(`GitHub checks still fail after ${String(checks)} runs`);
-      return next({ stage: 'coding', feedback: 'GitHub checks failed on the pull request. Find and fix the cause.', attempts: { ...task.attempts, checks } });
+      return next({ stage: 'coding', startedAt: now, feedback: 'GitHub checks failed on the pull request. Find and fix the cause.', attempts: { ...task.attempts, checks } });
     }
     case 'merged':
       return next({ stage: 'merged', startedAt: null });
