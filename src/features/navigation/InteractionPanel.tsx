@@ -10,6 +10,8 @@ import { useNavigation } from '../../store/navigation.ts';
 import { floorOfAgent } from '../../world/building.ts';
 import { DeskPanel } from '../desks/DeskPanel.tsx';
 import { LiveDeskPanel } from '../desks/LiveDeskPanel.tsx';
+import { HIRING_TARGET } from '../agents/hiring.ts';
+import { HiringPanel } from '../agents/HiringPanel.tsx';
 import { MissionControlPanel } from '../mission-control/MissionControlPanel.tsx';
 import { STATUS_TARGET } from '../mission-control/missionControl.ts';
 import { agentIdFromDesk } from '../desks/deskDetails.ts';
@@ -54,7 +56,7 @@ export function InteractionPanel() {
   const close = useInteraction((s) => s.close);
   if (!open) return null;
   const agentId = agentIdFromDesk(open.id);
-  if (agentId?.startsWith('gh:') || agentId?.startsWith('cli:')) return <LiveDeskPanel key={open.id} deskId={open.id} title={open.label} />;
+  if (agentId?.startsWith('gh:') || agentId?.startsWith('cli:') || agentId?.startsWith('agent:')) return <LiveDeskPanel key={open.id} deskId={open.id} title={open.label} />;
   if (agentId !== null) return <DeskRoute agentId={agentId} title={open.label} />;
   if (isGameId(open.id)) {
     return (
@@ -80,6 +82,7 @@ export function InteractionPanel() {
   }
   if (open.id === STATUS_TARGET.id) return <MissionControlPanel />;
   if (open.id === PROJECTS_TARGET.id) return <ProjectsPanel />;
+  if (open.id === HIRING_TARGET.id) return <HiringPanel />;
   const kind = open.id;
 
   return (

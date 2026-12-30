@@ -2589,3 +2589,139 @@ kbd {
 .agent-task-title {
   font-weight: 600;
 }
+
+/* RA-06: the hiring desk. */
+.hiring-stop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 10px;
+  background: rgba(47, 158, 85, 0.1);
+  margin-bottom: 0.6rem;
+}
+.hiring-stop p {
+  margin: 0;
+}
+.hiring-stop.is-stopped {
+  background: #fde2e2;
+  color: #8f1f1f;
+}
+.hiring-floor {
+  margin: 0.4rem 0 0.8rem;
+}
+.hiring-team {
+  list-style: none;
+  margin: 0.3rem 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+.hiring-team li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'name role go' 'doing doing go';
+  align-items: center;
+  gap: 0.15rem 0.6rem;
+  padding: 0.45rem 0.65rem;
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.04);
+  border-left: 3px solid #9a9ab8;
+}
+.hiring-team li[data-busy='true'] {
+  border-left-color: #2f9e55;
+}
+.hiring-name {
+  grid-area: name;
+  font-weight: 700;
+}
+.hiring-team .panel-note {
+  grid-area: role;
+  margin: 0;
+}
+.hiring-doing {
+  grid-area: doing;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hiring-team .btn {
+  grid-area: go;
+}
+.hiring-positions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 0.8rem;
+  align-items: center;
+  margin: 0.3rem 0;
+}
+.hiring-open {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #fff1d6;
+  color: #8a5a00;
+  font-weight: 600;
+  font-size: 0.82rem;
+}
+.hiring-form,
+.hiring-limits form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.6rem 0.8rem;
+  margin-top: 0.6rem;
+}
+.hiring-form h3,
+.hiring-form .panel-note {
+  flex-basis: 100%;
+  margin: 0;
+}
+.hiring-form label,
+.hiring-limits label {
+  display: grid;
+  gap: 0.2rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+}
+.hiring-form input,
+.hiring-form select,
+.hiring-limits input {
+  font: inherit;
+  font-size: 16px;
+  padding: 0.35rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--fv-accent-soft);
+  background: #fff;
+  color: var(--fv-ink);
+  min-width: 0;
+  width: 10rem;
+}
+.hiring-limits input {
+  width: 6rem;
+}
+.hiring-limits {
+  margin-top: 0.9rem;
+}
+.hiring-limits summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mission-agents {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: 10px;
+  background: rgba(47, 158, 85, 0.08);
+}
+.mission-agents .is-danger {
+  color: #a3361f;
+}
+.hiring-stop .btn.btn-danger {
+  background: #b42b2b;
+  color: #fff;
+}

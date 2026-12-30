@@ -4,6 +4,7 @@ import { browserEnvironment, type ShellEnvironment } from './environment.ts';
 import { PreferencesContext, type ShellPreferences } from './preferences.ts';
 import { watchShips } from '../../features/board/score.ts';
 import { InteractionPanel } from '../../features/navigation/InteractionPanel.tsx';
+import { openHiringDesk } from '../../features/agents/hiring.ts';
 import { PROJECTS_TARGET } from '../../features/projects/projectsText.ts';
 import { useProjects } from '../../office/projectsStore.ts';
 import { ScenarioNotice } from '../../features/scenario/ScenarioNotice.tsx';
@@ -140,6 +141,9 @@ export function AppShell({ environment }: AppShellProps) {
             }}
           >
             Projects
+          </button>
+          <button type="button" className="btn projects-button" onClick={openHiringDesk}>
+            Hiring
           </button>
           <ScenarioSwitcher onSwitch={changeScenario} />
           <p className="shell-tag">

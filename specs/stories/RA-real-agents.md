@@ -72,7 +72,7 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 | RA-03 | New task from a project board becomes a GitHub issue and joins the queue | done |
 | RA-04 | Pull request, second agent's review, checks, merge | done |
 | RA-05 | Hired agents at desks, from their real steps | not started |
-| RA-06 | CEO hiring desk, Stop all, usage in mission control | not started |
+| RA-06 | CEO hiring desk, Stop all, usage in mission control | done |
 | RA-07 | CEO hires on its own within the owner's headcount | not started |
 
 ## Verification
@@ -106,3 +106,15 @@ Roles: **developer** and **reviewer**. A hire names the role, tool, model, name 
 - Checks: the runner polls the head commit's check runs and statuses every 20 s, up to 45 minutes. A repo with no checks gets 60 s to start one, then counts as having none. Waiting for checks doesn't count against the run's time limit. A failure sends the task back to the developer once.
 - Merge: the merge gate (`mergeBlockers`) with what GitHub says (mergeable, base and default branch, every changed path across pages, the head commit) plus: the head is the commit the runner pushed and the reviewer approved. Then a squash merge pinned to that commit (`sha=`), the agent branch deleted, the worktree removed. Anything off hands the task back with the reasons, e.g. `Not merged: Pull request has conflicts`.
 - On restart, every task that was running is handed back.
+
+## Hiring desk (RA-06)
+
+Built before RA-05, because without it nobody can be hired from the office.
+
+- **Hiring** in the header (and **Hiring desk** in mission control) opens the desk (`src/features/agents/HiringPanel.tsx`).
+- Top: agents working of the limit, tasks started today of the limit, Claude Code's own cost estimate for today, and the red **Stop all agents** switch (`/v1/stop-all`); while on, it says so and offers **Let agents work again**.
+- One section per project floor (`floorTeams`, counted from the runner's snapshot only): each hire's name, role, tool, model, who hired them, what they're doing now (`Coding #97 · …`, `Reviewing …`, `Free`) and **Let go** (`/v1/fire`, stops their running task first). Open positions show while a floor has no developer or no reviewer, plus how many tasks wait.
+- **Hire an agent**: floor, role, tool, name (the first free one of a fixed list is suggested), optional model. Says each hire uses the owner's own account.
+- **Limits**: agents at once, tasks per day, minutes per run, review rounds, within the ranges in `limits.ts`.
+- Mission control shows one line from the runner: hired, working, merged, needing you, and whether all are stopped.
+- Pictures in `docs/screenshots/RA-06/` use a made-up runner snapshot.
