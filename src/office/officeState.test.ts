@@ -12,6 +12,8 @@ import {
   selectOfficeState,
   type OfficeInputs,
 } from './officeState.ts';
+import type { LiveFeed, LiveSessionWire } from '../live/store.ts';
+import type { LiveStep } from '../live/types.ts';
 import type { UserProject } from './projects.ts';
 import { closingIssues, type RepoIssue, type RepoPull, type RepoSnapshot } from './repoData.ts';
 
@@ -237,5 +239,61 @@ describe('GitHub board rules', () => {
   it('finds closing keywords in PR bodies', () => {
     expect(closingIssues('Closes #12 and fixes: #3. Refs #4. resolved #12')).toEqual([12, 3]);
     expect(closingIssues(null)).toEqual([]);
+  });
+});
+
+describe('real coding sessions (LS-03)', () => {
+  const simulated = buildScenario('feature-in-progress');
+  const step = (at: string, kind: LiveStep['kind'], text: string): LiveStep => ({ at, kind, text });
+  const feed = (sessions: LiveSessionWire[]): LiveFeed => ({ version: 1, generatedAt: '2026-12-30T05:10:00.000Z', sessions });
+  const session = (id: string, repo: string | null, lastActivityAt: string, steps: LiveStep[], branch: string | null = 'fix-login'): LiveSessionWire => ({
+    meta: { id, cli: 'claude', cwd: '~/code/portal', branch, model: 'claude-opus-5-5', repo, cliVersion: '2.1.0' },
+    lastActivityAt,
+    steps,
+  });
+
+  it('seats each session at a desk on its repo’s floor, first, saying only what it did', () => {
+    const sessions = feed([
+      session('s1', 'ACME/portal', '2026-12-30T05:09:55.000Z', [step('2026-12-30T05:09:55.000Z', 'command', 'npm test')]),
+      session('s2', 'acme/other', '2026-12-30T05:09:55.000Z', []),
+      session('s3', null, '2026-12-30T05:09:55.000Z', []),
+    ]);
+    const synced = data([issue(1, { assignees: ['alice'] })], [pull(7, { headRef: 'fix-login', draft: false })]);
+    const office = buildOfficeState({ simulated, projects: [userProject()], repos: { 'acme/portal': { status: 'ok', data: synced } }, sessions });
+    const desks = office.projects[0]?.desks ?? [];
+    expect(desks.map((d) => [d.id, d.occupant])).toEqual([
+      ['desk:cli:s1', 'local-session'],
+      ['desk:gh:alice', 'github-user'],
+      ['desk:gh:bob', 'github-user'],
+    ]);
+    expect(desks[0]?.tablet).toMatchObject({
+      name: 'Claude Code · fix-login',
+      role: 'Claude Code session · claude-opus-5-5',
+      statusLabel: 'Working',
+      activity: 'Running npm test',
+      pullRequest: { number: 7, state: 'open' },
+      task: { key: '#7' },
+      source: 'local',
+    });
+    expect(desks[0]?.session?.state).toBe('working');
+    expect(desks[0]?.behaviour).toBe('working');
+  });
+
+  it('shows no sessions in demo mode, and none without a feed', () => {
+    const sessions = feed([session('s1', 'acme/portal', '2026-12-30T05:09:55.000Z', [])]);
+    expect(buildOfficeState({ simulated, projects: [], repos: {}, sessions }).projects.flatMap((p) => p.desks).some((d) => d.occupant === 'local-session')).toBe(false);
+    expect(buildOfficeState({ simulated, projects: [userProject()], repos: {}, sessions: null }).projects[0]?.desks).toEqual([]);
+  });
+
+  it('a session waiting on the owner says so', () => {
+    const sessions = feed([session('s1', 'acme/portal', '2026-12-30T05:08:00.000Z', [step('2026-12-30T05:08:00.000Z', 'reply', 'Done, tests pass.')], null)]);
+    const desk = buildOfficeState({ simulated, projects: [userProject()], repos: {}, sessions }).projects[0]?.desks[0];
+    expect(desk?.tablet).toMatchObject({ name: 'Claude Code · portal', statusLabel: 'Your turn', activity: 'Waiting for you', pullRequest: null });
+    expect(desk?.behaviour).toBe('idle');
+  });
+
+  it('recomputes when the feed changes', () => {
+    const inputs: OfficeInputs = { simulated, projects: [userProject()], repos: {}, sessions: null };
+    expect(selectOfficeState(inputs)).not.toBe(selectOfficeState({ ...inputs, sessions: feed([]) }));
   });
 });

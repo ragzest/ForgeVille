@@ -52,7 +52,7 @@ Nothing is stored: the app keeps the last 40 steps per session in memory. The pa
 | --- | --- | --- |
 | LS-01 | This spec, the step format, Claude Code and Codex line readers, secret masking | done |
 | LS-02 | The helper: find and follow session files, git repo and branch, local feed with pairing code | done |
-| LS-03 | Sessions at desks: Local sessions panel, live desks on the matching project floor or "Other work", real header and rows | todo |
+| LS-03 | Sessions at desks: pairing in the Projects panel, live desks on the matching project floor, real header and rows | done |
 | LS-04 | Typing, waiting and finished states; live session count in mission control | todo |
 
 ## Verification
@@ -68,3 +68,13 @@ Nothing is stored: the app keeps the last 40 steps per session in memory. The pa
 - `GET /v1/sessions` with `Authorization: Bearer <code>` returns `{ version: 1, generatedAt, sessions: [{ meta, steps, lastActivityAt }] }`. Host must be `127.0.0.1` or `localhost` on the port (stops DNS rebinding); Origin must be ForgeVille's dev or preview server or one passed with `--origin`. Preflights answer `Access-Control-Allow-Private-Network: true` so Chrome lets a hosted page ask.
 - Pairing code: 12 random characters in `~/.forgeville/bridge.json` (mode 600), kept across restarts; `--new-code` replaces it.
 - Screenshots use a fake feed, never the owner's sessions.
+
+## Sessions at desks (LS-03)
+
+- Pairing: Projects panel → **Your coding sessions**: pairing code and port. Saved as `forgeville.bridge.v1` in this browser. `src/office/liveSessions.ts` polls every 2 s (10 s while the helper is down, paused while the tab is hidden) through `src/services/live/client.ts`, the only code allowed to reach 127.0.0.1. `src/live/feed.ts` checks the feed and masks it again.
+- Placement: a session joins the floor of the project whose repo it works in (`owner/name`, any case). Live mode only: the demo never shows real sessions. A session in a repo with no project is listed in the panel with **Create project**; one outside any GitHub repo is listed but has no floor (this replaces the "Other work" area of the plan, so no floor is invented).
+- Desk: `desk:cli:<session id>`, occupant `local-session`, source `local`, listed before GitHub people. Name `Claude Code · <branch>`. When GitHub has an open pull request from the session's branch, the tablet shows it and its card.
+- State, on the helper's clock: **working** (a line in the last 20 s), **your turn** (quiet, last step a reply), **quiet** (otherwise, or after 15 min).
+- Monitor: the CLI's own header (model, folder, branch), one row per step (`liveCliRows`), failed results in red, spinner while working, a WAITING FOR YOU strip on your turn, a green **LIVE** tag instead of SIMULATED, footer `live · read-only`.
+- Desk panel: the tablet, the branch's pull request, and the latest steps.
+- Verification: `src/live/feed.test.ts`, `src/office/liveSessions.test.ts`, `src/world/screens/liveCli.test.ts`, the LS-03 cases in `officeState.test.ts`, the guard test, and `e2e/live-floors.spec.ts` (fake helper through `page.route`). Pictures in `docs/screenshots/LS-03/`, from the real helper run on a made-up home folder.

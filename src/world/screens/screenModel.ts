@@ -54,6 +54,8 @@ export interface ScreenModel {
   readonly spinner: string;
   /** CLI footer under the prompt. */
   readonly footer: string;
+  /** A real session from the local helper (LS-03): the monitor says LIVE instead of SIMULATED. */
+  readonly real?: boolean;
   /** Changes whenever the drawn pixels would change; a texture cache key. */
   readonly key: string;
 }

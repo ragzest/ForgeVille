@@ -104,7 +104,7 @@ export function TwoDView() {
         )}
         {liveDesks && (
           <p className="two-d-muted">
-            {liveProject ? `${liveProject.name} · people GitHub shows on open work` : 'Nobody works on this floor yet.'}
+            {liveProject ? `${liveProject.name} · your coding sessions and people GitHub shows on open work` : 'Nobody works on this floor yet.'}
           </p>
         )}
         <ul className="two-d-list">

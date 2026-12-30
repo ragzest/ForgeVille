@@ -54,7 +54,7 @@ export function InteractionPanel() {
   const close = useInteraction((s) => s.close);
   if (!open) return null;
   const agentId = agentIdFromDesk(open.id);
-  if (agentId?.startsWith('gh:')) return <LiveDeskPanel key={open.id} deskId={open.id} title={open.label} />;
+  if (agentId?.startsWith('gh:') || agentId?.startsWith('cli:')) return <LiveDeskPanel key={open.id} deskId={open.id} title={open.label} />;
   if (agentId !== null) return <DeskRoute agentId={agentId} title={open.label} />;
   if (isGameId(open.id)) {
     return (

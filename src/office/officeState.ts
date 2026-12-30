@@ -9,6 +9,8 @@ import {
   type WorkflowSnapshot,
 } from '../domain/index.ts';
 import { byFloor, repoSlug, repoUrl, type RepoRef, type UserProject } from './projects.ts';
+import { CLI_NAME, folderName, liveActivity, liveSessionState, sameRepo, type LiveSessionState } from '../live/feed.ts';
+import type { LiveFeed, LiveSessionWire } from '../live/store.ts';
 import { repoKey, type RepoIssue, type RepoPull, type RepoSnapshot, type RepoSync, type RepoSyncMap } from './repoData.ts';
 
 /**
@@ -29,7 +31,8 @@ import { repoKey, type RepoIssue, type RepoPull, type RepoSnapshot, type RepoSyn
  */
 
 export type OfficeMode = 'demo' | 'live';
-export type DataSource = 'simulated' | 'github';
+/** `local`: the owner's real Claude Code or Codex session, read from the helper on their computer (LS). */
+export type DataSource = 'simulated' | 'github' | 'local';
 
 /** The six board columns, left to right. */
 export type OfficeColumn = 'backlog' | 'ready' | 'in_progress' | 'in_review' | 'done' | 'blocked';
@@ -52,7 +55,7 @@ export interface OfficePerson {
   /** Agent id for simulated agents, GitHub login for real people. */
   readonly id: string;
   readonly name: string;
-  readonly kind: 'agent' | 'github-user';
+  readonly kind: 'agent' | 'github-user' | 'local-session';
   /** Profile link for GitHub users. */
   readonly url: string | null;
 }
@@ -118,6 +121,12 @@ export interface OfficeDesk {
   readonly tablet: Tablet;
   /** What the person at the desk should be seen doing. */
   readonly behaviour: AgentPresence | 'unknown';
+  /** A `local-session` desk's real session, as the helper sent it. */
+  readonly session?: LiveDeskSession;
+}
+
+export interface LiveDeskSession extends LiveSessionWire {
+  readonly state: LiveSessionState;
 }
 
 export type ProjectSync =
@@ -157,6 +166,8 @@ export interface OfficeInputs {
   readonly simulated: WorkflowSnapshot;
   readonly projects: readonly UserProject[];
   readonly repos: RepoSyncMap;
+  /** The owner's real sessions from the local helper, when paired (LS-03). Live mode only. */
+  readonly sessions?: LiveFeed | null;
 }
 
 /** Most Done cards a board shows. */
@@ -361,6 +372,49 @@ export function githubDesks(projectName: string, cards: readonly OfficeCard[], p
   });
 }
 
+const SESSION_PRESENCE: Readonly<Record<LiveSessionState, AgentPresence>> = { working: 'working', waiting: 'idle', quiet: 'idle' };
+const SESSION_LABEL: Readonly<Record<LiveSessionState, string>> = { working: 'Working', waiting: 'Your turn', quiet: 'Quiet' };
+
+/**
+ * A desk for each of the owner's real sessions in this project's repo. The
+ * tablet and monitor say only what the session file said.
+ */
+export function sessionDesks(
+  project: { name: string; slug: string | null },
+  feed: LiveFeed | null | undefined,
+  board: { readonly pulls: readonly RepoPull[]; readonly cards: readonly OfficeCard[] } = { pulls: [], cards: [] },
+): OfficeDesk[] {
+  if (!feed || !project.slug) return [];
+  return feed.sessions
+    .filter((s) => sameRepo(s.meta.repo, project.slug))
+    .map((s) => {
+      const state = liveSessionState(s, feed.generatedAt);
+      const where = s.meta.branch?.split('/').pop() ?? folderName(s.meta.cwd);
+      // The session's branch names its pull request, when GitHub has one open for it.
+      const pr = s.meta.branch ? board.pulls.find((p) => p.headRef === s.meta.branch && p.state === 'open') : undefined;
+      const card = pr ? board.cards.find((c) => c.pullRequest?.number === pr.number) : undefined;
+      return {
+        id: `desk:cli:${s.meta.id}`,
+        agentId: `cli:${s.meta.id}`,
+        occupant: 'local-session',
+        behaviour: SESSION_PRESENCE[state],
+        session: { ...s, state },
+        tablet: {
+          name: `${CLI_NAME[s.meta.cli]} · ${where}`,
+          role: s.meta.model ? `${CLI_NAME[s.meta.cli]} session · ${s.meta.model}` : `${CLI_NAME[s.meta.cli]} session`,
+          project: project.name,
+          status: state === 'working' ? 'working' : 'available',
+          statusLabel: SESSION_LABEL[state],
+          activity: liveActivity(s, state),
+          task: card ? { key: card.key, title: card.title, url: card.url } : null,
+          stage: card ? cardStage(card.column) : null,
+          pullRequest: pr ? officePr(pr) : null,
+          source: 'local',
+        },
+      } satisfies OfficeDesk;
+    });
+}
+
 function projectSync(repo: RepoRef | null, sync: RepoSync | undefined): ProjectSync {
   if (!repo) return { status: 'no-repo' };
   if (!sync || (sync.status === 'loading' && !sync.data)) return { status: 'loading' };
@@ -368,7 +422,7 @@ function projectSync(repo: RepoRef | null, sync: RepoSync | undefined): ProjectS
   return sync.data ? { status: 'ok', fetchedAt: sync.data.fetchedAt } : { status: 'loading' };
 }
 
-function liveProject(project: UserProject, repos: RepoSyncMap): OfficeProject {
+function liveProject(project: UserProject, repos: RepoSyncMap, sessions: LiveFeed | null | undefined): OfficeProject {
   const sync = project.repo ? repos[repoKey(project.repo)] : undefined;
   const data = project.repo ? (sync?.data ?? null) : null;
   const board = data ? repoCards(data) : { cards: [], hiddenDone: 0, people: [] };
@@ -382,7 +436,11 @@ function liveProject(project: UserProject, repos: RepoSyncMap): OfficeProject {
     sync: projectSync(project.repo, sync),
     cards: board.cards,
     hiddenDone: board.hiddenDone,
-    desks: githubDesks(project.name, board.cards, board.people),
+    // Real sessions first: they are the ones at work right now.
+    desks: [
+      ...sessionDesks({ name: project.name, slug: project.repo ? repoSlug(project.repo) : null }, sessions, { pulls: data?.pulls ?? [], cards: board.cards }),
+      ...githubDesks(project.name, board.cards, board.people),
+    ],
     people: board.people,
   };
 }
@@ -508,9 +566,9 @@ function floorsFor(projects: readonly OfficeProject[]): OfficeFloor[] {
 }
 
 /** Builds the office view. Pure; see `selectOfficeState` for the cached version. */
-export function buildOfficeState({ simulated, projects, repos }: OfficeInputs): OfficeState {
+export function buildOfficeState({ simulated, projects, repos, sessions }: OfficeInputs): OfficeState {
   const mode: OfficeMode = projects.length > 0 ? 'live' : 'demo';
-  const list = mode === 'live' ? byFloor(projects).map((p) => liveProject(p, repos)) : demoProjects(simulated);
+  const list = mode === 'live' ? byFloor(projects).map((p) => liveProject(p, repos, sessions)) : demoProjects(simulated);
   return { mode, floors: floorsFor(list), projects: list };
 }
 
@@ -521,7 +579,8 @@ export function selectOfficeState(inputs: OfficeInputs): OfficeState {
   if (
     last?.inputs.simulated === inputs.simulated &&
     last.inputs.projects === inputs.projects &&
-    last.inputs.repos === inputs.repos
+    last.inputs.repos === inputs.repos &&
+    last.inputs.sessions === inputs.sessions
   ) {
     return last.state;
   }

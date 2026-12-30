@@ -1,4 +1,5 @@
 import { useState, type SyntheticEvent } from 'react';
+import { LocalSessions } from './LocalSessions.tsx';
 import { syncText } from './projectsText.ts';
 import { useInteraction } from '../../store/interaction.ts';
 import {
@@ -307,6 +308,7 @@ export function ProjectsPanel() {
         </button>
       )}
       <TokenSettings />
+      <LocalSessions />
       <p className="panel-note">
         Press <kbd>Esc</kbd> to close.
       </p>
