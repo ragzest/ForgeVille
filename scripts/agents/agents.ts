@@ -1,0 +1,292 @@
+/**
+ * forgeville-agents: runs the agents you hire in ForgeVille. Start it on the
+ * computer where Claude Code, Codex and the GitHub CLI are installed and
+ * signed in:
+ *
+ *   npm run agents            (needs Node 22.6 or newer)
+ *
+ * Each task gets its own git worktree under ~/.forgeville/work. The agent's
+ * CLI may write only there; this program alone commits, and (from RA-04)
+ * pushes and merges with your `gh` login. It listens on 127.0.0.1 only, for
+ * pages that send the pairing code it prints. Ctrl+C stops every agent.
+ * See specs/stories/RA-real-agents.md.
+ */
+import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
+import { createServer } from 'node:http';
+import { createWriteStream, existsSync, mkdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs';
+import { homedir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { AGENTS_PORT, MAX_BODY_BYTES, checkApiRequest, handleApi } from '../../src/agents/api.ts';
+import { ROOT_FILES_FOR_DETECTION, detectInstallCommand, detectTestCommand, type CliCommand } from '../../src/agents/commands.ts';
+import { claudeOutcome, codexOutcome, type RunOutcome } from '../../src/agents/output.ts';
+import { createRunner } from '../../src/agents/runner.ts';
+import { loadState, type RunnerState } from '../../src/agents/state.ts';
+import type { AgentTask } from '../../src/agents/types.ts';
+import { DEFAULT_ORIGINS } from '../../src/live/store.ts';
+
+const HOME = homedir();
+const args = process.argv.slice(2);
+const flag = (name: string): string | undefined => {
+  const i = args.indexOf(`--${name}`);
+  return i >= 0 ? args[i + 1] : undefined;
+};
+const PORT = Number(flag('port') ?? AGENTS_PORT);
+const ORIGINS = [...DEFAULT_ORIGINS, ...(flag('origin')?.split(',').map((o) => o.trim().replace(/\/$/, '')) ?? [])];
+const ROOT = join(HOME, '.forgeville');
+const CONFIG_FILE = join(ROOT, 'agents.json');
+const STATE_FILE = join(ROOT, 'agents-state.json');
+const REPOS = join(ROOT, 'repos');
+const WORK = join(ROOT, 'work');
+const LOGS = join(ROOT, 'logs');
+const TICK_MS = 3_000;
+const KEEP_OUTPUT = 512 * 1024;
+
+// --- pairing code ----------------------------------------------------------
+function pairingCode(): string {
+  if (args.includes('--new-code') || !existsSync(CONFIG_FILE)) {
+    const code = randomBytes(9).toString('base64url');
+    mkdirSync(ROOT, { recursive: true, mode: 0o700 });
+    writeFileSync(CONFIG_FILE, JSON.stringify({ code }, null, 2), { mode: 0o600 });
+    return code;
+  }
+  return (JSON.parse(readFileSync(CONFIG_FILE, 'utf8')) as { code: string }).code;
+}
+const CODE = pairingCode();
+
+// --- processes: argument lists only, never a shell --------------------------
+/** The agent never sees a GitHub token: only this program talks to GitHub. */
+function agentEnv(): NodeJS.ProcessEnv {
+  const hidden = new Set(['GH_TOKEN', 'GITHUB_TOKEN', 'GH_ENTERPRISE_TOKEN', 'GITHUB_ENTERPRISE_TOKEN']);
+  return Object.fromEntries(Object.entries(process.env).filter(([key]) => !hidden.has(key)));
+}
+
+interface Ran {
+  readonly code: number | null;
+  readonly stdout: string;
+}
+
+function run(program: string, argv: readonly string[], cwd: string, opts: { signal?: AbortSignal; log?: string; env?: NodeJS.ProcessEnv } = {}): Promise<Ran> {
+  return new Promise((resolve, reject) => {
+    if (opts.signal?.aborted) {
+      reject(new Error('Stopped'));
+      return;
+    }
+    // Own process group, so a stop ends the CLI and everything it started.
+    const child = spawn(program, argv, { cwd, env: opts.env ?? process.env, stdio: ['ignore', 'pipe', 'pipe'], detached: true });
+    const log = opts.log ? createWriteStream(opts.log, { flags: 'a', mode: 0o600 }) : null;
+    let stdout = '';
+    child.stdout.on('data', (chunk: Buffer) => {
+      log?.write(chunk);
+      stdout = (stdout + chunk.toString('utf8')).slice(-KEEP_OUTPUT);
+    });
+    child.stderr.on('data', (chunk: Buffer) => log?.write(chunk));
+    const kill = () => {
+      if (child.pid === undefined) return;
+      try {
+        process.kill(-child.pid, 'SIGTERM');
+        setTimeout(() => {
+          try {
+            if (child.pid !== undefined) process.kill(-child.pid, 'SIGKILL');
+          } catch {
+            // already gone
+          }
+        }, 5_000).unref();
+      } catch {
+        // already gone
+      }
+    };
+    opts.signal?.addEventListener('abort', kill, { once: true });
+    child.on('error', (err) => {
+      log?.end();
+      reject(new Error(`${program} could not start: ${err.message}`));
+    });
+    child.on('close', (code) => {
+      opts.signal?.removeEventListener('abort', kill);
+      log?.end();
+      if (opts.signal?.aborted) reject(new Error('Stopped'));
+      else resolve({ code, stdout });
+    });
+  });
+}
+
+async function git(cwd: string, argv: readonly string[], signal?: AbortSignal): Promise<string> {
+  const r = await run('git', argv, cwd, { signal });
+  if (r.code !== 0) throw new Error(`git ${argv.find((a) => !a.startsWith('-') && !a.includes('=')) ?? ''} failed`);
+  return r.stdout.trim();
+}
+
+// --- workspaces ------------------------------------------------------------
+const repoDir = (repo: string) => join(REPOS, ...repo.split('/'));
+const workDir = (task: AgentTask) => join(WORK, ...task.repo.split('/'), task.id);
+const logDir = (task: AgentTask) => join(LOGS, task.id);
+
+async function defaultBranch(dir: string, signal: AbortSignal): Promise<string> {
+  await git(dir, ['remote', 'set-head', 'origin', '--auto'], signal);
+  return (await git(dir, ['symbolic-ref', '--short', 'refs/remotes/origin/HEAD'], signal)).replace(/^origin\//, '');
+}
+
+function rootFiles(dir: string): Record<string, string | undefined> {
+  const files: Record<string, string | undefined> = {};
+  for (const name of ROOT_FILES_FOR_DETECTION) {
+    const path = join(dir, name);
+    if (existsSync(path)) files[name] = readFileSync(path, 'utf8').slice(0, 200_000);
+  }
+  return files;
+}
+
+async function prepareWorkspace(task: AgentTask, signal: AbortSignal): Promise<string> {
+  const main = repoDir(task.repo);
+  if (!existsSync(join(main, '.git'))) {
+    mkdirSync(dirname(main), { recursive: true });
+    const r = await run('gh', ['repo', 'clone', task.repo, main], ROOT, { signal });
+    if (r.code !== 0) throw new Error(`Could not clone ${task.repo} with gh`);
+  }
+  await git(main, ['fetch', 'origin', '--prune'], signal);
+  const base = await defaultBranch(main, signal);
+  const dir = workDir(task);
+  if (existsSync(dir)) {
+    await run('git', ['worktree', 'remove', '--force', dir], main, { signal });
+    rmSync(dir, { recursive: true, force: true });
+    await git(main, ['worktree', 'prune'], signal);
+  }
+  mkdirSync(dirname(dir), { recursive: true });
+  await git(main, ['worktree', 'add', '-B', task.branch, dir, `origin/${base}`], signal);
+  mkdirSync(logDir(task), { recursive: true, mode: 0o700 });
+  const install = detectInstallCommand(rootFiles(dir));
+  if (install) {
+    const [program, ...rest] = install;
+    const r = await run(program ?? 'npm', rest, dir, { signal, log: join(logDir(task), 'install.log') });
+    if (r.code !== 0) throw new Error(`Installing dependencies failed (${install.join(' ')})`);
+  }
+  return dir;
+}
+
+async function runCli(command: CliCommand, dir: string, signal: AbortSignal, logName: string): Promise<RunOutcome> {
+  const task = runner.state().tasks.find((t) => dir === workDir(t));
+  const log = task ? join(logDir(task), `${logName}.jsonl`) : undefined;
+  const r = await run(command.program, command.args, dir, { signal, log, env: agentEnv() });
+  return command.program === 'claude' ? claudeOutcome(r.stdout, r.code, HOME) : codexOutcome(r.stdout, r.code, HOME);
+}
+
+async function runTests(task: AgentTask, dir: string, signal: AbortSignal): Promise<{ ok: boolean | null }> {
+  const project = runner.state().projects.find((p) => p.repo === task.repo.toLowerCase());
+  const command = project?.testCommand ?? detectTestCommand(rootFiles(dir));
+  if (!command) return { ok: null };
+  const [program, ...rest] = command;
+  const r = await run(program ?? 'npm', rest, dir, { signal, log: join(logDir(task), 'tests.log'), env: { ...agentEnv(), CI: 'true' } });
+  return { ok: r.code === 0 };
+}
+
+async function commit(task: AgentTask, dir: string, message: string): Promise<{ changed: boolean }> {
+  // Dependencies a repo forgot to ignore never go into an agent's commit.
+  await git(dir, ['add', '-A', '--', '.', ':(exclude)node_modules']);
+  const diff = await run('git', ['diff', '--cached', '--quiet'], dir);
+  if (diff.code === 0) return { changed: false };
+  const agent = runner.state().agents.find((a) => a.id === task.assignee);
+  const author = `${agent?.name ?? 'Agent'} (ForgeVille agent) <agents@forgeville.invalid>`;
+  // Your git identity commits; without one, a ForgeVille identity does.
+  const identity = (await run('git', ['config', 'user.email'], dir)).code === 0 ? [] : ['-c', 'user.name=ForgeVille', '-c', 'user.email=agents@forgeville.invalid'];
+  await git(dir, [...identity, 'commit', '--no-verify', '--author', author, '-m', message]);
+  return { changed: true };
+}
+
+function save(state: RunnerState): void {
+  mkdirSync(ROOT, { recursive: true, mode: 0o700 });
+  const tmp = `${STATE_FILE}.tmp`;
+  writeFileSync(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
+  renameSync(tmp, STATE_FILE);
+}
+
+const runner = createRunner(loadState(existsSync(STATE_FILE) ? readFileSync(STATE_FILE, 'utf8') : null), {
+  now: () => Date.now(),
+  prepareWorkspace,
+  runCli,
+  runTests,
+  commit,
+  save,
+  log: (message) => { console.log(`[${new Date().toLocaleTimeString()}] ${message}`); },
+});
+
+// --- the local API ---------------------------------------------------------
+const server = createServer((req, res) => {
+  const origin = req.headers.origin;
+  const verdict = checkApiRequest(
+    { method: req.method ?? 'GET', host: req.headers.host, origin, authorization: req.headers.authorization, contentType: req.headers['content-type'] },
+    PORT,
+    ORIGINS,
+    CODE,
+  );
+  if (origin && verdict !== 'bad-origin' && verdict !== 'bad-host') {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Methods', 'GET, POST');
+    res.setHeader('Access-Control-Allow-Private-Network', 'true');
+  }
+  res.setHeader('Cache-Control', 'no-store');
+  const reply = (status: number, body: unknown) => res.writeHead(status, { 'Content-Type': 'application/json' }).end(JSON.stringify(body));
+  if (verdict === 'preflight') {
+    res.writeHead(204).end();
+    return;
+  }
+  if (verdict !== 'ok') {
+    reply(verdict === 'bad-code' ? 401 : verdict === 'bad-method' ? 405 : verdict === 'bad-type' ? 415 : 403, { error: verdict });
+    return;
+  }
+  const path = new URL(req.url ?? '/', 'http://127.0.0.1').pathname;
+  if (req.method === 'GET') {
+    const r = handleApi(context, 'GET', path, undefined);
+    reply(r.status, r.body);
+    return;
+  }
+  let size = 0;
+  const chunks: Buffer[] = [];
+  req.on('data', (chunk: Buffer) => {
+    size += chunk.length;
+    if (size > MAX_BODY_BYTES) {
+      reply(413, { error: 'too-large' });
+      req.destroy();
+      return;
+    }
+    chunks.push(chunk);
+  });
+  req.on('end', () => {
+    if (res.headersSent) return;
+    let body: unknown;
+    try {
+      body = JSON.parse(Buffer.concat(chunks).toString('utf8'));
+    } catch {
+      reply(400, { error: 'Send JSON' });
+      return;
+    }
+    const r = handleApi(context, 'POST', path, body);
+    reply(r.status, r.body);
+  });
+});
+
+const context = { runner, now: () => Date.now(), newId: (prefix: string) => `${prefix}-${randomBytes(4).toString('hex')}` };
+
+let stopping = false;
+process.on('SIGINT', () => {
+  if (stopping) process.exit(1);
+  stopping = true;
+  console.log('\nStopping every agent…');
+  for (const id of runner.running()) runner.stop(id, 'The agent runner was closed');
+  void runner.idle().then(() => process.exit(0));
+  setTimeout(() => process.exit(0), 8_000).unref();
+});
+
+setInterval(() => {
+  runner.tick();
+}, TICK_MS);
+server.listen(PORT, '127.0.0.1', () => {
+  const s = runner.state();
+  console.log(`ForgeVille agents are running on http://127.0.0.1:${String(PORT)} (this computer only).`);
+  console.log(`${String(s.agents.length)} agent(s) hired, ${String(s.tasks.filter((t) => t.stage === 'queued').length)} task(s) waiting. Work folders: ${WORK}`);
+  console.log('');
+  console.log(`  Pairing code: ${CODE}`);
+  console.log('');
+  console.log('Paste it in ForgeVille under Agents. Ctrl+C stops every agent.');
+  runner.tick();
+});

@@ -18,6 +18,7 @@ const sources = import.meta.glob<string>(
   ],
   { query: '?raw', import: 'default', eager: true },
 );
+const agentsHelper = import.meta.glob<string>('/scripts/agents/*.ts', { query: '?raw', import: 'default', eager: true });
 const bridge = import.meta.glob<string>('/scripts/bridge/*.ts', { query: '?raw', import: 'default', eager: true });
 const liveReader = import.meta.glob<string>('/src/services/live/client.ts', { query: '?raw', import: 'default', eager: true });
 const githubReader = import.meta.glob<string>('/src/services/github/client.ts', { query: '?raw', import: 'default', eager: true });
@@ -62,6 +63,21 @@ describe('external-effect guard', () => {
     expect(source).toMatch(/\.listen\(PORT, '127\.0\.0\.1'/);
     expect(source).not.toMatch(/\b(request|get)\s*\(\s*['"`]https?:/);
     expect(source).not.toMatch(/writeFileSync\((?!CONFIG_FILE)/);
+  });
+
+  it('the agent runner (RA-02) starts processes only as argument lists, serves only 127.0.0.1, calls nothing outbound', () => {
+    const source = Object.values(agentsHelper).join('\n');
+    expect(source).not.toBe('');
+    expect(findExternalEffects(source).sort()).toEqual(['child_process import', 'node net/http import']);
+    expect(source).toMatch(/\.listen\(PORT, '127\.0\.0\.1'/);
+    // Only spawn with an argument array: no shell, no exec of a command string.
+    expect(source).not.toMatch(/\bshell\s*:/);
+    expect(source).not.toMatch(/\b(exec|execSync|execFileSync|spawnSync)\s*\(/);
+    expect(source).not.toMatch(/\b(request|get)\s*\(\s*['"`]https?:/);
+    // It never pushes or merges in RA-02, and never force-pushes at all.
+    expect(source).not.toMatch(/['"]--force['"],?\s*['"]?push|push['"],\s*['"](-f|--force)/);
+    // The agent's environment never carries a GitHub token.
+    expect(source).toMatch(/'GH_TOKEN', 'GITHUB_TOKEN'/);
   });
 
   it('scenario construction does not use Math.random', () => {

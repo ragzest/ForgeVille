@@ -16,7 +16,9 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "bridge": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/bridge/bridge.ts"
+    "bridge": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/bridge/bridge.ts",
+    "agents": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/agents/agents.ts",
+    "agents:selftest": "node --experimental-strip-types --no-warnings=ExperimentalWarning scripts/selftest/agents.ts"
   },
   "dependencies": {
     "@fontsource-variable/inter": "6.0.1",

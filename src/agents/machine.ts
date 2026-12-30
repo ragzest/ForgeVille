@@ -56,35 +56,35 @@ export function advance(task: AgentTask, event: TaskEvent, limits: AgentLimits, 
     case 'workspace_ready':
       return next({ stage: 'coding' });
     case 'coded':
-      return next({ stage: 'testing' });
+      return next({ stage: 'testing', summary: event.summary ?? task.summary });
     case 'tests': {
       // After a review asked for changes, the pull request already exists: push and go back to review.
       if (event.ok) return next({ stage: 'pushing' });
       const tests = task.attempts.tests + 1;
       if (tests > limits.testRetries) return handBack(`Tests still fail after ${String(tests)} tries`);
-      return next({ stage: 'coding', attempts: { ...task.attempts, tests } });
+      return next({ stage: 'coding', feedback: 'The tests failed after your change. Run them, find the cause and fix it.', attempts: { ...task.attempts, tests } });
     }
     case 'pushed':
       return next({ stage: 'reviewing', pr: event.pr });
     case 'review': {
       if (event.reviewer === task.assignee) return { ok: false, error: 'An agent cannot review its own work' };
-      if (event.approve) return next({ stage: 'checks', reviewer: event.reviewer });
+      if (event.approve) return next({ stage: 'checks', reviewer: event.reviewer, feedback: null });
       const review = task.attempts.review + 1;
       if (review >= limits.reviewRounds) {
-        return next({ stage: 'needs_you', reviewer: event.reviewer, attempts: { ...task.attempts, review }, reason: `Review still asks for changes after ${String(review)} rounds` });
+        return next({ stage: 'needs_you', reviewer: event.reviewer, feedback: event.notes ?? null, attempts: { ...task.attempts, review }, reason: `Review still asks for changes after ${String(review)} rounds` });
       }
-      return next({ stage: 'coding', reviewer: event.reviewer, attempts: { ...task.attempts, review } });
+      return next({ stage: 'coding', reviewer: event.reviewer, feedback: event.notes ?? null, attempts: { ...task.attempts, review } });
     }
     case 'checks': {
       if (event.ok) return next({ stage: 'merging' });
       const checks = task.attempts.checks + 1;
       if (checks > limits.checkRetries) return handBack(`GitHub checks still fail after ${String(checks)} runs`);
-      return next({ stage: 'coding', attempts: { ...task.attempts, checks } });
+      return next({ stage: 'coding', feedback: 'GitHub checks failed on the pull request. Find and fix the cause.', attempts: { ...task.attempts, checks } });
     }
     case 'merged':
       return next({ stage: 'merged', startedAt: null });
     case 'requeue':
-      return next({ stage: 'queued', assignee: null, startedAt: null, reason: null, attempts: { tests: 0, review: 0, checks: 0 } });
+      return next({ stage: 'queued', assignee: null, startedAt: null, reason: null, feedback: null, attempts: { tests: 0, review: 0, checks: 0 } });
   }
 }
 
@@ -111,5 +111,7 @@ export function newTask(input: { id: string; repo: string; title: string; body?:
     startedAt: null,
     updatedAt: input.now,
     reason: null,
+    feedback: null,
+    summary: null,
   };
 }

@@ -77,16 +77,20 @@ export interface AgentTask {
   readonly updatedAt: string;
   /** Why the task ended in `needs_you` or `stopped`, in plain words. */
   readonly reason: string | null;
+  /** What the reviewer asked to change, handed to the developer's next run. */
+  readonly feedback: string | null;
+  /** The developer's own summary of its last run. */
+  readonly summary: string | null;
 }
 
 /** What happened to a task. The runner reports these; `advance` decides the next stage. */
 export type TaskEvent =
   | { readonly type: 'picked'; readonly agent: string }
   | { readonly type: 'workspace_ready' }
-  | { readonly type: 'coded' }
+  | { readonly type: 'coded'; readonly summary?: string | null }
   | { readonly type: 'tests'; readonly ok: boolean }
   | { readonly type: 'pushed'; readonly pr: number }
-  | { readonly type: 'review'; readonly reviewer: string; readonly approve: boolean }
+  | { readonly type: 'review'; readonly reviewer: string; readonly approve: boolean; readonly notes?: string | null }
   | { readonly type: 'checks'; readonly ok: boolean }
   | { readonly type: 'merged' }
   | { readonly type: 'failed'; readonly reason: string }
